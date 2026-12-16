@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { SelectiveBloomEffect } from 'postprocessing'
 import type { Lighting } from '../world/lighting'
-import slice from '../data/roster.json'
+import slice from '../data/roster.json' with { type: 'json' }
 
 type XYZ=[number,number,number]
 type Ring=[number,number,number,number?,number?,number?]
@@ -185,7 +186,18 @@ export function hero(index:number,steel:T.MeshStandardMaterial,fabric:T.MeshStan
     for(const d of [-1,1])jewel(armament,0,-.15,.033*d,.025,.043,glow)
   }else{
     armament.rotation.y=.42
-    armament.rotation.z=-.45
+    armament.rotation.z=-.146;armament.rotation.x=.566
+    // A swept diadem and smaller shoulder profile distinguish the archer at orbit distance.
+    for(const side of [-1,1]){
+      for(let i=0;i<3;i++){
+        const base=.084+i*.033
+        const profile:XYZ[]=[[side*.09,base,.044],[side*(.162+i*.017),base+.051,-.107],[side*(.194+i*.027),base+.084+i*.023,-.264]]
+        fillet(head,edge,profile,.009)
+        surface(head,plate,[profile,profile.map(([x,y,z]):XYZ=>[x*.94,y-.025,z+.044])])
+      }
+      jewel(head,.119*side,.071,-.017,.021,.079,glow)
+    }
+    jewel(head,0,.172,.136,.021,.058,glow)
     for(const d of [-1,1]){
       const curve:XYZ[]=[[0,0,0],[-.13,d*.22,0],[-.124,d*.43,0],[.044,d*.66,0],[-.019,d*.796,0]]
       fillet(armament,plate,curve,.032)
@@ -212,27 +224,66 @@ export function hero(index:number,steel:T.MeshStandardMaterial,fabric:T.MeshStan
     panels.push(pg)
   }
   const scarves=[0,1].map(j=>scarf(body,cloth,j,part))
+  // Consolidate opaque rigid ornaments per animated joint. Keep cloth buffers independent.
+  const joints=new Set<T.Object3D>([body,...panels,...limbs.flatMap(l=>[l.hip,l.knee,l.foot,l.shoulder,l.elbow])])
+  root.updateMatrixWorld(true)
+  for(const joint of joints){
+    const inverse=joint.matrixWorld.clone().invert()
+    const groups=new Map<T.Material,T.Mesh[]>()
+    joint.traverse(o=>{
+      if(!(o instanceof T.Mesh)||!o.frustumCulled)return
+      let parent=o.parent
+      while(parent&&!joints.has(parent))parent=parent.parent
+      if(parent!==joint)return
+      const list=groups.get(o.material)??[]
+      list.push(o);groups.set(o.material,list)
+    })
+    for(const [mat,parts] of groups){
+      if(parts.length<2)continue
+      const pieces=parts.map(o=>{
+        const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry
+        return g.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld))
+      })
+      const merged=mergeGeometries(pieces)
+      if(!merged)throw new Error('Mismatched armor attributes')
+      for(const o of parts){o.removeFromParent();bloom.selection.delete(o);o.geometry.dispose()}
+      for(const g of pieces)g.dispose()
+      part(joint,mat,merged)
+    }
+  }
   const weights:Record<Action,number>={Idle:1,Run:0,Sprint:0,Dash:0,Jump:0,Fall:0}
   let phase=0
   function pose(dt:number,t:number,action:Action,speed:number,reset=false){
     for(const key of Object.keys(weights) as Action[])weights[key]=T.MathUtils.damp(weights[key],Number(key===action),16,dt)
+    if(reset)phase=0
     phase+=dt*speed*2.83
     const run=weights.Run+.98*weights.Sprint
     const air=weights.Jump+.63*weights.Fall
     const dash=weights.Dash
     body.rotation.x=.085*run+.15*weights.Sprint+.37*dash+.09*air
     body.rotation.y=.16*Math.sin(phase)*run
-    body.position.y=1.035+.005*Math.sin(t*2)+.044*run*Math.abs(Math.sin(phase))
+    const stride=.277*weights.Run+.36*weights.Sprint
+    const drop=.026*run+.68*stride*stride*Math.sin(phase)**2
+    body.position.y=1.035+.005*Math.sin(t*2)-drop
     for(const {s,hip,knee,foot,shoulder,elbow} of limbs){
       const swing=s*Math.sin(phase),lift=Math.max(0,s*Math.cos(phase))
-      hip.rotation.x=-swing*run*.63-.46*air*s-.64*dash*s
-      knee.rotation.x=.94*lift*run+.47*air+.35*dash
-      foot.rotation.x=-.45*knee.rotation.x
+      // Two-link sagittal IK. The planted sole stays level while the other clears the ground.
+      const reachZ=stride*swing
+      const reachY=.856-drop-lift*(.17*run+.094*weights.Sprint)
+      const angle=Math.acos(T.MathUtils.clamp((reachY**2+reachZ**2-.469**2-.387**2)/(2*.469*.387),-1,1))
+      hip.position.y=.965-drop
+      hip.rotation.x=-Math.atan2(reachZ,reachY)-Math.atan2(.387*Math.sin(angle),.469+.387*Math.cos(angle))-.46*air*s-.52*dash*s
+      knee.rotation.x=angle+.47*air+.35*dash
+      foot.rotation.x=-knee.rotation.x-hip.rotation.x+.25*air+.18*dash
       shoulder.rotation.x=swing*.57*run-.15*air+.56*dash
       elbow.rotation.x=-.33*run-.12*air
       shoulder.rotation.z=s*(.07*run+.19*air)
     }
-    panels.forEach((p,i)=>p.rotation.x=(.15*run+.21*air+.25*dash)*(i===0||i===8?-1:1))
+    panels.forEach((p,i)=>{
+      const front=i===0||i===8
+      p.rotation.x=(.32*run+.29*air+.36*dash)*(front?-1:1)
+      p.rotation.z=Math.sign(4-i)*.21*run
+    })
     for(const scarf of scarves)scarf(dt,t,speed,reset)
   }
   return {root,pose,record,materials}

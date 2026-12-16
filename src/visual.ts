@@ -3,7 +3,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { buildPass } from './world/pass'
 import { lighting } from './world/lighting'
 import { hero } from './character/hero'
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { movement } from './core/movement'
 import manifest from '../assets/manifest.json'
 import { materialFor,url,files } from './maps'
 import { createPipeline } from './postfx'
@@ -13,6 +13,7 @@ const api=window as Window & {
   __SCENE_READY__?: boolean
   __SET_CAMERA_PROBE__?: (name:string)=>boolean
   __GAME_AUDIT__?: ()=>unknown
+  __FILM_FRAME__?: (shot:number,index:number,count:number)=>string
 }
 const review=new URLSearchParams(location.search).has('review')
 const loading=document.createElement('output')
@@ -99,14 +100,7 @@ async function start(){
   scene.environmentIntensity=.48
   const heroes=[0,1].map(i=>hero(i,maps[3]!,maps[4]!,gi,bloom))
   for(const h of heroes){h.root.rotation.y=Math.PI;scene.add(h.root)}
-  // Stationary fittings for the art review probes. Keep the main scene clear for look development.
-  heroes.forEach(h=>h.root.visible=false)
-  const controls=new OrbitControls(camera,renderer.domElement)
-  camera.position.set(0,1.57,0)
-  controls.target.set(0,2.13,-10)
-  controls.enableDamping=true
-  controls.maxDistance=24
-  controls.update()
+  const controls=await movement(camera,renderer.domElement,pass.solids,heroes)
   let reflections=true,lastZone=-1
   const reflective=[...surfaces].filter(m=>m.userData.layer===2||m.userData.layer===3)
   for(const h of heroes)reflective.push(...h.materials.filter(m=>m.metalness>.6))
@@ -161,7 +155,7 @@ async function start(){
     hero_gameplay:[.32,2.31,-4.41,0,1.08,1,50],
   }
   let frame=0,probeName='',fps=0,stamp=performance.now(),base=stamp,frames=0
-  function render(){
+  function render(filmTime?:number){
     const zone=camera.position.z>4?1:0
     if(zone!==lastZone){
       for(const m of reflective){
@@ -170,7 +164,7 @@ async function start(){
       }
       lastZone=zone
     }
-    pass.clock.value=review?1.4:performance.now()*.001
+    pass.clock.value=filmTime??(review?1.4:performance.now()*.001)
     for(const m of pass.mirrors)(m.material as T.ShaderMaterial).uniforms.wind!.value=pass.clock.value
     pass.cull(camera.position.z)
     pass.mirrors.forEach((m,i)=>m.visible=reflections&&(!i||Math.abs(camera.position.z-m.position.z)<12))
@@ -195,6 +189,43 @@ async function start(){
     render()
     return true
   }
+  // Offline director. Every frame resolves geometry, water, cloth and lighting on the GPU.
+  if(review)api.__FILM_FRAME__=(shot,index,count)=>{
+    const u=index/(count-1),t=shot*2+index/12
+    const actor=heroes[shot===1?1:0]!
+    for(const h of heroes)h.root.visible=h===actor&&shot!==0
+    const turn=shot===1?.77-.89*u:-.51+.72*u
+    if(!index){
+      actor.root.position.set(0,.002,0);actor.root.rotation.y=shot===2?Math.PI:0
+      actor.pose(1/60,t,'Idle',0,true)
+      for(let k=0;k<22;k++)actor.pose(1/60,t+(k-22)/60,'Idle',0)
+    }
+    if(shot===0){
+      camera.position.set(-.73+.98*u,1.03+.56*u,1.23-u*2.47)
+      camera.lookAt(0,2.28,-10);camera.fov=56
+    }else if(shot===2){
+      // Advance the same fixed-step Rapier simulation that drives the playable scene.
+      if(index===0){
+        controls.select(0)
+        window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))
+      }
+      for(let k=0;k<5;k++)controls.update(1/60)
+      if(index===count-1)window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))
+      camera.fov=48
+      const z=actor.root.position.z
+      camera.position.set(-1.43+1.21*u,1.35+.61*u,z+3.71)
+      camera.lookAt(0,1.08,z-.43)
+    }else{
+      const radius=shot===1?2.46-u*.73:3.75-1.02*u
+      for(let k=0;k<5;k++)actor.pose(1/60,t+(k-4)/60,'Idle',0)
+      camera.position.set(radius*Math.sin(turn),shot===1?1.54:1.12+.16*u,radius*Math.cos(turn))
+      camera.lookAt(0,shot===1?1.43+.1*u:1.02+.26*u,0)
+      camera.fov=39
+    }
+    camera.updateProjectionMatrix()
+    render(t)
+    return renderer.domElement.toDataURL('image/jpeg',.97)
+  }
   api.__GAME_AUDIT__=()=>{
     const assets=[...seen,...performance.getEntriesByType('resource').map(e=>e.name)]
     const forbidden=assets.filter(a=>/(^|\/)refs\/|0[1-4]_(world|ground|hero)/i.test(decodeURI(a)))
@@ -204,13 +235,24 @@ async function start(){
       postProcessingEnabled:composer.passes.every(p=>p.enabled),unusedManifestAssets:unused.length,unused,
       noRefsLoadedAsTextures:forbidden.length===0,forbidden,webglErrors:glErrors,consoleErrors:errors.length,
       frame,probeName,fps:review?null:fps,bounced:gi.controls.bounced.value,lighting:gi.meta,
-      availableProbes:Object.keys(view),heroes:heroes.map(h=>h.record.displayName)}
+      availableProbes:Object.keys(view),...controls.stats(),heroes:heroes.map(h=>h.record.displayName)}
   }
+  // A diagnostic camera must not strand an invisible player when testing the live URL.
+  const restore=()=>{
+    if(review||!probeName)return
+    probeName=''
+    camera.fov=52;camera.updateProjectionMatrix()
+    controls.select(controls.stats().active)
+  }
+  addEventListener('pointerdown',restore)
+  addEventListener('wheel',restore)
+  addEventListener('keydown',e=>{if(!['F1','KeyG'].includes(e.code))restore()})
   if(review)api.__SET_CAMERA_PROBE__('world_north')
   else{
     const tick=(now:number)=>{
       const dt=Math.min(.1,Math.max(1/240,(now-stamp)/1000));stamp=now
-      controls.update(dt);render();frames++
+      if(!probeName)controls.update(dt)
+      render();frames++
       if(now-base>750){fps=1000*frames/(now-base);base=now;frames=0}
       requestAnimationFrame(tick)
     }

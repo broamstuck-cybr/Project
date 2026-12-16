@@ -40,6 +40,22 @@ After the material audit, the production build renders 17 camera captures in Chr
 If you have the authorized 6.1.6 package, place it in `raw_apk/` and run `node scripts/inspect-apk.mjs` with Python 3.11+ and SQLite. This writes the private catalog and vertical slice and regenerates `src/data/roster.json`. Only two IDs, display names and inferred presentation roles and weapon classes are used in this public build. The local audit, binaries, extracted artwork and credentials must never be committed.
 
 
-## Stage 1
+## Stage 2 · Controls
 
-Drag the camera to inspect the pass. The armor fittings are visible in review probes only. The playable controller follows in stage 2.
+| Input | Action |
+| --- | --- |
+| Drag, or double click and move the mouse | Orbit the active hero |
+| Escape | Leave pointer lock |
+| Scroll | Zoom from inspection to a wide follow view |
+| WASD | Move relative to the orbit |
+| Space | Jump |
+| Shift | Dash, then hold to sprint |
+| 1, 2 or Tab | Select Gus, select Athy or switch |
+
+Both figures are original articulated models. The two-character roster is derived from the local audit. Their costumes and the interpretation of the source roles are design choices. The camera uses critically damped springs with a Rapier sphere cast. Run `npm run test:movement` for the physical landing, stair, input, ground clearance and camera checks. Combat, opponents and a full HUD are outside this stage.
+
+For the visual probes open `/?review` and call `window.__SET_CAMERA_PROBE__('hero_closeup')` in developer tools. Replace `hero` with `athy` for the second actor. Use the main URL for continuous animation. `window.__GAME_AUDIT__()` reports native resolution, render flags, asset use, active camera and motion state. The wind, puddles, cloth and camera are evaluated in 3D. Performance depends on the GPU, native pixel count and number of visible reflection planes.
+
+## Film
+
+Run `npm run trailer` after the stage 2 capture and review. The offline camera records 96 WebGL frames with the production shaders at 960 × 540 and 12 sampled frames per second. FFmpeg combines them with the ground view, titles and an original synthesized score into a 24 fps H.264 preview. FFmpeg needs libx264 and drawtext. The rendered trailer is not a frame rate test.

@@ -10,10 +10,12 @@
     "assets:fetch": "node scripts/fetch-assets.mjs",
     "assets:verify": "node scripts/verify-assets.mjs",
     "qa": "node scripts/qa.mjs",
-    "verify": "npm run assets:verify && npm run build && npm run qa && npm run capture && npm run review",
+    "verify": "npm run assets:verify && npm run build && npm run test:movement && npm run qa && npm run capture && npm run review",
     "bake": "bash tools/bake-lighting/bake.sh",
     "capture": "node scripts/capture.mjs",
-    "review": "node scripts/review.mjs"
+    "review": "node scripts/review.mjs",
+    "test:movement": "node scripts/movement.mjs",
+    "trailer": "node scripts/trailer.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
