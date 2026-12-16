@@ -8,8 +8,7 @@
 /src/data/verticalSlice.json
 __pycache__/
 node_modules/
-.env
-.env.*
+.env*
 .npmrc
 .netrc
 .aws/

@@ -15,7 +15,10 @@
     "capture": "node scripts/capture.mjs",
     "review": "node scripts/review.mjs",
     "test:movement": "node scripts/movement.mjs",
-    "trailer": "node scripts/trailer.mjs"
+    "trailer": "node scripts/trailer.mjs",
+    "assets:generate": "node scripts/gen-assets-9router.mjs",
+    "test:router": "node scripts/test-router.mjs",
+    "assets:sheet": "node scripts/asset-sheet.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

@@ -6,7 +6,7 @@ import type { SelectiveBloomEffect } from 'postprocessing'
 
 type M=T.MeshStandardMaterial
 export type Solid=[number,number,number,number,number,number]
-export function buildPass(scene:T.Scene, maps:M[], bloom:SelectiveBloomEffect) {
+export function buildPass(scene:T.Scene, maps:M[], bloom:SelectiveBloomEffect, carving?:T.Texture) {
   let seed=771
   function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647 }
   const solids:Solid[]=[]
@@ -35,6 +35,10 @@ export function buildPass(scene:T.Scene, maps:M[], bloom:SelectiveBloomEffect) {
   const stone=mat(1,0x8797ac,.79),trim=mat(1,0xb0bac4,.74),rock=mat(2,0x7a8894,.91),
     floor=mat(2,0xa3b3c8,.58,1),wood=mat(4,0xe6ae74,.82),gold=mat(3,0xffbc65,.62),
     cloth=mat(4,0xdf1031,.94),moss=mat(2,0x74943e,.88),paver=mat(0,0x8092aa,.65)
+  if(carving){
+    carving.wrapS=carving.wrapT=T.RepeatWrapping;carving.anisotropy=4
+    floor.map=carving;floor.userData.carved=true
+  }
   gold.color.multiplyScalar(1.8);gold.emissive.setRGB(.122,.061,.015);gold.metalness=.58
   moss.emissive.setRGB(.027,.042,.006);cloth.side=T.DoubleSide;cloth.color.multiplyScalar(3)
   const square=new T.BoxGeometry(),cut=new RoundedBoxGeometry(1,1,1,1,.042)

@@ -1,9 +1,9 @@
 import { MeshStandardMaterial, TextureLoader, SRGBColorSpace, NoColorSpace } from 'three'
 import manifest from '../assets/manifest.json'
-const urls = import.meta.glob<string>('/assets/textures/**/*.{webp,png,hdr}', {
+const urls = import.meta.glob<string>('/assets/**/*.{webp,png,hdr}', {
   eager: true, import: 'default', query: '?url',
 })
-export const files = [...manifest.hdri, ...manifest.pbr.flatMap(set => Object.values(set.maps))]
+export const files = [...manifest.art, ...manifest.hdri, ...manifest.pbr.flatMap(set => Object.values(set.maps))]
 
 
 const loader = new TextureLoader()
@@ -14,7 +14,7 @@ export function url(path: string) {
   return result
 }
 
-async function loadMap(file: { path: string, colorSpace: string }) {
+export async function loadMap(file: { path: string, colorSpace: string }) {
   const texture = await loader.loadAsync(url(file.path))
   texture.name = file.path
   texture.colorSpace = file.colorSpace === 'sRGB' ? SRGBColorSpace : NoColorSpace

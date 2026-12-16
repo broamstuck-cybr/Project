@@ -31,7 +31,7 @@ The preview uses small charts, analytical sky radiance and a coarse probe spacin
 REVIEW_WAIT_SECONDS=900 npm run verify
 ```
 
-After the material audit, the production build renders 17 camera captures in Chromium, a G comparison and five target sheets. Inspect the PNGs under `captures/`. In `captures/review.json` record every inspected relative PNG path, five scores in the order given in [the review procedure](skills/05-playwright-visual-gate.md), concrete evidence for each sheet, and any regressions. Use an empty array only where there are none. Save while verification is waiting. A new run invalidates prior scores. With no wait the command fails closed until review. Use `npm run review` to check an existing review. Capture mode is deterministic and does not measure real-time performance.
+After the material audit, the production build renders 17 camera captures in Chromium, an optional art overlay, a G comparison, a contact sheet and five target comparisons. Inspect the PNGs under `captures/`. In `captures/review.json` record every inspected relative PNG path, five scores in the order given in [the review procedure](skills/05-playwright-visual-gate.md), concrete evidence for each sheet, and any regressions. Use an empty array only where there are none. Save while verification is waiting. A new run invalidates prior scores. With no wait the command fails closed until review. Use `npm run review` to check an existing review. Capture mode is deterministic and does not measure real-time performance.
 
 ## Assets and provenance
 
@@ -59,3 +59,18 @@ For the visual probes open `/?review` and call `window.__SET_CAMERA_PROBE__('her
 ## Film
 
 Run `npm run trailer` after the stage 2 capture and review. The offline camera records 96 WebGL frames with the production shaders at 960 × 540 and 12 sampled frames per second. FFmpeg combines them with the ground view, titles and an original synthesized score into a 24 fps H.264 preview. FFmpeg needs libx264 and drawtext. The rendered trailer is not a frame rate test.
+
+## Original UI art and plaza albedo
+
+Press **H** or open **/?phase=3** to inspect the two portrait strips, eight skill emblems and the floor-projected warning for encounter 2204. This mode previews the artwork only. The interactive scene uses the albedo in its stone shader, while the independent material page displays every additional image.
+
+Run `npm run assets:generate` from the repository. It discovers a loopback 9router service using the local service configuration and queries its image routes. It can read a single active local API key from the router's read-only SQLite database. Set `NINE_ROUTER_URL`, `NINE_ROUTER_MODEL` and, when needed, `NINE_ROUTER_KEY` in environment variables or ignored `.env.local` to override discovery. An explicit model ID selects the exact route. The generator never changes account or provider settings. Keep private settings local.
+
+Only missing or invalid production images enter the queue. A repository lock excludes concurrent generators. The minimum interval after each response is 2.5 seconds. A 429 backs off exponentially, respecting Retry-After. The script retries invalid artwork once, stops contacting the router on connectivity failures, and keeps usable originals. Damaged inputs are preserved in the ignored cache. Only the local generation request carries credentials.
+
+Each non-Poly-Haven asset has an entry in the manifest's `art` list. The `target` field is the production path and `path` is the actual active file. Offline SVG and procedural images live under `assets/fallbacks/` so a later run can fill production slots without overwriting any valid PNG. The manifest identifies their origin separately from the CC0 pack. The ordinary build and verification have no router dependency.
+
+- `npm run assets:generate -- --offline` prepares fallback files without contacting a provider.
+- `npm run assets:sheet` assembles the active images into `captures/asset_sheet.png`.
+- `npm run test:router` checks concurrency, backoff, invalid input, alpha, skip behavior and process exclusion with a disposable loopback service. No Google credentials or requests are used.
+- `npm run assets:verify` decodes the full pack, verifies dimensions, corner transparency, opaque albedo and file digests. Review the art on the checkerboard sheet and the in-engine decal in `captures/phase3_assets.png` before approving it.

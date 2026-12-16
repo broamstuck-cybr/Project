@@ -5,7 +5,8 @@ import { lighting } from './world/lighting'
 import { hero } from './character/hero'
 import { movement } from './core/movement'
 import manifest from '../assets/manifest.json'
-import { materialFor,url,files } from './maps'
+import { phaseThreeArt } from './phase3-art'
+import { materialFor,url,files,loadMap } from './maps'
 import { createPipeline } from './postfx'
 import './visual.css'
 
@@ -70,7 +71,8 @@ async function start(){
     raw.dispose()
   }
   pmrem.dispose()
-  const pass=buildPass(scene,maps,bloom)
+  const plaza=await loadMap(manifest.art.find(a=>a.role==='albedo')!)
+  const pass=buildPass(scene,maps,bloom,plaza)
   const surfaces=new Set<T.MeshStandardMaterial>()
   scene.traverse(o=>{
     if(!(o instanceof T.InstancedMesh)||!(o.material instanceof T.MeshStandardMaterial))return
@@ -108,6 +110,11 @@ async function start(){
   panel.innerHTML='<h1>Camera &amp; light</h1><div id="resolution"></div><div id="stats"></div>'
   panel.hidden=true
   document.body.append(panel)
+  const art=await phaseThreeArt(scene,bloom.selection,used)
+  const preview=document.createElement('button')
+  preview.textContent='Preview Phase 3 art  ·  H'
+  preview.onclick=()=>art.display(!art.stats().shown)
+  panel.append(preview)
   const resize=()=>{
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
@@ -148,6 +155,7 @@ async function start(){
     world_west:[1,1.66,-3,-7,2.24,-3,63],
     ground_puddle_closeup:[-2.94,.674,-.55,-2.22,-.134,-3.11,54],
     gi_wall:[-1.99,1.24,-8.36,-4.57,1.08,-12.15,48],
+    phase3_assets:[-2.22,4.89,4.28,.05,.35,-1.51,54],
     hero_front:[0,1.07,3.51,0,1,0,38],
     hero_back:[0,1.07,-3.51,0,1,0,38],
     hero_side:[3.55,1.16,.17,0,1,0,38],
@@ -168,6 +176,7 @@ async function start(){
     for(const m of pass.mirrors)(m.material as T.ShaderMaterial).uniforms.wind!.value=pass.clock.value
     pass.cull(camera.position.z)
     pass.mirrors.forEach((m,i)=>m.visible=reflections&&(!i||Math.abs(camera.position.z-m.position.z)<12))
+    art.update(controls.stats().active)
     renderer.info.reset()
     composer.render(1/60);frame++
     if(!panel.hidden)panel.querySelector('#stats')!.textContent=Math.round(fps)+' FPS   ·   '+renderer.info.render.calls+' draw calls'
@@ -181,8 +190,8 @@ async function start(){
     const [x,y,z,u,v,w,fov]=view[key]!
     camera.position.set(x,y,z);camera.lookAt(u,v,w);camera.fov=fov;camera.updateProjectionMatrix()
     heroes.forEach((h,i)=>{
-      h.root.visible=key.startsWith('hero_')&&i===Number(archer)
-      h.root.rotation.y=0;h.root.position.set(0,.002,0)
+      h.root.visible=(key.startsWith('hero_')||key==='phase3_assets')&&i===Number(archer)
+      h.root.rotation.y=key==='phase3_assets'?Math.PI:0;h.root.position.set(0,.002,0)
       h.pose(1/60,0,'Idle',0,true)
       if(h.root.visible)for(let k=1;k<=25;k++)h.pose(1/60,k/60,'Idle',0)
     })
@@ -234,7 +243,7 @@ async function start(){
       shadowsEnabled:renderer.shadowMap.enabled&&sun.castShadow&&!!sun.shadow.map&&sun.shadow.map.width>=2048,
       postProcessingEnabled:composer.passes.every(p=>p.enabled),unusedManifestAssets:unused.length,unused,
       noRefsLoadedAsTextures:forbidden.length===0,forbidden,webglErrors:glErrors,consoleErrors:errors.length,
-      frame,probeName,fps:review?null:fps,bounced:gi.controls.bounced.value,lighting:gi.meta,
+      phase3:art.stats(),frame,probeName,fps:review?null:fps,bounced:gi.controls.bounced.value,lighting:gi.meta,
       availableProbes:Object.keys(view),...controls.stats(),heroes:heroes.map(h=>h.record.displayName)}
   }
   // A diagnostic camera must not strand an invisible player when testing the live URL.

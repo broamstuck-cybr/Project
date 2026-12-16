@@ -70,6 +70,18 @@ async function provePack() {
       scene.environment = null
       target.dispose()
     }
+    const gallery=document.createElement('section')
+    gallery.style.cssText='display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:28px'
+    gallery.setAttribute('aria-label','Original production assets and procedural fallbacks')
+    document.querySelector('main')!.append(gallery)
+    for(const art of manifest.art){
+      const img=new Image()
+      img.alt=art.target.split('/').at(-1)!
+      img.src=url(art.path);img.style.width='100%'
+      gallery.append(img);await img.decode()
+      if(img.naturalWidth!==art.width||img.naturalHeight!==art.height)throw Error(img.alt)
+      unused.delete(art.path)
+    }
     const unusedManifestAssets = unused.size
     if (unusedManifestAssets !== 0) throw new Error('Unused assets: ' + [...unused].join(', '))
     status.value = files.length + ' files rendered · ' + count + ' materials · ' + manifest.hdri.length + ' lighting conditions'

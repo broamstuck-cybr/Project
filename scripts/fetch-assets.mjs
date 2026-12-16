@@ -89,6 +89,12 @@ for (const [id, use] of materials) {
   if (id === 'metal_plate_02') set.adaptation = 'Cool dark steel grade applied to worn plate albedo'
   manifest.pbr.push(set)
 }
+// Preserve the independently managed UI pack and its separate provenance.
+const existing=await readFile('assets/manifest.json','utf8').catch(e=>{if(e.code!=='ENOENT')throw e})
+if(existing){
+  const {art}=JSON.parse(existing)
+  if(art){manifest.art=art;manifest.licenseScope='Poly Haven hdri and pbr only'}
+}
 // Only publish a fully downloaded, decoded set. Keep unrelated files intact.
 await writeFile(stage + '/assets/manifest.json', JSON.stringify(manifest, null, 2) + '\n')
 for (const path of [...files, 'assets/manifest.json']) {

@@ -36,6 +36,21 @@ for (const { id, maps } of manifest.pbr) {
   for (const role of Object.keys(channels)) if (role in maps) await check(id, role, maps[role])
 }
 
+const {describe,targets}=await import('./ui-pack.mjs')
+assert.equal(manifest.art.length,targets.length)
+const seenArt=new Set()
+for(const t of targets){
+  const a=manifest.art.find(entry=>entry.target===t.path)
+  assert(a && ['procedural','existing','9router'].includes(a.origin))
+  assert.equal(a.path,a.origin==='procedural'?t.path.replace('assets/','assets/fallbacks/'):t.path)
+  const bytes=await readFile(a.path)
+  const info=await describe(bytes,t)
+  assert.deepEqual(a,{...info,path:a.path,target:t.path,origin:a.origin})
+  assert(!seenArt.has(a.sha256),'Duplicate art '+a.path)
+  seenArt.add(a.sha256)
+  paths.add(a.path);size+=bytes.length
+}
+console.log(seenArt.size,'images validated including transparent corners and opaque plaza')
 const files = await readdir('assets', { recursive: true, withFileTypes: true })
 const disk = files.filter(f => !f.isDirectory()).map(f => f.parentPath.split(sep).join('/') + '/' + f.name)
 assert.deepEqual(disk.sort(), [...paths, 'assets/manifest.json'].sort(), 'Unregistered or missing asset')

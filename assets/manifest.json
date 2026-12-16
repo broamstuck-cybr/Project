@@ -426,5 +426,152 @@
         }
       }
     }
-  ]
+  ],
+  "art": [
+    {
+      "path": "assets/fallbacks/ui/portrait_gus.png",
+      "role": "portrait",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 266658,
+      "sha256": "acf64e7b0f515e717123f6cd164b2e6b9b9c3544555738a0fe2388d3210363e7",
+      "target": "assets/ui/portrait_gus.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/ui/portrait_athy.png",
+      "role": "portrait",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 257068,
+      "sha256": "bf8a575771cd4d1fe2f54852ecc5fcb002c7177d87af815da5f7a74a22bde925",
+      "target": "assets/ui/portrait_athy.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/ui/skills/gus_s1.png",
+      "role": "skill",
+      "width": 256,
+      "height": 256,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 45680,
+      "sha256": "20c814530a1d548fc20735754042c07ea966c43b173c4a28378d310f62826ead",
+      "target": "assets/ui/skills/gus_s1.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/ui/skills/gus_s2.png",
+      "role": "skill",
+      "width": 256,
+      "height": 256,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 46548,
+      "sha256": "4bdac3914632b6a7b519a61bc1e7fc16aa9932b5d4414dc146744e6c345796c4",
+      "target": "assets/ui/skills/gus_s2.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/ui/skills/gus_s3.png",
+      "role": "skill",
+      "width": 256,
+      "height": 256,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 54787,
+      "sha256": "c3d2d45a4e8250e48fdcd0519c04184705bfdfdab90276c9f45928ff6ec3cb07",
+      "target": "assets/ui/skills/gus_s3.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/ui/skills/gus_s4.png",
+      "role": "skill",
+      "width": 256,
+      "height": 256,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 49724,
+      "sha256": "b6e20b96145721bf08033cbcb3411c613fc252f12b01292ff9b708c35effb513",
+      "target": "assets/ui/skills/gus_s4.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/ui/skills/athy_s1.png",
+      "role": "skill",
+      "width": 256,
+      "height": 256,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 37694,
+      "sha256": "1bb8750473e3878259f3f5bf4a7a9ce41814590aafda13d00490ac26243159b6",
+      "target": "assets/ui/skills/athy_s1.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/ui/skills/athy_s2.png",
+      "role": "skill",
+      "width": 256,
+      "height": 256,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 46362,
+      "sha256": "fcff40f84441d8f599aef34d337cf289f2c08d3f9cd0dc804b9700889ee7ea10",
+      "target": "assets/ui/skills/athy_s2.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/ui/skills/athy_s3.png",
+      "role": "skill",
+      "width": 256,
+      "height": 256,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 45844,
+      "sha256": "136da56305406c207b2984c17f8cdf313c3335a712ac6213ac74c4f0dcfd776c",
+      "target": "assets/ui/skills/athy_s3.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/ui/skills/athy_s4.png",
+      "role": "skill",
+      "width": 256,
+      "height": 256,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 47151,
+      "sha256": "d409e95d66182db1c694d1e68338ca40e8a71ed3b150068dd937b097a5e87670",
+      "target": "assets/ui/skills/athy_s4.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/textures/boss_telegraph.png",
+      "role": "telegraph",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "colorSpace": "sRGB",
+      "size": 944455,
+      "sha256": "83fe13a7eb11436c14f7912e8f8ef3adb74a36511348279db0988c084385c6c2",
+      "target": "assets/textures/boss_telegraph.png",
+      "origin": "procedural"
+    },
+    {
+      "path": "assets/fallbacks/textures/plaza_carved_albedo.png",
+      "role": "albedo",
+      "width": 2048,
+      "height": 2048,
+      "transparent": false,
+      "colorSpace": "sRGB",
+      "size": 4495569,
+      "sha256": "958c21a02e3bde222fd2e1c93f0d03e923487fe25da0df398e1118f78ea74edb",
+      "target": "assets/textures/plaza_carved_albedo.png",
+      "origin": "procedural"
+    }
+  ],
+  "licenseScope": "Poly Haven hdri and pbr only"
 }

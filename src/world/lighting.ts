@@ -21,7 +21,8 @@ export async function lighting(sun:T.DirectionalLight) {
   function apply(m:T.MeshStandardMaterial,mode:'stone'|'hero'|'other'){
     const original=m.onBeforeCompile.bind(m)
     const stone=mode==='stone',hero=mode==='hero'
-    m.customProgramCacheKey=()=>mode
+    const plaza=stone&&m.userData.carved
+    m.customProgramCacheKey=()=>mode+(plaza?'-carved':'')
     m.onBeforeCompile=(s,r)=>{
       original(s,r)
       Object.assign(s.uniforms,controls)
@@ -48,7 +49,8 @@ export async function lighting(sun:T.DirectionalLight) {
         `+s.fragmentShader
       if(stone) {
         s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
-          vec3 base=texture2D(map,vMapUv+seed).rgb;
+          // sRGB is decoded by the sampler. Keep specular and occlusion in their linear maps.
+          vec3 base=${plaza?'texture2D(map,site.xz*.206+vec2(.12,.21)).rgb*1.68':'texture2D(map,vMapUv+seed).rgb'};
           vec2 q=vec2(vMapUv.x,vMapUv.y);
           float fx=texture2D(roughnessMap,q*2.36+seed).r;
           float tiny=texture2D(roughnessMap,q*8.46+seed).r;
