@@ -8,7 +8,11 @@
 
 Moonlight traces a path across the wet stones. Turn around and the same pools catch the fire from the stairs.
 
-Explore the pass as Gus or Athy in this Three.js WebGL2 demo. Orbit either hero through 360°, then pull back to run, jump and dash across the plaza. The film shows the world and both heroes, not combat.
+Explore the pass as Gus or Athy in this Three.js WebGL2 demo. Orbit either hero through 360°, then pull back to run, jump and dash across the plaza. The original trailer shows the world and both heroes, not combat.
+
+**[Watch the combat progress clip](https://github.com/broamstuck-cybr/Project/raw/refs/heads/main/media/moonlit-pass/Project-Moonlit-Combat-Progress.mp4)** · 12 seconds · 720p · Original score
+
+A work-in-progress WebGL2 capture: Gus tags in Athy, evades the Solar Warden and clears the encounter. It was captured from a development build, not the playable code on this branch. The combat visuals are still under review; this clip is not a performance benchmark.
 
 | North · Moon gate | South · Upper stairs |
 | :--- | :--- |
