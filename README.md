@@ -1,8 +1,8 @@
 # Project · The Moonlit Pass
 
-[![The Moonlit Pass · Open the trailer](media/moonlit-pass/Project-Key-Art.jpg)](https://github.com/broamstuck-cybr/Project/raw/refs/heads/main/media/moonlit-pass/Project-Trailer.mp4)
+[![The Moonlit Pass · Open the trailer](media/moonlit-pass/Project-Key-Art.jpg)](https://broamstuck-cybr.github.io/Project/#trailer)
 
-**[Watch the trailer](https://github.com/broamstuck-cybr/Project/raw/refs/heads/main/media/moonlit-pass/Project-Trailer.mp4)** · 12 seconds · MP4 · 9.4 MiB · Original score
+**[Watch the trailer](https://broamstuck-cybr.github.io/Project/#trailer)** · Plays in your browser · 12 seconds · Original score
 
 [Full-size stills](media/moonlit-pass/) · [Run locally](#run-locally) · [Controls](#stage-2--controls) · [How the film was made](#film)
 
@@ -10,7 +10,7 @@ Moonlight traces a path across the wet stones. Turn around and the same pools ca
 
 Explore the pass as Gus or Athy in this Three.js WebGL2 demo. Orbit either hero through 360°, then pull back to run, jump and dash across the plaza. The original trailer shows the world and both heroes, not combat.
 
-**[Watch the combat progress clip](https://github.com/broamstuck-cybr/Project/raw/refs/heads/main/media/moonlit-pass/Project-Moonlit-Combat-Progress.mp4)** · 12 seconds · 720p · Original score
+**[Watch the combat progress clip](https://broamstuck-cybr.github.io/Project/#combat)** · 12 seconds · 720p · Original score
 
 A work-in-progress WebGL2 capture: Gus tags in Athy, evades the Solar Warden and clears the encounter. It was captured from a development build, not the playable code on this branch. The combat visuals are still under review; this clip is not a performance benchmark.
 
