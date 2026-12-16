@@ -1,0 +1,31 @@
+{
+  "name": "broamstuck-project",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "assets:fetch": "node scripts/fetch-assets.mjs",
+    "assets:verify": "node scripts/verify-assets.mjs",
+    "qa": "node scripts/qa.mjs",
+    "verify": "npm run assets:verify && npm run build && npm run qa && npm run capture && npm run review",
+    "bake": "bash tools/bake-lighting/bake.sh",
+    "capture": "node scripts/capture.mjs",
+    "review": "node scripts/review.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@pixiv/three-vrm": "^3.6.1",
+    "postprocessing": "^6.39.6",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "playwright": "^1.66.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

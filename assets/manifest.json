@@ -1,0 +1,430 @@
+{
+  "version": 1,
+  "provider": "Poly Haven",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "resolution": "2k",
+  "hdri": [
+    {
+      "id": "rogland_moonlit_night",
+      "use": "Moonlit night",
+      "path": "assets/textures/hdri/rogland_moonlit_night.hdr",
+      "source": {
+        "size": 6762142,
+        "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/rogland_moonlit_night_2k.hdr",
+        "md5": "35ef38ea0eeca723952be15233c7fbd6"
+      },
+      "colorSpace": "Linear-sRGB",
+      "width": 2048,
+      "height": 1024,
+      "peak": 259059.953125,
+      "size": 6762142,
+      "sha256": "fa898748590f19de738adc9d5b45bf6b175c01035d5e0d651d282d8f8a281eae"
+    },
+    {
+      "id": "kiara_9_dusk",
+      "use": "Twilight",
+      "path": "assets/textures/hdri/kiara_9_dusk.hdr",
+      "source": {
+        "size": 6286402,
+        "md5": "64a3b0a2549312dde0707eb4ed2907fd",
+        "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kiara_9_dusk_2k.hdr"
+      },
+      "colorSpace": "Linear-sRGB",
+      "width": 2048,
+      "height": 1024,
+      "peak": 47.686275482177734,
+      "size": 6286402,
+      "sha256": "f3f40811d33aebcdabc4a73584fa8f9c783cbff79e977e4bc22b9cff8b9db73a"
+    }
+  ],
+  "pbr": [
+    {
+      "id": "monastery_stone_floor",
+      "use": "Weathered slate floor slabs",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/pbr/monastery_stone_floor/albedo.webp",
+          "source": {
+            "size": 22020015,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/monastery_stone_floor/monastery_stone_floor_diff_2k.png",
+            "md5": "93888392f47c6ce4157e9ba31225a102"
+          },
+          "colorSpace": "sRGB",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            101.76,
+            85.33,
+            71.04
+          ],
+          "size": 1472712,
+          "sha256": "50f6a8959ad9555b5d7b2766600275edb0643029be0d3400eb6a3566e136ac63"
+        },
+        "normal": {
+          "path": "assets/textures/pbr/monastery_stone_floor/normal.webp",
+          "source": {
+            "size": 22928882,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/monastery_stone_floor/monastery_stone_floor_nor_gl_2k.png",
+            "md5": "ed027ecd9fbd20bac3232d7f28988723"
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            127.69,
+            127.77,
+            246.5
+          ],
+          "size": 7822910,
+          "sha256": "043eb4e12fcc941eb936ed7c650e02c632909ac6a735638fe2c3f530eee2104e"
+        },
+        "roughness": {
+          "path": "assets/textures/pbr/monastery_stone_floor/roughness.png",
+          "source": {
+            "size": 6931864,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/monastery_stone_floor/monastery_stone_floor_rough_2k.png",
+            "md5": "3180414337f07cbd28c7ef989ae5b70e"
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            212.9
+          ],
+          "size": 2318357,
+          "sha256": "c35702ab14b98d9bfadb71cf212c67a429ebc1e15a939950b64943f8b4d7af35"
+        },
+        "ao": {
+          "path": "assets/textures/pbr/monastery_stone_floor/ao.png",
+          "source": {
+            "size": 6309533,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/monastery_stone_floor/monastery_stone_floor_ao_2k.png",
+            "md5": "aa7eefac5adcdffefced7207e0451d81"
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            231.75
+          ],
+          "size": 2725508,
+          "sha256": "17a310377c1ab44d8d8b534067bb45a6a8bd7215fabe3a838521f1ec7894d7f0"
+        }
+      }
+    },
+    {
+      "id": "old_stone_wall_02",
+      "use": "Cracked old masonry",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/pbr/old_stone_wall_02/albedo.webp",
+          "source": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/old_stone_wall_02/old_stone_wall_02_diff_2k.png",
+            "md5": "a26a38a792557828248b551d14786566",
+            "size": 22603719
+          },
+          "colorSpace": "sRGB",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            134.09,
+            117.47,
+            97.48
+          ],
+          "size": 1861708,
+          "sha256": "70c02a8a30ea0976084320eaedd319c597368e0c72247be50e965bc476c05b99"
+        },
+        "normal": {
+          "path": "assets/textures/pbr/old_stone_wall_02/normal.webp",
+          "source": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/old_stone_wall_02/old_stone_wall_02_nor_gl_2k.png",
+            "md5": "ef8726df221e9524df4c31ee7ab5be81",
+            "size": 22892061
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            127.36,
+            127.77,
+            247.37
+          ],
+          "size": 7762548,
+          "sha256": "f448d2c7d53052d6642efebe027c089ae7b8e9895752ca68d03f730b1caaa46b"
+        },
+        "roughness": {
+          "path": "assets/textures/pbr/old_stone_wall_02/roughness.png",
+          "source": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/old_stone_wall_02/old_stone_wall_02_rough_2k.png",
+            "md5": "db87e8e89b1ed8bc329e76584685697c",
+            "size": 5859418
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            239.13
+          ],
+          "size": 747108,
+          "sha256": "494922f8e50ffc93489aa99ac2124fb019ba587249b7aa5b0179b3df4e424d4f"
+        },
+        "ao": {
+          "path": "assets/textures/pbr/old_stone_wall_02/ao.png",
+          "source": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/old_stone_wall_02/old_stone_wall_02_ao_2k.png",
+            "md5": "b5dc49ededf6a5eb832fce4a7fefbcbf",
+            "size": 6852874
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            245.33
+          ],
+          "size": 1918340,
+          "sha256": "408b6f40bbad9a0527139a41466a968eca35dfe2b2a5d6bc49659f9de8eb4420"
+        }
+      }
+    },
+    {
+      "id": "mossy_rock",
+      "use": "Mossy ruin rock",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/pbr/mossy_rock/albedo.webp",
+          "source": {
+            "size": 9204163,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mossy_rock/mossy_rock_diff_2k.png",
+            "md5": "8df6ca9f9ca64ab7279c52618a5ebc04"
+          },
+          "colorSpace": "sRGB",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            108.36,
+            106.63,
+            86.42
+          ],
+          "size": 2427674,
+          "sha256": "cd73faffed9be67c6a41ae474f88e0fd371fc8a480db74d95a2abb245b272eb1"
+        },
+        "normal": {
+          "path": "assets/textures/pbr/mossy_rock/normal.webp",
+          "source": {
+            "size": 8716359,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mossy_rock/mossy_rock_nor_gl_2k.png",
+            "md5": "b5385cc9f6239f4720a43e0acbed6015"
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            132.93,
+            132.49,
+            247.19
+          ],
+          "size": 7667524,
+          "sha256": "729d51343dd8c3060163b7fed9b0163b660de03623ee2124299e47c640b6a8c2"
+        },
+        "roughness": {
+          "path": "assets/textures/pbr/mossy_rock/roughness.png",
+          "source": {
+            "size": 3022971,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mossy_rock/mossy_rock_rough_2k.png",
+            "md5": "97add42f4d4314103082668313420a1f"
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            205.36
+          ],
+          "size": 3290603,
+          "sha256": "cba839bd18e5f636103759f9fd65e38be0002d3cbf7296fcf13b492b275aecb2"
+        },
+        "ao": {
+          "path": "assets/textures/pbr/mossy_rock/ao.png",
+          "source": {
+            "size": 3561661,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mossy_rock/mossy_rock_ao_2k.png",
+            "md5": "d1f52f2c2129601cb3400f7df04c376f"
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            216.8
+          ],
+          "size": 2665960,
+          "sha256": "2f418491bc986d532f1cdf2e2ac5501b1ec6294dffd9278b0e87630d50c72e3d"
+        }
+      }
+    },
+    {
+      "id": "metal_plate_02",
+      "use": "Dark steel armor plate",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/pbr/metal_plate_02/albedo.webp",
+          "source": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/metal_plate_02/metal_plate_02_diff_2k.png",
+            "md5": "12f46ea5d0e0a1adf664cd52a7ada612",
+            "size": 21788040
+          },
+          "colorSpace": "sRGB",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            59.52,
+            66.44,
+            75.31
+          ],
+          "size": 1030800,
+          "sha256": "a5cbcc78d957a7a3ee07059688d5b17d106405139288a5983f68635b0568a69a"
+        },
+        "normal": {
+          "path": "assets/textures/pbr/metal_plate_02/normal.webp",
+          "source": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/metal_plate_02/metal_plate_02_nor_gl_2k.png",
+            "md5": "c210604ae29c0d1e016fe845b8eec939",
+            "size": 12046578
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            127.4,
+            127.87,
+            254.56
+          ],
+          "size": 907890,
+          "sha256": "fd511158e2187c8351b5df96f52273af509a0e284cf561f7da345e08e2f16dbf"
+        },
+        "roughness": {
+          "path": "assets/textures/pbr/metal_plate_02/roughness.png",
+          "source": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/metal_plate_02/metal_plate_02_rough_2k.png",
+            "md5": "941add2865ec88cb88ed430ee951fd15",
+            "size": 7964591
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            168.13
+          ],
+          "size": 3737531,
+          "sha256": "cc7ee226c393e8acf35666791b3a28e611c9b5660e74a5437e9e25e45b0fe864"
+        },
+        "ao": {
+          "path": "assets/textures/pbr/metal_plate_02/ao.png",
+          "source": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/metal_plate_02/metal_plate_02_ao_2k.png",
+            "md5": "432eee04582700ffb86effc15b597f7c",
+            "size": 5141764
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            245.58
+          ],
+          "size": 841070,
+          "sha256": "d0e75046178fc15c07a6b4e13fe975649a772da1e398a73766db3a28014b08cf"
+        },
+        "metalness": {
+          "path": "assets/textures/pbr/metal_plate_02/metalness.png",
+          "source": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/metal_plate_02/metal_plate_02_metal_2k.png",
+            "md5": "b822b0a5bc0d621512ddf7d3834a3bef",
+            "size": 6898177
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            233.15
+          ],
+          "size": 2102277,
+          "sha256": "ea8925932d459f9881b7c25364d6b7e3f3779b733569934259d98cd6127d89e3"
+        }
+      },
+      "adaptation": "Cool dark steel grade applied to worn plate albedo"
+    },
+    {
+      "id": "weathered_planks",
+      "use": "Weathered timber",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/pbr/weathered_planks/albedo.webp",
+          "source": {
+            "size": 20990419,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/weathered_planks/weathered_planks_diff_2k.png",
+            "md5": "be9a6262d4a3b4e1f355979e2a8af375"
+          },
+          "colorSpace": "sRGB",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            79.73,
+            67.26,
+            58.4
+          ],
+          "size": 919154,
+          "sha256": "e82d7dff7df2a6ae92fcb5b7a3fd24740d4f8db5a47208b885a8e470af4e475d"
+        },
+        "normal": {
+          "path": "assets/textures/pbr/weathered_planks/normal.webp",
+          "source": {
+            "size": 22124504,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/weathered_planks/weathered_planks_nor_gl_2k.png",
+            "md5": "5b4ae946415acdc63c523311a1dbe2a4"
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            127.32,
+            127.58,
+            250.8
+          ],
+          "size": 6702782,
+          "sha256": "7daabe5e79caea0fc23633e0b8ec783d2024b2c658ab823091595c2ec3fb94e7"
+        },
+        "roughness": {
+          "path": "assets/textures/pbr/weathered_planks/roughness.png",
+          "source": {
+            "size": 8582588,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/weathered_planks/weathered_planks_rough_2k.png",
+            "md5": "04c8adce4576d21c426333ad9640a0e2"
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            188
+          ],
+          "size": 1170130,
+          "sha256": "6428a97d02594d612866682ff6b44792c416e57fdcc387c97d269d19dc421632"
+        },
+        "ao": {
+          "path": "assets/textures/pbr/weathered_planks/ao.png",
+          "source": {
+            "size": 7323212,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/weathered_planks/weathered_planks_ao_2k.png",
+            "md5": "d07467a1750687dd01ad14ab0f10861b"
+          },
+          "colorSpace": "NoColorSpace",
+          "width": 2048,
+          "height": 2048,
+          "mean": [
+            228.43
+          ],
+          "size": 2889999,
+          "sha256": "8c517b674c7ff93363ad1a1bb61dff9ca344534b4d8dec6d19b79048549cb791"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Material proofs · BroAmStuck</title>
+    <link rel="icon" href="data:,">
+    <style>
+      body { background: #121416; color: #eceae5; margin: 5vh auto; width: min(92%, 1320px); font: 15px/1.4 system-ui, sans-serif }
+      h1 { margin: 0 0 .3em; font-weight: 500; letter-spacing: -.035em; font-size: clamp(26px, 4vw, 46px) }
+      h2 { font-size: 1em; font-weight: 500; color: #d0c3ac; margin: 1.6em 0 .6em }
+      canvas { display: block; width: 100% }
+      #labels { display:grid; grid-template-columns:repeat(5,1fr); font-size:clamp(10px,1.2vw,16px); text-align:center; margin-top: 1.5em }
+      footer, output { color: #abb3ba; font-size: .9em }
+      footer { margin-top: 2em; border-top: 1px solid #343639; padding-top: .8em }
+      a { color: inherit }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Material proofs</h1>
+      <output aria-live="polite">Loading the 2K texture pack…</output>
+      <div id="labels"></div>
+      <section id="proofs"></section>
+    </main>
+    <footer>CC0 textures and lighting from <a href="https://polyhaven.com/license">Poly Haven</a> · Three.js / WebGL 2 · ACES Filmic</footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

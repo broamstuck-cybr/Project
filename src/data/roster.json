@@ -1,0 +1,16 @@
+{
+  "heroes": [
+    {
+      "id": "1001",
+      "displayName": "Gus",
+      "archetype": "melee",
+      "weapon": "sword"
+    },
+    {
+      "id": "1005",
+      "displayName": "Athy",
+      "archetype": "ranged",
+      "weapon": "bow"
+    }
+  ]
+}

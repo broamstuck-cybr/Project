@@ -1,0 +1,4 @@
+body{color:#ffeed5;font:14px/1.55 system-ui,sans-serif}canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+output{position:absolute;inset:45% auto auto 50%;transform:translateX(-50%);letter-spacing:.08em}
+aside{position:fixed;right:24px;top:24px;background:#0c1727ed;padding:20px 24px;border:1px solid #c9b18466;box-shadow:0 12px 54px #02061799;border-radius:10px;width:300px}
+h1{font:normal 26px Georgia,serif;margin:0}#resolution{font:12px monospace;color:#93b9d7;margin:10px 0 20px}label{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #b6cbe125;padding:10px 0}input{accent-color:#d8b982}input[type=range]{width:119px}input[type=checkbox]{width:17px;height:17px}
