@@ -1,6 +1,22 @@
 # Project · The Moonlit Pass
 
-An original Three.js WebGL2 study of a rain-soaked mountain pass. The scene uses physically modeled architecture, a procedural sky and four rings of displaced ridgelines. The concept plates in `refs/` are for offline comparisons only.
+[![The Moonlit Pass · Open the trailer](media/moonlit-pass/Project-Key-Art.jpg)](https://github.com/broamstuck-cybr/Project/raw/refs/heads/main/media/moonlit-pass/Project-Trailer.mp4)
+
+**[Watch the trailer](https://github.com/broamstuck-cybr/Project/raw/refs/heads/main/media/moonlit-pass/Project-Trailer.mp4)** · 12 seconds · MP4 · 9.4 MiB · Original score
+
+[Full-size stills](media/moonlit-pass/) · [Run locally](#run-locally) · [Controls](#stage-2--controls) · [How the film was made](#film)
+
+Moonlight traces a path across the wet stones. Turn around and the same pools catch the fire from the stairs.
+
+Explore the pass as Gus or Athy in this Three.js WebGL2 demo. Orbit either hero through 360°, then pull back to run, jump and dash across the plaza. The film shows the world and both heroes, not combat.
+
+| North · Moon gate | South · Upper stairs |
+| :--- | :--- |
+| [![The moon over the arch and its reflection on the plaza](media/moonlit-pass/world_north.png)](media/moonlit-pass/world_north.png) | [![Braziers and red banners flanking the stairs](media/moonlit-pass/world_south.png)](media/moonlit-pass/world_south.png) |
+| **Gus** · Sword | **Athy** · Bow |
+| [![Gus wearing a red scarf, sword lowered](media/moonlit-pass/hero_front.png)](media/moonlit-pass/hero_front.png) | [![Athy wearing a teal scarf with a bow at her side](media/moonlit-pass/athy_front.png)](media/moonlit-pass/athy_front.png) |
+
+The stills are 1280 × 720 in-engine captures. The scene uses physically modeled architecture, a procedural sky and four rings of displaced ridgelines. The concept plates in `refs/` are for offline comparisons only.
 
 ## Run locally
 
