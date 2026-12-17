@@ -1,5 +1,6 @@
 import { T, pi, cos, sin, type Kit, rock } from './kit.ts'
 
+const showTerraces = new URLSearchParams(globalThis.location?.search).get('shoreProfile') === 'ridges'
 const bands = [
   [-.12, 1, 0], [.06, .91, .019], [.25, .86, .083], [.4, .72, .068],
   [.53, .76, .12], [.71, .59, .105], [.82, .44, .151], [.95, .22, .168], [1, .06, .15],
@@ -7,24 +8,40 @@ const bands = [
 
 // Solid silhouettes from section lofts. Broad seams define sediment layers;
 // later only surface normals/albedo carry the small fissures.
-function stratified(seed: number, perimeter=21) {
+const terraces = [
+  [-.12,1.01,0], [.06,1.02,0], [.22,.98,.035], [.31,.87,.057],
+  [.43,.86,.083], [.54,.79,.11], [.61,.72,.11], [.72,.68,.13],
+  [.76,.57,.14], [.88,.53,.162], [.92,.40,.18], [1,.29,.22],
+] as const
+
+function stratified(seed: number, perimeter=21, terrace=false) {
   const positions: number[] = [], triangles: number[] = []
-  for (const [j,[y,r,shift]] of bands.entries()) {
+  for (const [j,[y,r,shift]] of (terrace?terraces:bands).entries()) {
     for (let i=0;i<perimeter;i++) {
       const a=2*pi*i/perimeter
       const ribs=1 + .118*cos(a*3+seed*2.2) + .083*sin(a*5+seed) + .034*sin(a*7+j*.41)
       const cut=.12*sin(7*a+seed*1.3)+.057*cos(12*a+j*.49+seed)
       const ledge=1.+.14*cos(3*a+seed)+cut+.045*sin(j*2.31+seed)
-      const slope=sin(2*a+seed*.7)*.1*(.33+j*.08)+.044*cos(6*a+seed)*r
-      positions.push(r*cos(a)*ribs*ledge+shift*(1.+cos(seed)), y+slope, r*sin(a)*ribs*ledge)
+      const upper=Math.max(0,(y-.30)/.70)
+      const crownWidth=terrace ? r*(1.-upper*(.30+.18*cos(seed*1.49))) : r
+      const slope=terrace
+        ? r*(.082*sin(a+seed*.36)+upper*(.60*cos(a+seed*.42)+.24*sin(2*a+seed)))
+          + upper*.10*cos(3*a+seed)
+        : sin(2*a+seed*.7)*.1*(.33+j*.08)+.044*cos(6*a+seed)*r
+      positions.push(crownWidth*cos(a)*ribs*ledge+shift*(1.+cos(seed)), y+slope, crownWidth*sin(a)*ribs*ledge)
     }
   }
-  for(let j=0;j<bands.length-1;j++) for(let i=0;i<perimeter;i++){
+  const bandCount=(terrace?terraces:bands).length
+  for(let j=0;j<bandCount-1;j++) for(let i=0;i<perimeter;i++){
     const a=j*perimeter+i, b=j*perimeter+(i+1)%perimeter, c=a+perimeter, d=b+perimeter
     triangles.push(a,c,b,b,c,d)
   }
-  const last=(bands.length-1)*perimeter
-  for(let i=1;i<perimeter-1;i++)triangles.push(last,last+i+1,last+i)
+  const last=(bandCount-1)*perimeter
+  if(terrace){
+    const crownVertex=positions.length/3
+    positions.push(terraces[terraces.length-1]![2]*(1.+cos(seed)),1.08,0)
+    for(let i=0;i<perimeter;i++) triangles.push(crownVertex,last+(i+1)%perimeter,last+i)
+  } else for(let i=1;i<perimeter-1;i++)triangles.push(last,last+i+1,last+i)
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   g.setIndex(triangles)
@@ -32,8 +49,8 @@ function stratified(seed: number, perimeter=21) {
   return g
 }
 const seeds=[0.1,1.67,3.14,5.67]
-const sections=seeds.map(seed=>stratified(seed))
-const spurs=seeds.map(seed=>stratified(seed,9))
+const sections=seeds.map(seed=>stratified(seed,showTerraces?27:21,showTerraces))
+const spurs=seeds.map(seed=>stratified(seed,showTerraces?13:9,showTerraces))
 const crown=new T.OctahedronGeometry(1)
 export function sculptStack(kit: Kit, x: number, z: number, w: number, h: number, d: number, color: number, seed: number) {
   const g=sections[seed % sections.length]!
@@ -49,7 +66,7 @@ export function sculptStack(kit: Kit, x: number, z: number, w: number, h: number
         ()=>kit.add(spur,0,0,0,w*scale,h*(.68+.23*sin(seed*.61+i*4)),d*.45,color,rock),
         sin(seed+i)*.14,sign*.15)
     }
-    if(h>8 && seed%4!==1)for(let i=0;i<13;i++){
+    if(!showTerraces && h>8 && seed%4!==1)for(let i=0;i<13;i++){
       const x0=(.12+.18*cos(seed)+.22*sin(i*3.41))*w
       const z0=.204*cos(i*2.41)*d
       const base=h*(.75-.043*sin(i))
@@ -61,3 +78,37 @@ export function sculptStack(kit: Kit, x: number, z: number, w: number, h: number
     }
   })
 }
+
+// The headland uses moderately curved fracture planes, rather than a row of
+// five-sided buttresses whose triangular faces turn white in low moonlight.
+const ledgeBands=[
+  [-.5,1.,-.04],[-.31,1.03,-.05],[-.19,.96,-.026],[-.15,.88,-.016],
+  [.008,.87,.01],[.05,.81,.023],[.19,.80,.035],[.22,.73,.048],
+  [.37,.70,.064],[.41,.66,.069],[.50,.57,.084],
+] as const
+function headlandButtress(seed:number){
+  const count=16, positions:number[]=[], triangles:number[]=[]
+  for(const [j,[y,r,off]] of ledgeBands.entries()){
+    for(let i=0;i<count;i++){
+      const a=2*pi*i/count
+      const edge=(1.+.09*cos(3*a+seed)+.045*sin(5*a+seed*.87))
+      const bend=off*cos(1.65*seed)+.018*sin(j*.71+seed)
+      const cut=.02*cos(a*2.+seed)+.018*sin(4*a+seed)
+      positions.push(cos(a)*r*edge+bend,y+cut,sin(a)*r*edge+off*.41)
+    }
+  }
+  for(let j=0;j<ledgeBands.length-1;j++)for(let i=0;i<count;i++){
+    const v=j*count+i,b=j*count+(i+1)%count,c=v+count,d=b+count
+    triangles.push(v,c,b,b,c,d)
+  }
+  const last=(ledgeBands.length-1)*count
+  const center=positions.length/3
+  positions.push(0,.505,.037)
+  for(let i=0;i<count;i++) triangles.push(center,last+(i+1)%count,last+i)
+  const mesh=new T.BufferGeometry()
+  mesh.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  mesh.setIndex(triangles)
+  mesh.computeVertexNormals()
+  return mesh
+}
+export const headlandButtresses=[.21,1.58,2.97,4.87].map(headlandButtress)
