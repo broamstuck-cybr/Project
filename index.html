@@ -1,4 +1,17 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><title>Project · The Moonlit Pass</title>
-<link rel="icon" href="data:,"><style>body{margin:0;background:#0a1220}canvas{display:block}</style></head>
-<body><script type="module" src="/src/visual.ts"></script></body></html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Coastal Sanctuary · Project</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10182e">
+  <link rel="icon" href="data:,">
+  <style>body { background:#10182e; color:#f7dfb4 } a { color:inherit }</style>
+  <script>
+    const params = new URLSearchParams(location.search)
+    const legacy = ['review','phase'].some(key => params.has(key))
+    location.replace((legacy ? './pass.html' : './hub.html') + location.search + location.hash)
+  </script>
+</head>
+<body><a href="./hub.html">Coastal Sanctuary</a></body>
+</html>

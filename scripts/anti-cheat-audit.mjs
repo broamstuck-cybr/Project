@@ -34,7 +34,7 @@ export function sourceAudit() {
   console.log('Reference hashes checked:', hashes.size)
   return findings
 }
-if (import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const r = spawnSync('npm', ['run', 'verify:hub'], { stdio: 'inherit' })
   process.exitCode = r.status ?? 1
 }

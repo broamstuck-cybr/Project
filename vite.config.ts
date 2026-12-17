@@ -4,7 +4,7 @@ export default defineConfig({
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/.cache/**', '**/refs/**', '**/private/**', '**/raw_apk/**', '**/src/data/{verticalSlice,apkAudit}.json'] } },
   build: {
     rolldownOptions: {
-      input: { index: 'index.html', proof: 'materials.html', hub: 'hub.html' },
+      input: { index: 'index.html', pass: 'pass.html', proof: 'materials.html', hub: 'hub.html' },
       output: {
         codeSplitting: {
           groups: [

@@ -1,6 +1,6 @@
 # Coastal Sanctuary • nhật ký bàn giao
 
-Nhánh tích hợp `work/coastal-sanctuary` tách từ `233c7c0` để bảo toàn nhánh Moonlit đang sửa. Các commit trên nhánh là điểm lưu công việc. Chỉ công bố bản hoàn tất sau kiểm tra hình ảnh, tốc độ, nguồn dữ liệu và tương tác. Mở `hub.html` qua Vite cho Sanctuary, giữ `index.html` cho Moonlit Pass.
+Sanctuary nằm trực tiếp trên `main` từ mốc 10. Phần phát triển trước đó tách từ `233c7c0` để bảo toàn nhánh Moonlit đang sửa. Mở `/` hoặc `/hub.html` cho Sanctuary và `/pass.html` cho Moonlit Pass. Các mốc là bản lưu công việc. Xem mục mới nhất để biết trạng thái kiểm tra.
 
 ## 01 • Tài liệu và tài nguyên
 
@@ -50,3 +50,9 @@ So với ảnh mẫu, đầu tháp cần thêm khoảng trống, đường chân
 Đã lùi võ đường về phía tây 2,1 m để tách thang khỏi vùng nước. Thu ngắn các vế thang giao nhau, định hướng lại chiếu nghỉ, đồng bộ mặt bậc với đường đi và kiểm thử theo bước tối đa 6,1 cm cả hai hướng. Bài kiểm tra cũng đọc bản trích cục bộ khi có để so ID, hồi chiêu, ATK, cấp mở khóa và tầm đánh.
 
 Camera dùng Rapier quét hình cầu dọc tay đòn. Đã tách bệ trưng bày, dời ghế khỏi trục cột, giảm độ chói cổng, gắn vũ khí vào xương cẳng tay, thêm viền sáng và điều chỉnh bố cục sáu nhóm cài đặt. Lá dùng InstancedMesh. Đã bake lại 276.368 tam giác, 147.312 mẫu bề mặt và 4.095 điểm chiếu sáng. Chạy `node scripts/test-sanctuary.mjs`, `npm run build`, rồi `node scripts/anti-cheat-audit.mjs`. Cần bộ ảnh riêng cục bộ để tạo lại ảnh so sánh.
+
+## 10 • Tích hợp trực tiếp trên main
+
+Theo yêu cầu, chuyển cả chín mốc trước vào main cùng hồ sơ QA. Đã gỡ thư viện ảnh cũ khỏi trang đầu, giữ lại màn Moonlit và các tài nguyên lịch sử để tái hiện bản cũ. Bản dựng thành công. Bộ đo trên Chromium 1280 × 720 ở ac9692f kiểm tra 16 góc, cao nhất 308 lệnh vẽ, không có lỗi WebGL hoặc console. Thay đổi điểm ảnh khi dịch máy 3 m, kéo 250 px và để yên một giây lần lượt là 60,359%, 19,366% và 24,705%. Phép đo cuối bao gồm chuyển động nền.
+
+Máy không có thiết bị /dev/dri. SwiftShader đạt 0,33 FPS khi có tiến trình quay và 0,64 FPS khi chạy riêng. Điều kiện 45 FPS vẫn trượt và bộ kiểm tra trả về mã 1. Đây là bản đang phát triển. Cần đo lại trên GPU thực trước khi kết luận tốc độ. Đối chiếu ảnh mới cho thấy tán cây còn góc cạnh, viền tóc và tay áo còn cứng, sáng tối các mặt đá thiếu phân lớp và đèn lồng chưa nổi trên bầu trời. Chưa đạt mức ảnh mẫu.
