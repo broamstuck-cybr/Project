@@ -11,6 +11,7 @@
     "verify:hub": "node scripts/test-hub-timing.mjs && node scripts/test-hub-state.mjs && node scripts/test-roxie-frost.mjs && node scripts/test-model-policy.mjs && node scripts/test-hero-loader.mjs && node scripts/test-landmarks.mjs && node scripts/test-viewer-studio.mjs && node scripts/test-rift.mjs && node scripts/test-sanctuary.mjs && npm run build:hub && node scripts/verify-hub.mjs",
     "flow:hub": "npm run build:hub && node scripts/flow-hub.mjs",
     "gate:hub": "npm run verify:hub && node scripts/route-hub.mjs && node scripts/flow-hub.mjs && node scripts/light-check.mjs",
+    "verify:environment": "node scripts/test-environment.mjs && npm run build:hub && node scripts/capture-environment.mjs",
     "craft:hub": "npm run build:hub && node scripts/capture-craft.mjs",
     "bake:hub": "node tools/hub/bake.mjs --spp 32 --bounces 3",
     "record:hub": "npm run build:hub && node scripts/record-hub.mjs",

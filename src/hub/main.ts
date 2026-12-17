@@ -1,3 +1,4 @@
+import { createDistricts, weather } from './climate.ts'
 import { coastDetail, coastStatus } from './coast-pbr.ts'
 import { loadLandmarks, connectLandmarks } from './landmarkLoader.ts'
 import { createViewerStudio } from './studio.ts'
@@ -53,6 +54,7 @@ readKit(await (await fetch(kitURL)).arrayBuffer())
 buildWorld()
 const landmarks = await loadLandmarks(catalogue,readModelFile)
 const air = atmosphere()
+const districts=createDistricts()
 lighting()
 // Capture the real procedural sky and ocean when the selected hour changes, outside the per-frame mirror pass.
 const horizon = new T.Scene()
@@ -64,10 +66,10 @@ const env = new T.WebGLCubeRenderTarget(128, {
 })
 const envCam = new T.CubeCamera(0.1, 530, env)
 envCam.position.set(0, 5, 0)
-let skyHour = -1
+let skyHour = -1, currentWeather = ''
 function updateIBL(hour: number) {
   if (skyHour === hour) return
-  setSkyHour(hour)
+  setSkyHour(hour,settings.Weather)
   envCam.update(renderer, horizon)
   scene.environment = env.texture
   skyHour = hour
@@ -89,7 +91,7 @@ team.forEach((c, i) => c.root.position.set(i ? 0.63 : -0.63, 0, 9.24))
 const key = new T.DirectionalLight(0xffead3, 0.61)
 key.position.set(-4, 7, 6)
 scene.add(key)
-const { composer, bloom, aa, sharp } = post(renderer, camera)
+const { composer, bloom, aa, sharp, medium } = post(renderer, camera)
 const game = new Game(camera, team, await cameraArm())
 const studio = createViewerStudio(scene, {
   anchor: new T.Vector3(0,9.2,27.32), facing: -2.73,
@@ -105,6 +107,7 @@ const resize = () => {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * settings['Render scale'])
   renderer.setSize(innerWidth, innerHeight)
   composer.setSize(innerWidth, innerHeight)
+  water.resize(canvas.width,canvas.height,settings.Preset==='High')
 }
 game.apply = () => {
   water.invalidate()
@@ -115,10 +118,12 @@ game.apply = () => {
   aa.enabled = settings.SMAA
   sharp.uniforms.get('amount')!.value = settings.Sharpness
   bounce.value = +settings['Bounced light']
-  rainPools.value = +settings['Rain pools']
+  const climate=weather(settings.Weather)
+  if (currentWeather!==settings.Weather) { skyHour=-1; currentWeather=settings.Weather }
+  rainPools.value = +settings['Rain pools']*climate.wet
   wind.value = +settings.Wind
   water.ocean.visible = settings.Reflections
-  water.wet.visible = settings.Reflections && settings['Rain pools']
+  water.wet.visible = settings.Reflections && rainPools.value>0
   air.petals.visible = settings.Petals
   renderer.shadowMap.enabled = settings.Shadows
   sun.shadow.mapSize.setScalar(+settings['Shadow atlas'])
@@ -127,7 +132,11 @@ game.apply = () => {
     sun.shadow.map = null
   }
   renderer.shadowMap.needsUpdate = true
-  ;(scene.fog as T.FogExp2).density = settings.Atmosphere
+  medium.contact=settings['Contact shadows']
+  medium.shafts=settings['Light shafts']&&settings.Shadows
+  medium.enabled=medium.shafts||medium.contact
+  medium.density=settings.Atmosphere*climate.mist
+  ;(scene.fog as T.FogExp2).density = medium.density
   camera.far = activeFar.value = settings['View distance']
   camera.updateProjectionMatrix()
   game.dist = settings['Follow distance']
@@ -181,6 +190,8 @@ function audit() {
   inspect(scene.environment)
   return {
     regions,
+    climate: { weather:settings.Weather, wet:rainPools.value, shafts:medium.shafts,
+      contact:medium.contact, mist:medium.density, hour:game.hour, bounce:bounce.value },
     modelFiles: [...catalogue],
     terrain: coastStatus(),
     mirror: water.stats(),
@@ -240,11 +251,12 @@ function frame(t: number) {
   // Retain a readable warm key on the seaward inspection platform.
   const viewing = game.mode === 'heroes' || game.mode === 'system'
   if (studio.update(camera,viewing,{
-    time:t, reflection: settings.Reflections && settings['Rain pools'], reducedMotion: settings['Reduced motion'],
+    time:t, reflection: settings.Reflections && rainPools.value>0, reducedMotion: settings['Reduced motion'],
     shadows: settings.Shadows,
   })) renderer.shadowMap.needsUpdate = true
   key.position.set(-4, 7, 6)
-  key.intensity = 0.61
+  key.intensity = viewing ? .61 : .152
+  districts(camera.position,settings.Wind?t:0,settings.Petals)
   hud()
   renderer.info.reset()
   water.beginFrame(camera,t)

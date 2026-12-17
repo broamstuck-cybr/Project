@@ -1,3 +1,4 @@
+import { blossomLayer } from './blossoms.ts'
 import { T, green, scene, materials } from './kit.ts'
 
 // Group all stationary canopies by projected size. The bake always sees every folded leaf.
@@ -35,6 +36,7 @@ export function foliageLOD() {
     o.removeFromParent()
     o.dispose()
   })
+  const flowers=blossomLayer(entries)
   const coarse = new T.OctahedronGeometry(0.89)
   const mid = new T.IcosahedronGeometry(0.83)
   for (const g of [coarse, mid]) {
@@ -71,6 +73,7 @@ export function foliageLOD() {
     mat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     // Positions are stationary; wind is applied independently by the vertex shader.
     if (height === previousHeight && reflected === previousReflection && previousClip.equals(mat)) return
+    flowers(camera.position)
     previousClip.copy(mat)
     previousHeight = height
     previousReflection = reflected
