@@ -1,166 +1,337 @@
 import * as T from 'three'
-import plan from '../data/hub_layout.json' with {type:'json'}
-export {T,plan}
-export type P=[number,number,number]
-export const pi=Math.PI, tau=pi*2, sin=Math.sin,cos=Math.cos
-export const C=0xd8c4a0,W=0x865332,B=0x57372c,G=0xd8a15a,D=0x635460,I=0xf6dfb4,A=0x43ebff,L=0xffbb60
-export const v=(p:P)=>new T.Vector3(...p)
-let seed=173
-export const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-export const pick=(arr:number[])=>arr[Math.floor(rand()*arr.length)]!
-export const circle=(n:number,f:(a:number,i:number)=>void,start=0,end=tau)=>{for(let i=0;i<n;i++)f(start+(end-start)*i/n,i)}
-export const stone=0,bronze=1,wood=2,light=3,glass=4,green=5,tiles=6,rock=7
-const cube=new T.BoxGeometry(),round=new T.IcosahedronGeometry(1,0), up=new T.Vector3(0,1,0)
-const cylinders=new Map<string,T.BufferGeometry>()
-export const modules=new Map<string,T.BufferGeometry>()
+import plan from '../data/hub_layout.json' with { type: 'json' }
+export { T, plan }
+export type P = [number, number, number]
+export const pi = Math.PI,
+  tau = pi * 2,
+  sin = Math.sin,
+  cos = Math.cos
+export const C = 0xd8c4a0,
+  W = 0x865332,
+  B = 0x57372c,
+  G = 0xd8a15a,
+  D = 0x635460,
+  I = 0xf6dfb4,
+  A = 0x43ebff,
+  L = 0xffbb60
+export const v = (p: P) => new T.Vector3(...p)
+let seed = 173
+export const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+export const pick = (arr: number[]) => arr[Math.floor(rand() * arr.length)]!
+export const circle = (n: number, f: (a: number, i: number) => void, start = 0, end = tau) => {
+  for (let i = 0; i < n; i++) f(start + ((end - start) * i) / n, i)
+}
+export const stone = 0,
+  bronze = 1,
+  wood = 2,
+  light = 3,
+  glass = 4,
+  green = 5,
+  tiles = 6,
+  rock = 7
+const cube = new T.BoxGeometry(),
+  round = new T.IcosahedronGeometry(1, 0),
+  up = new T.Vector3(0, 1, 0)
+const foliageGeometry = round.clone()
+const baseCount = foliageGeometry.getAttribute('position').count
+foliageGeometry.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(baseCount * 3).fill(1), 3))
+foliageGeometry.setAttribute('uv1', new T.Float32BufferAttribute(new Float32Array(baseCount * 2).fill(-1), 2))
+const cylinders = new Map<string, T.BufferGeometry>()
+export const modules = new Map<string, T.BufferGeometry>()
 // Read only static geometry. The kit is also a stand-alone, textured glTF for other engines.
-export function readKit(bytes:ArrayBuffer){
- const len=new DataView(bytes).getUint32(12,true)
- const glb=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,len)))
- for(const m of glb.meshes){
- const g=new T.BufferGeometry(),p=m.primitives[0]
- for(const [k,i] of Object.entries({position:p.attributes.POSITION,normal:p.attributes.NORMAL,uv:p.attributes.TEXCOORD_0,uv1:p.attributes.TEXCOORD_1,index:p.indices})){
- const a=glb.accessors[i as number],b=glb.bufferViews[a.bufferView],stride=k==='index'?1:k.startsWith('uv')?2:3
- const Type=a.componentType===5126?Float32Array:a.componentType===5123?Uint16Array:Uint32Array
- const attr=new T.BufferAttribute(new Type(bytes,28+len+(b.byteOffset||0)+(a.byteOffset||0),a.count*stride),stride)
- if(k==='index')g.setIndex(attr);else g.setAttribute(k,attr)
- }
- modules.set(m.name,g)
- }
+export function readKit(bytes: ArrayBuffer) {
+  const len = new DataView(bytes).getUint32(12, true)
+  const glb = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, len)))
+  for (const m of glb.meshes) {
+    const g = new T.BufferGeometry(),
+      p = m.primitives[0]
+    for (const [k, i] of Object.entries({
+      position: p.attributes.POSITION,
+      normal: p.attributes.NORMAL,
+      uv: p.attributes.TEXCOORD_0,
+      uv1: p.attributes.TEXCOORD_1,
+      index: p.indices,
+    })) {
+      const a = glb.accessors[i as number],
+        b = glb.bufferViews[a.bufferView],
+        stride = k === 'index' ? 1 : k.startsWith('uv') ? 2 : 3
+      const Type =
+        a.componentType === 5126 ? Float32Array : a.componentType === 5123 ? Uint16Array : Uint32Array
+      const attr = new T.BufferAttribute(
+        new Type(bytes, 28 + len + (b.byteOffset || 0) + (a.byteOffset || 0), a.count * stride),
+        stride,
+      )
+      if (k === 'index') g.setIndex(attr)
+      else g.setAttribute(k, attr)
+    }
+    modules.set(m.name, g)
+  }
 }
-export type Region={inv:T.Matrix4,w:number,d:number,rise:number,block:number}
-export const paths:Region[]=[]
-export const regions:string[]=[]
-export const lights:P[]=[]
-export const scene=new T.Scene()
-export const ticks:((t:number)=>void)[]=[]
-export const atlas=512
-let charts=0
-const matrix=new T.Matrix4(),normal=new T.Matrix3(),vec=new T.Vector3(),col=new T.Color()
+export type Region = { inv: T.Matrix4; w: number; d: number; rise: number; block: number }
+export const paths: Region[] = []
+export const regions: string[] = []
+export const lights: P[] = []
+export const scene = new T.Scene()
+export const ticks: ((t: number) => void)[] = []
+export const atlas = 512
+let charts = 0
+const matrix = new T.Matrix4(),
+  normal = new T.Matrix3(),
+  vec = new T.Vector3(),
+  col = new T.Color()
 export class Kit {
- frame=new T.Matrix4()
- bins=new Map<number,{pos:number[],norm:number[],rgb:number[],uv:number[],ix:number[]}>()
- at(x:number,y:number,z:number,yaw:number,f:()=>void,pitch=0,roll=0){
- const old=this.frame
- this.frame=old.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch,yaw,roll,'YXZ')).setPosition(x,y,z))
- f();this.frame=old
- }
- point(x:number,y:number,z:number):P{return new T.Vector3(x,y,z).applyMatrix4(this.frame).toArray()}
- path(x:number,y:number,z:number,w:number,d:number,rise=0,block=0){
- paths.push({inv:this.frame.clone().multiply(new T.Matrix4().makeTranslation(x,y,z)).invert(),w,d,rise,block})
- }
- add(g:T.BufferGeometry,x:number,y:number,z:number,w:number,h:number,d:number,c:number,k=0,q?:T.Quaternion){
- let b=this.bins.get(k)
- if(!b){b={pos:[],norm:[],rgb:[],uv:[],ix:[]};this.bins.set(k,b)}
- matrix.makeScale(w,h,d)
- if(q)matrix.premultiply(new T.Matrix4().makeRotationFromQuaternion(q))
- matrix.setPosition(x,y,z).premultiply(this.frame)
- normal.getNormalMatrix(matrix);col.setHex(c)
- const offset=b.pos.length/3,p=g.getAttribute('position'),n=g.getAttribute('normal'),uv=g.getAttribute('uv')
- const chart=g===cube&&(k===stone||k===tiles||k===wood)&&Math.max(w,d,h)>1.8&&charts+6<=atlas*atlas/64?charts:-1
- if(chart>=0)charts+=6
- for(let i=0;i<p.count;i++){
- vec.fromBufferAttribute(p,i).applyMatrix4(matrix);b.pos.push(vec.x,vec.y,vec.z)
- vec.fromBufferAttribute(n,i).applyNormalMatrix(normal);b.norm.push(vec.x,vec.y,vec.z)
- const f=1-.13*Math.max(0,-vec.y)
- b.rgb.push(col.r*f,col.g*f,col.b*f)
- if(chart>=0){
- const cell=chart+Math.floor(i/4)
- b.uv.push((cell%64*8+1+uv.getX(i)*6)/atlas,(Math.floor(cell/64)*8+1+uv.getY(i)*6)/atlas)
- }else b.uv.push(-1,-1)
- }
- if(g.index)for(const j of g.index.array)b.ix.push(j+offset)
- else for(let i=0;i<p.count;i++)b.ix.push(i+offset)
- }
- box(x:number,y:number,z:number,w:number,h:number,d:number,c=C,k=0){this.add(cube,x,y,z,w,h,d,c,k)}
- mod(name:string,x:number,y:number,z:number,w:number,h:number,c:number,k=0,lod=0){
- this.add(modules.get(name+'_LOD'+lod)!,x,y,z,w,h,w,c,k)
- }
- ball(x:number,y:number,z:number,w:number,h:number,d:number,c:number,k=0){this.add(round,x,y,z,w,h,d,c,k)}
- cyl(x:number,y:number,z:number,r:number,h:number,c=C,k=0,n=24,top=1){
- const key=n+'_'+top
- if(!cylinders.has(key))cylinders.set(key,new T.CylinderGeometry(top,1,1,n))
- this.add(cylinders.get(key)!,x,y,z,r,h,r,c,k)
- }
- beam(a:P,b:P,w:number,d:number,c:number,k=wood,tube=false){
- const t=v(b).sub(v(a)),m=v(a).lerp(v(b),.5),length=t.length()
- if(!length)return
- this.add(tube?pole:cube,m.x,m.y,m.z,w,length,d,c,k,new T.Quaternion().setFromUnitVectors(up,t.normalize()))
- }
- band(x:number,y:number,z:number,r:number,h:number,d:number,c:number,k=0,a=-pi,b=pi,n=48){
- const step=(b-a)/n
- for(let i=0;i<n;i++){
- const t=a+step*(i+.5)
- this.at(x,y,z,t,()=>this.box(0,0,r,2*Math.tan(step/2)*(r+d*.46),h,d,c,k))
- }
- }
- arch(x:number,y:number,z:number,r:number,thick:number,depth:number,c=C,k=0,a=-pi/2,b=pi/2,n=24){
- this.at(x,y,z,0,()=>this.band(0,0,0,r,depth,thick,c,k,a,b,n),-pi/2)
- }
- column(x:number,y:number,z:number,h:number,w:number){
- this.box(x,y+.08,z,w*1.42,.16,w*1.42,C)
- this.mod('Foot',x,y+.15,z,w*1.36,.32,I,0,1)
- this.mod('Shaft',x,y+.46,z,w,h-.86,C)
- this.cyl(x,y+h-.4,z,w*.52,.09,G,bronze,12)
- this.cyl(x,y+h-.27,z,w*.49,.22,I,0,12,1.28)
- this.box(x,y+h-.09,z,w*1.4,.18,w*1.4,C)
- this.path(x,y,z,w,w,0,h)
- }
- rail(a:P,b:P,timber=false){
- const len=v(a).distanceTo(v(b)),n=Math.ceil(len/(timber?.48:.47)),k=timber?wood:0
- for(const h of [.12,.98])this.beam([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],.17,.16,timber?W:C,k)
- for(let i=0;i<n;i++){
- const {x,y,z}=v(a).lerp(v(b),i/n)
- if(i%7===0)this.box(x,y+.53,z,.24,1.06,.24,timber?B:C,k)
- else if(timber)this.box(x,y+.53,z,.08,.91,.08,W,k)
- else this.mod('Baluster',x,y+.2,z,.24,.72,I,0,1)
- }
- }
- balustrade(r:number,h:number,a=-pi,b=pi,n=32,timber=false){
- const p=(t:number):P=>[r*sin(t),h,r*cos(t)]
- circle(n,t=>this.rail(p(t),p(t+(b-a)/n),timber),a,b)
- }
- // Origin is the low landing. Local -Z is uphill.
- stairs(w:number,run:number,rise:number,timber=false){
- const n=Math.ceil(rise/.18),k=timber?wood:0
- for(let i=0;i<n;i++){
- const h=rise*(i+1)/n,z=-run*(i+.5)/n
- this.box(0,h-.12,z,w,.24,run/n+.015,timber?W:C,k)
- this.box(0,h-.038,z+run/n*.49,w,.062,.072,timber?B:I,k)
- }
- this.path(0,rise*.5,-run*.5,w,run+.16,rise)
- for(const s of [-1,1]){
- const x=s*(w/2+.12)
- for(const offset of [-.18,.12])this.beam([x,offset,0],[x,rise+offset,-run],.27,.33,timber?B:C,k)
- if(w<6)this.rail([x,.13,0],[x,rise+.13,-run],timber)
- else for(const t of [0,.5,1])this.box(x,t*rise+.17,-t*run,.41,.78,.41,I)
- }
- }
- finish(name:string,target:T.Object3D=scene){
- const out=new T.Group();out.name=name
- for(const [k,b] of this.bins){
- const g=new T.BufferGeometry()
- for(const [id,a] of Object.entries({position:b.pos,normal:b.norm,color:b.rgb,uv1:b.uv}))g.setAttribute(id,new T.Float32BufferAttribute(a,id==='uv1'?2:3))
- g.setIndex(b.ix)
- const obj=new T.Mesh(g,materials[k]!)
- obj.userData.kind=k;obj.name=name+' '+k;obj.castShadow=k!==light&&k!==glass;obj.receiveShadow=true;out.add(obj)
- }
- this.bins.clear();target.add(out);return out
- }
+  frame = new T.Matrix4()
+  foliage: { m: T.Matrix4; c: number }[] = []
+  bins = new Map<number, { pos: number[]; norm: number[]; rgb: number[]; uv: number[]; ix: number[] }>()
+  at(x: number, y: number, z: number, yaw: number, f: () => void, pitch = 0, roll = 0) {
+    const old = this.frame
+    this.frame = old
+      .clone()
+      .multiply(
+        new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch, yaw, roll, 'YXZ')).setPosition(x, y, z),
+      )
+    f()
+    this.frame = old
+  }
+  point(x: number, y: number, z: number): P {
+    return new T.Vector3(x, y, z).applyMatrix4(this.frame).toArray()
+  }
+  path(x: number, y: number, z: number, w: number, d: number, rise = 0, block = 0) {
+    paths.push({
+      inv: this.frame
+        .clone()
+        .multiply(new T.Matrix4().makeTranslation(x, y, z))
+        .invert(),
+      w,
+      d,
+      rise,
+      block,
+    })
+  }
+  add(
+    g: T.BufferGeometry,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    c: number,
+    k = 0,
+    q?: T.Quaternion,
+  ) {
+    let b = this.bins.get(k)
+    if (!b) {
+      b = { pos: [], norm: [], rgb: [], uv: [], ix: [] }
+      this.bins.set(k, b)
+    }
+    matrix.makeScale(w, h, d)
+    if (q) matrix.premultiply(new T.Matrix4().makeRotationFromQuaternion(q))
+    matrix.setPosition(x, y, z).premultiply(this.frame)
+    normal.getNormalMatrix(matrix)
+    col.setHex(c)
+    const offset = b.pos.length / 3,
+      p = g.getAttribute('position'),
+      n = g.getAttribute('normal'),
+      uv = g.getAttribute('uv')
+    const chart =
+      g === cube &&
+      (k === stone || k === tiles || k === wood) &&
+      Math.max(w, d, h) > 1.8 &&
+      charts + 6 <= (atlas * atlas) / 64
+        ? charts
+        : -1
+    if (chart >= 0) charts += 6
+    for (let i = 0; i < p.count; i++) {
+      vec.fromBufferAttribute(p, i).applyMatrix4(matrix)
+      b.pos.push(vec.x, vec.y, vec.z)
+      vec.fromBufferAttribute(n, i).applyNormalMatrix(normal)
+      b.norm.push(vec.x, vec.y, vec.z)
+      const f = 1 - 0.13 * Math.max(0, -vec.y)
+      b.rgb.push(col.r * f, col.g * f, col.b * f)
+      if (chart >= 0) {
+        const cell = chart + Math.floor(i / 4)
+        b.uv.push(
+          ((cell % 64) * 8 + 1 + uv.getX(i) * 6) / atlas,
+          (Math.floor(cell / 64) * 8 + 1 + uv.getY(i) * 6) / atlas,
+        )
+      } else b.uv.push(-1, -1)
+    }
+    if (g.index) for (const j of g.index.array) b.ix.push(j + offset)
+    else for (let i = 0; i < p.count; i++) b.ix.push(i + offset)
+  }
+  box(x: number, y: number, z: number, w: number, h: number, d: number, c = C, k = 0) {
+    this.add(cube, x, y, z, w, h, d, c, k)
+  }
+  mod(name: string, x: number, y: number, z: number, w: number, h: number, c: number, k = 0, lod = 0) {
+    this.add(modules.get(name + '_LOD' + lod)!, x, y, z, w, h, w, c, k)
+  }
+  ball(x: number, y: number, z: number, w: number, h: number, d: number, c: number, k = 0) {
+    if (k === green) {
+      const m = new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z).premultiply(this.frame)
+      this.foliage.push({ m, c })
+      return
+    }
+    this.add(round, x, y, z, w, h, d, c, k)
+  }
+  cyl(x: number, y: number, z: number, r: number, h: number, c = C, k = 0, n = 24, top = 1) {
+    const key = n + '_' + top
+    if (!cylinders.has(key)) cylinders.set(key, new T.CylinderGeometry(top, 1, 1, n))
+    this.add(cylinders.get(key)!, x, y, z, r, h, r, c, k)
+  }
+  beam(a: P, b: P, w: number, d: number, c: number, k = wood, tube = false) {
+    const t = v(b).sub(v(a)),
+      m = v(a).lerp(v(b), 0.5),
+      length = t.length()
+    if (!length) return
+    this.add(
+      tube ? pole : cube,
+      m.x,
+      m.y,
+      m.z,
+      w,
+      length,
+      d,
+      c,
+      k,
+      new T.Quaternion().setFromUnitVectors(up, t.normalize()),
+    )
+  }
+  band(
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    h: number,
+    d: number,
+    c: number,
+    k = 0,
+    a = -pi,
+    b = pi,
+    n = 48,
+  ) {
+    const step = (b - a) / n
+    for (let i = 0; i < n; i++) {
+      const t = a + step * (i + 0.5)
+      this.at(x, y, z, t, () => this.box(0, 0, r, 2 * Math.tan(step / 2) * (r + d * 0.46), h, d, c, k))
+    }
+  }
+  arch(
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    thick: number,
+    depth: number,
+    c = C,
+    k = 0,
+    a = -pi / 2,
+    b = pi / 2,
+    n = 24,
+  ) {
+    this.at(x, y, z, 0, () => this.band(0, 0, 0, r, depth, thick, c, k, a, b, n), -pi / 2)
+  }
+  column(x: number, y: number, z: number, h: number, w: number) {
+    this.box(x, y + 0.08, z, w * 1.42, 0.16, w * 1.42, C)
+    this.mod('Foot', x, y + 0.15, z, w * 1.36, 0.32, I, 0, 1)
+    this.mod('Shaft', x, y + 0.46, z, w, h - 0.86, C)
+    this.cyl(x, y + h - 0.4, z, w * 0.52, 0.09, G, bronze, 12)
+    this.cyl(x, y + h - 0.27, z, w * 0.49, 0.22, I, 0, 12, 1.28)
+    this.box(x, y + h - 0.09, z, w * 1.4, 0.18, w * 1.4, C)
+    this.path(x, y, z, w, w, 0, h)
+  }
+  rail(a: P, b: P, timber = false) {
+    const len = v(a).distanceTo(v(b)),
+      n = Math.ceil(len / (timber ? 0.48 : 0.47)),
+      k = timber ? wood : 0
+    for (const h of [0.12, 0.98])
+      this.beam([a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.17, 0.16, timber ? W : C, k)
+    for (let i = 0; i < n; i++) {
+      const { x, y, z } = v(a).lerp(v(b), i / n)
+      if (i % 7 === 0) this.box(x, y + 0.53, z, 0.24, 1.06, 0.24, timber ? B : C, k)
+      else if (timber) this.box(x, y + 0.53, z, 0.08, 0.91, 0.08, W, k)
+      else this.mod('Baluster', x, y + 0.2, z, 0.24, 0.72, I, 0, 1)
+    }
+  }
+  balustrade(r: number, h: number, a = -pi, b = pi, n = 32, timber = false) {
+    const p = (t: number): P => [r * sin(t), h, r * cos(t)]
+    circle(n, (t) => this.rail(p(t), p(t + (b - a) / n), timber), a, b)
+  }
+  // Origin is the low landing. Local -Z is uphill.
+  stairs(w: number, run: number, rise: number, timber = false) {
+    const n = Math.ceil(rise / 0.18),
+      k = timber ? wood : 0
+    for (let i = 0; i < n; i++) {
+      const h = (rise * (i + 1)) / n,
+        z = (-run * (i + 0.5)) / n
+      this.box(0, h - 0.12, z, w, 0.24, run / n + 0.015, timber ? W : C, k)
+      this.box(0, h - 0.038, z + (run / n) * 0.49, w, 0.062, 0.072, timber ? B : I, k)
+    }
+    this.path(0, rise * 0.5, -run * 0.5, w, run + 0.16, rise)
+    for (const s of [-1, 1]) {
+      const x = s * (w / 2 + 0.12)
+      for (const offset of [-0.18, 0.12])
+        this.beam([x, offset, 0], [x, rise + offset, -run], 0.27, 0.33, timber ? B : C, k)
+      if (w < 6) this.rail([x, 0.13, 0], [x, rise + 0.13, -run], timber)
+      else for (const t of [0, 0.5, 1]) this.box(x, t * rise + 0.17, -t * run, 0.41, 0.78, 0.41, I)
+    }
+  }
+  finish(name: string, target: T.Object3D = scene) {
+    const out = new T.Group()
+    out.name = name
+    if (this.foliage.length) {
+      const leaves = new T.InstancedMesh(foliageGeometry, materials[green]!, this.foliage.length)
+      this.foliage.forEach(({ m, c }, i) => {
+        leaves.setMatrixAt(i, m)
+        leaves.setColorAt(i, col.setHex(c))
+      })
+      leaves.name = name + ' foliage'
+      leaves.castShadow = leaves.receiveShadow = true
+      leaves.userData.kind = green
+      out.add(leaves)
+      this.foliage = []
+    }
+    for (const [k, b] of this.bins) {
+      const g = new T.BufferGeometry()
+      for (const [id, a] of Object.entries({ position: b.pos, normal: b.norm, color: b.rgb, uv1: b.uv }))
+        g.setAttribute(id, new T.Float32BufferAttribute(a, id === 'uv1' ? 2 : 3))
+      g.setIndex(b.ix)
+      const obj = new T.Mesh(g, materials[k]!)
+      obj.userData.kind = k
+      obj.name = name + ' ' + k
+      obj.castShadow = k !== light && k !== glass
+      obj.receiveShadow = true
+      out.add(obj)
+    }
+    this.bins.clear()
+    target.add(out)
+    return out
+  }
 }
-const pole=new T.CylinderGeometry(.5,.5,1,7)
-export const materials=Array.from({length:8},(_,k)=>new T.MeshStandardMaterial({vertexColors:true,roughness:[.78,.32,.59,.4,.14,.83,.68,.92][k]!,metalness:k===bronze?.74:0,...(k===glass?{transparent:true,opacity:.58,side:T.DoubleSide,depthWrite:false}:{})}))
-export function animate(base:Kit,p:P,draw:(b:Kit)=>void,update:(g:T.Group,t:number)=>void){
- const b=new Kit();draw(b)
- const g=b.finish('kinetic')
- g.position.set(...base.point(...p))
- g.quaternion.setFromRotationMatrix(base.frame)
- ticks.push(t=>update(g,t))
- return g
+const pole = new T.CylinderGeometry(0.5, 0.5, 1, 7)
+export const materials = Array.from(
+  { length: 8 },
+  (_, k) =>
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: [0.78, 0.32, 0.59, 0.4, 0.14, 0.83, 0.68, 0.92][k]!,
+      metalness: k === bronze ? 0.74 : 0,
+      ...(k === glass ? { transparent: true, opacity: 0.58, side: T.DoubleSide, depthWrite: false } : {}),
+    }),
+)
+export function animate(base: Kit, p: P, draw: (b: Kit) => void, update: (g: T.Group, t: number) => void) {
+  const b = new Kit()
+  draw(b)
+  const g = b.finish('kinetic')
+  g.position.set(...base.point(...p))
+  g.quaternion.setFromRotationMatrix(base.frame)
+  ticks.push((t) => update(g, t))
+  return g
 }
-export function landmark(name:keyof typeof plan){
- const site=plan[name] as {x:number,z:number,yaw?:number}
- const k=new Kit()
- k.frame.makeRotationY(site.yaw||0).setPosition(site.x,0,site.z)
- regions.push(name);return k
+export function landmark(name: keyof typeof plan) {
+  const site = plan[name] as { x: number; z: number; yaw?: number }
+  const k = new Kit()
+  k.frame.makeRotationY(site.yaw || 0).setPosition(site.x, 0, site.z)
+  regions.push(name)
+  return k
 }

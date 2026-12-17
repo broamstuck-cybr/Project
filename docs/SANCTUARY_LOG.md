@@ -44,3 +44,9 @@ Phim đầu có 480 khung hình thật. Kiểm tra mỗi giây phát hiện mộ
 Đã chạy bản dựng chính và bộ kiểm tra của hub ở commit 1de9250. Kết quả chi tiết trong qa/hub-audit.json. Không có lỗi console hoặc WebGL, giao diện sử dụng mô hình có xương thật. Cả bảy tương tác, chuyển cảnh nhiệm vụ, kiểm tra tài nguyên và phép đo khác biệt điểm ảnh đều đạt. Lệnh vẽ cao nhất trong bốn ảnh toàn cảnh là 313. Máy kiểm tra chỉ có SwiftShader, đo 0,37 FPS trong khi ghi phim. Điều kiện 45 FPS chưa đạt. Chưa gắn nhãn hoàn tất, chưa hợp nhất vào main.
 
 So với ảnh mẫu, đầu tháp cần thêm khoảng trống, đường chân trời thiếu lớp địa hình, lối phía tây bị cây lấn, mái quán còn tối và lan can thiếu đổ bóng. Bệ xem nhân vật đã đủ khoảng trống, nhưng tỷ lệ cơ thể và vật liệu vải còn cách mẫu. Cột trước ghế ngồi và ánh sáng cổng quá mạnh cần sửa tiếp. Nguồn ảnh tách biệt. Chỉ các ảnh ghép QA được phép mang phần đối chiếu theo yêu cầu.
+
+## 09 • Di chuyển và lượt chỉnh hình thứ hai
+
+Đã lùi võ đường về phía tây 2,1 m để tách thang khỏi vùng nước. Thu ngắn các vế thang giao nhau, định hướng lại chiếu nghỉ, đồng bộ mặt bậc với đường đi và kiểm thử theo bước tối đa 6,1 cm cả hai hướng. Bài kiểm tra cũng đọc bản trích cục bộ khi có để so ID, hồi chiêu, ATK, cấp mở khóa và tầm đánh.
+
+Camera dùng Rapier quét hình cầu dọc tay đòn. Đã tách bệ trưng bày, dời ghế khỏi trục cột, giảm độ chói cổng, gắn vũ khí vào xương cẳng tay, thêm viền sáng và điều chỉnh bố cục sáu nhóm cài đặt. Lá dùng InstancedMesh. Đã bake lại 276.368 tam giác, 147.312 mẫu bề mặt và 4.095 điểm chiếu sáng. Chạy `node scripts/test-sanctuary.mjs`, `npm run build`, rồi `node scripts/anti-cheat-audit.mjs`. Cần bộ ảnh riêng cục bộ để tạo lại ảnh so sánh.
