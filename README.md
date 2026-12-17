@@ -1,6 +1,6 @@
 # Project · Coastal Sanctuary
 
-**[Chơi trên trình duyệt ↗](https://broamstuck-cybr.github.io/Project/play/?v=06b3a857bca0)**　·　[Nhật ký phát triển](docs/SANCTUARY_LOG.md)　·　[Ảnh kiểm tra](qa/)　·　[Chỉ đạo hình ảnh](docs/ART_DIRECTION_SPEC.md)
+**[Chơi trên trình duyệt ↗](https://broamstuck-cybr.github.io/Project/play/?v=06b3a857bca0)**　·　[Tiếp tục dự án](docs/CONTINUE.md)　·　[Nhật ký phát triển](docs/SANCTUARY_LOG.md)　·　[Ảnh kiểm tra](qa/)　·　[Chỉ đạo hình ảnh](docs/ART_DIRECTION_SPEC.md)
 
 [![Hồ gương và hai thác nước lúc 16 giờ 30, ghi từ WebGL2](qa/tide/sun.jpg)](https://broamstuck-cybr.github.io/Project/play/?v=06b3a857bca0)
 
