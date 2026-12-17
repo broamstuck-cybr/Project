@@ -63,11 +63,12 @@ export function residents(){
   for(const old of people){old.removeFromParent();old.traverse(obj=>{if(obj instanceof T.Mesh)obj.geometry.dispose()})}
   const temp=new T.Object3D(),tone=new T.Color()
   let last=-1
-  return (h:number,rain:number,t:number)=>{
+  return (h:number,rain:number,t:number,eye:T.Vector3)=>{
     let n=0
     for(let i=0;i<people.length;i++){
       const w=timetable(i,h,rain,t)
-      if(!w.present)continue
+      // Suppress a close obstruction before the lens crosses the pedestrian.
+      if(!w.present||Math.hypot(eye.x-w.x,eye.z-w.z,eye.y-1)<2.15)continue
       temp.position.set(w.x,.007,w.z)
       temp.rotation.y=w.yaw
       temp.scale.setScalar(.955+i*.013)

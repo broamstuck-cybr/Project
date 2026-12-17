@@ -1,15 +1,10 @@
 import calendar from '../data/tide_calendar.json' with {type:'json'}
-import {T,plan} from './kit.ts'
+import {T} from './kit.ts'
 import {settings} from './state.ts'
 import {socketPosition} from './landmarkLayout.ts'
 
-const inside=(p:T.Vector3,site:'cafe'|'forge'|'pavilion',width:number,depth:number,h:number)=>{
-  const m=plan[site], x=p.x-m.x, z=p.z-m.z, c=Math.cos(m.yaw),s=Math.sin(m.yaw)
-  return Math.abs(c*x-s*z)<width&&Math.abs(s*x+c*z)<depth&&p.y<h
-}
-export function shelter(eye:T.Vector3) {
-  return inside(eye,'cafe',6.8,3.66,6.9)||inside(eye,'forge',5.24,2.38,4.76)||inside(eye,'pavilion',7.8,3.99,10.6)
-}
+import {shelter} from './roofs.ts'
+export {shelter}
 
 function sourceBuffer(ctx:AudioContext,seconds:number,decay=0) {
   const buffer=ctx.createBuffer(decay?2:1,Math.round(ctx.sampleRate*seconds),ctx.sampleRate)

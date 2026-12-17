@@ -36,7 +36,11 @@ export const finishGLSL=(kind:number)=>{
   float patina=smoothstep(.61,.89,.65*cloud+.24*baseSample.a+.22*strata);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.093,.164,.146),.54*patina);
   roughnessFactor=.24+.27*patina+.16*baseSample.b;
-  perturb*=.12;
+  // Anisotropic tool marks. Fade before they become single-pixel glitter.
+  float brushed=p.y*193.+.08*noise(p*5.4)+p.x*3.4;
+  float marks=(hash(vec2(floor(brushed),floor(p.x*1.7)))-.5)*(1.-smoothstep(.2,1.27,fwidth(brushed)));
+  roughnessFactor+=.127*marks;
+  perturb=perturb*.12+v*.074*marks;
   `:kind===wood?`
   float ring=.5+.5*sin(196.*p.x+noise(vec2(p.x*9.,p.y*1.7))*24.);
   diffuseColor.rgb*=.75+.18*cloud+.49*grain+.086*ring*distanceFade;
@@ -63,6 +67,14 @@ export const finishGLSL=(kind:number)=>{
   vec2 lip=sign(offset)*(1.-smoothstep(vec2(.004),vec2(.031+px),edge));
   perturb+=(u*lip.x+vec3(0,lip.y,0))*.29*faces*distanceFade;
   diffuseColor.rgb*=1.+faces*(.14*randomStone-.47*wallMortar-.16*smoothstep(.52,.95,weathering));
+  float seep=wick*smoothstep(.49,.88,weathering+.15*grain+.26*wallMortar)*(1.-abs(g.y));
+  float mineral=smoothstep(.84,.97,noise(wall*vec2(14.,.91)+strata*.265))*faces;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.046,.073,.037),seep*.65);
+  diffuseColor.rgb*=1.-mineral*.165;
+  // The stepping stones nearest the water carry a darker splash band.
+  float splash=(1.-smoothstep(7.8,8.4,length(wp.xz)))*(1.-smoothstep(.048,.186,wp.y+.036*grain));
+  diffuseColor.rgb*=1.-.49*splash;
+  roughnessFactor=mix(roughnessFactor,.23,splash);
   // Paired meridian lines follow the actual width and rise of the Rift stairs.
   float side=abs(wp.x-${plan.rift.x.toFixed(3)});
   float along=wp.z-(${(plan.rift.z+5.3).toFixed(3)});
@@ -97,7 +109,11 @@ export const finishGLSL=(kind:number)=>{
   wet=max(wet,rainPools*smoothstep(.389,.592,poolField)*(1.-smoothstep(13.72,14.,radius)));
   diffuseColor.rgb*=mix(vec3(.84,.88,.91),vec3(1.03,1.,.94),variation);
   diffuseColor.rgb*=mix(vec3(1.),vec3(.41,.47,.51),wet);
+  float wear=exp(-pow(abs(radius-11.89)*.84,2.))*smoothstep(.11,.81,cloud+grain*.19);
+  float moss=grout*smoothstep(.54,.9,cloud+grain*.19+.24*wet)*(1.-wear);
   diffuseColor.rgb*=1.-grout*.57*distanceFade;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.034,.063,.027),moss*.59*distanceFade);
+  roughnessFactor-=.16*wear;
   roughnessFactor=mix(roughnessFactor-.12*variation,.12+.07*micro.b,wet);
   perturb=(perturb+vec3(bevel.x,0.,bevel.y)*.57*distanceFade)*(1.-.71*wet);
   `:''}`}

@@ -139,7 +139,11 @@ function coast() {
       }
     }
   }
-  farSectors.forEach(sector=>sector.finish('sea stacks'))
+  for(const sector of farSectors){
+    const group=sector.finish('sea stacks')
+    // Distant islands do not project inside the sanctuary shadow atlas.
+    for(const piece of group.children)piece.castShadow=false
+  }
 }
 function plaza() {
   const k = landmark('plaza'),

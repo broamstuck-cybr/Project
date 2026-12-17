@@ -1,3 +1,4 @@
+import {rainShelter} from './roofs.ts'
 import calendar from '../data/tide_calendar.json' with { type:'json' }
 import config from '../data/sanctuary_environment.json' with { type:'json' }
 import { T, scene } from './kit.ts'
@@ -47,6 +48,7 @@ export function createWeather(){
         vec3 p=mod(position+tm*velocity-eye+vec3(16,4,16),span)+eye-vec3(16,4,16);
         p+=velocity*tip*.019;
         attenuation=(.15+.85*tip)*(1.-smoothstep(9.,16.,length(p-eye)))*smoothstep(.0,.38,p.y);
+        ${rainShelter}
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`uniform float rain; varying float attenuation;
