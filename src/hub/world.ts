@@ -25,12 +25,12 @@ function coast(){
  circle(Math.floor(r*3.8),a=>{
  const X=x+r*sin(a),Z=z+r*cos(a)
  if(islands.some(([u=0,v=0,h=1],j)=>j!==i&&Math.hypot(X-u,Z-v)<h-.04))return
- const w=rand()*2.6+1.61
+ const w=rand()*2.2+1.61
  k.at(X,-7.8,Z,a,()=>{
  k.cyl(0,0,-1.22,w,12.28-rand()*2,pick([0x8c7d72,0x73645c,0x776764,0x4d4654]),rock,5,.59)
  k.ball(0,-2.86,.6,w,4+rand()*2.7,2.99,0x514e55,rock)
  k.ball(0,6.3,-.04,w*.7,.76,1.74,0x8e8073,rock)
- k.ball(0,6.96,0,w*.67,.522,1.46,pick(leaves),green)
+ k.ball(0,6.96,0,w*.67,.34,1.46,pick(leaves),green)
  for(let j=0;j<4;j++)k.ball(rand(),6.4-j*.35,1.04,.46,.61,.41,pick(leaves),green)
  })
  })
@@ -75,12 +75,18 @@ function plaza(){
  k.at(0,0,0,t+.37,()=>lamp(k,0,0,11.73,true))
  })
  k.balustrade(13.94,0,-.51,.43,12)
- for(const [x,z] of [[-24,-3],[-22,5],[-20,12],[-15,-6],[19,-8],[18,-10],[-11,-22],[8,-27],[-9,13],[22,10],[-25,-14],[-20,-20]] as const)tree(k,x,0,z,3.31+rand()*2.1,rand()<.57?0:1)
+ for(const [x,z] of [[-26,-6],[-24,6],[-20,12],[-21,-8],[21,-9],[18,-10],[-11,-22],[8,-27],[-17,17],[22,10],[-25,-14],[-20,-20]] as const)tree(k,x,0,z,3.31+rand()*2.1,rand()<.57?0:1)
+ for(const [x,z] of [[-14,2],[-14,-8],[13,-6],[-9,9],[8,9],[4.88,-11.7],[-4.85,-11.7],[17,6]] as const){
+ k.box(x,.21,z,2.71,.44,1.16,C)
+ k.box(x,.43,z,2.82,.11,1.26,I)
+ for(let i=0;i<85;i++)k.ball(x+(rand()-.5)*2.44,.53+rand()*.39,z+rand()-.5,.112,.16,.12,pick(i%3?leaves:[0xffbe84,0xff8c9a,0xe6cce4]),green)
+ k.path(x,0,z,2.76,1.18,0,.7)
+ }
  k.finish('plaza')
 }
 function street(){
  const k=new Kit()
- for(const [a,b] of [[[-15,7,8],[-10,6,-9]],[[10,6.7,10],[16,6,-8]],[[-13,6.85,9],[-4,6.38,10]],[[-15,6,-8],[-5.9,6.8,-9]]] as [P,P][]){
+ for(const [a,b] of [[[-15,7,8],[-10,6,-9]],[[11.76,6.7,7.2],[16,6,-8]],[[-13,6.85,9],[-6,6.38,10]],[[-15,6,-8],[-5.9,6.8,-9]]] as [P,P][]){
  const pt=(t:number):P=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-6.9*t*(1-t),a[2]+(b[2]-a[2])*t]
  for(const p of [a,b])k.cyl(p[0],p[1]/2,p[2],.064,p[1]+.33,B,wood,8)
  for(let j=0;j<12;j++){
@@ -114,7 +120,7 @@ export function buildWorld(){coast();plaza();rift();spire();pavilion();garden();
 const p=new T.Vector3()
 export function ground(x:number,y:number,z:number){
  let h=islands.some(([u=0,v=0,r=0])=>Math.hypot(x-u,z-v)<r-.32)?0:-Infinity
- if(Math.abs(x)<4&&z<-12.2)h=-Infinity
+ if(Math.abs(x)<4&&z<-12.4)h=-Infinity
  for(const a of paths){
  p.set(x,y,z).applyMatrix4(a.inv)
  if(Math.abs(p.x)>a.w/2||Math.abs(p.z)>a.d/2)continue

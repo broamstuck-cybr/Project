@@ -22,3 +22,7 @@ Lượt chụp đầu cho thấy vách xa hình trụ lấn đường chân tr�
 ## 04 • Nhân vật
 
 Blender tạo Gus.glb và Roxie.glb bằng tools/hub/heroes.py. Mỗi nhân vật dùng 19 xương, bộ điều khiển tư thế chạy trong cast.ts. Ánh sáng lấy mẫu lưới 3D, tóc và dải vải dùng dao động tắt dần. Hai lượt xem cận đã dẫn đến giảm đèn trước mặt, thay khối tóc và thêm đường may, cổ áo và dây viền. Mức độ hiện tại là bản dựng phong cách hóa, cần thêm chuyển trọng lượng khớp, mô phỏng va chạm vải và tinh chỉnh bàn tay.
+
+## 05 • Máy quay
+
+Kiểm tra 15 vị trí đường Catmull–Rom cho thấy máy đi sát cây ở giây 11 và 15, Gus xuất hiện giữa quảng trường quá sớm. Đã chỉnh hai đường cong, vị trí mở đầu và thời điểm nhân vật trở lại khung. Đã bake lại với 275.928 tam giác. `npm run build:hub && node scripts/record-hub.mjs` ghi tuần tự 480 khung hình WebGL thật, 1280 × 720, phát 24 fps. Tốc độ phát của phim độc lập với tốc độ vẽ thời gian thực.

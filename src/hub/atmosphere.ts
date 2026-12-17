@@ -22,17 +22,17 @@ export function atmosphere(){
  vec3 d=normalize(wp-cameraPosition);float h=max(.001,d.y);
  vec3 sun=normalize(vec3(.76,.04+day*.19,-1.));
  float a=distance(d,sun);
- vec3 horizon=mix(vec3(.69,.231,.186),vec3(1.18,.81,.47),day);
- vec3 col=mix(horizon,mix(vec3(.066,.081,.26),vec3(.13,.48,.94),day),smoothstep(.0,.149,h));
- col=mix(col,mix(vec3(.008,.019,.099),vec3(.025,.19,.66),day),smoothstep(.09,.38,h));
- vec2 st=d.xz/(h+.09)*vec2(1.6,2.3);
+ vec3 horizon=mix(vec3(.51,.161,.19),vec3(1.18,.81,.47),day);
+ vec3 col=mix(horizon,mix(vec3(.045,.065,.237),vec3(.13,.48,.94),day),smoothstep(.0,.149,h));
+ col=mix(col,mix(vec3(.005,.013,.084),vec3(.025,.19,.66),day),smoothstep(.08,.31,h));
+ vec2 st=d.xz/(h+.09)*vec2(1.18,1.39);
  float n=clouds(st+tm*.003)+.14*noise(st*2.);
  float rim=smoothstep(.54,.66,n)*smoothstep(.02,.10,h)*(1.-smoothstep(.34,.74,h));
  vec3 puff=mix(vec3(1.,.52,.36),vec3(.038,.036,.104),smoothstep(.56,.78,n));
- col=mix(col,mix(puff,puff*.57+.64,day),rim*.69);
+ col=mix(col,mix(puff,puff*.57+.64,day),rim*.39);
  col+=vec3(1.4,.59,.19)*(.83*exp(-a*6.)+3.2*exp(-a*21.)+2.*(1.-smoothstep(.017,.02,a)));
  vec2 stars=d.xy*650.;float f=hash(floor(stars));
- col+=smoothstep(.995,1.,f)*(1.-smoothstep(.0,.5,length(fract(stars)-.5)))*smoothstep(.095,.32,h)*(1.-day);
+ col+=smoothstep(.985,1.,f)*(1.-smoothstep(.0,.5,length(fract(stars)-.5)))*smoothstep(.055,.22,h)*(1.-day);
  gl_FragColor=vec4(col,1.);`,0,0,0,'',T.BackSide)
  sky.material.depthWrite=false
  const sea=surface(new T.PlaneGeometry(590,590,168,168),`
@@ -46,7 +46,7 @@ export function atmosphere(){
  gl_FragColor=vec4(c,1.);`,0,-11.4,0,'p.z+=sin(p.x*.6+tm)*.18+sin(p.y*1.1+tm*1.42)*.28;')
  sea.rotation.x=-pi/2
  const core=surface(new T.CircleGeometry(4.12,80),`vec2 p=coord*2.-1.;float r=length(p);
- float a=atan(p.y,p.x)+tm*.61+r*7.;
+ float a=atan(p.y,p.x)+tm*.61+r*4.7+noise(p*8.)*.31;
  float s=clouds(vec2(cos(a),sin(a))*3.+r*1.7);
  vec3 c=mix(vec3(.001,.008,.047),vec3(.005,.62,1.68),smoothstep(.39,.76,s));
  c+=vec3(1.,1.,.82)*pow(.5+.5*sin(a*5.+12.*s+r*6.),11.)*.41;
@@ -60,7 +60,7 @@ export function atmosphere(){
  }
  const comet=new T.Group()
  for(const sign of [1,-1]){
- const curve=new T.CatmullRomCurve3([new T.Vector3(-19,29,-103),new T.Vector3(5,39+sign*2,-111),new T.Vector3(39,53+sign*5,-131),new T.Vector3(87,62+sign*9,-156)])
+ const curve=new T.CatmullRomCurve3([new T.Vector3(-29,33,-103),new T.Vector3(5,49+sign*2,-111),new T.Vector3(39,53+sign*5,-131),new T.Vector3(87,62+sign*9,-156)])
  for(let j=0;j<3;j++){
  const tail=new T.Mesh(new T.TubeGeometry(curve,48,.126+j*j*.29,6,false),new T.MeshBasicMaterial({color:sign>0?0x21e2ff:0xb577ff,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:[.98,.44,.12][j],fog:false}))
  comet.add(tail)
@@ -103,7 +103,7 @@ export function mirror(){
  ocean.onBeforeRender=(...args)=>{const prev=wet.visible;wet.visible=false;try{reflect(...args)}finally{wet.visible=prev}}
  return {ocean,wet}
 }
-export const sun=new T.DirectionalLight(0xffd5a2,1.83),ambient=new T.HemisphereLight(0xa1b8ff,0x796a87,.96)
+export const sun=new T.DirectionalLight(0xffd5a2,1.62),ambient=new T.HemisphereLight(0xa1b8ff,0x796a87,.96)
 export function lighting(){
  sun.position.set(43,25,-25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
  Object.assign(sun.shadow.camera,{near:1,far:136,left:-42,right:42,top:44,bottom:-40})
@@ -135,7 +135,7 @@ export async function gi(){
  #include <project_vertex>`)
  s.fragmentShader=`varying vec3 wp;varying vec2 chart;uniform sampler2D directAtlas,indirectAtlas;uniform highp sampler3D grid;uniform float bounce;${noise}\n`+s.fragmentShader
  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- ${k===light?'totalEmissiveRadiance=diffuseColor.rgb*1.46;':''}
+ ${k===light?'totalEmissiveRadiance=diffuseColor.rgb*1.35;':''}
  ${k===tiles?`vec2 xy=wp.xz*vec2(.78,1.24);xy.x+=.5*mod(floor(xy.y),2.);
  vec2 edge=abs(fract(xy)-.5);float joint=max(edge.x,edge.y);
  float wet=1.-smoothstep(.0,1.58,abs(length(wp.xz)-8.4));
