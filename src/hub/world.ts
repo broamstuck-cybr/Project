@@ -31,13 +31,18 @@ import {
 } from './kit.ts'
 import { rift, spire, lamp } from './north.ts'
 import { cafe, forge, garden, pavilion, pergola } from './quarters.ts'
+const copperCanopy = new URLSearchParams(location.search).get('autumnCanopy') === 'copper'
+const brightCopper = new T.Color(0xd9a468)
+const shadedCopper = new T.Color(0xa66e52)
+const scaledLeaf = new T.Color(), scaledLeafFromHex = new T.Color()
+const autumnLeaves = [0xffb241, 0xe66b39, 0xff9837]
 const leaves = [0x425934, 0x587743, 0x798d44, 0x9d9b4c]
 export function tree(k: Kit, x: number, y: number, z: number, size: number, tone = 0) {
   const colors =
     tone === 1
       ? [0xdf7e98, 0xfcb1be, 0xf48eae, 0xf6cacc]
       : tone === 2
-        ? [0xffb241, 0xe66b39, 0xff9837]
+        ? autumnLeaves
         : leaves
   const p = (a: number, h: number, r: number): P => [
     x + size * r * sin(a),
@@ -52,15 +57,24 @@ export function tree(k: Kit, x: number, y: number, z: number, size: number, tone
     k.beam(p(1, 0.44 + rand() * 0.16, 0.064), q, 0.034 * size, 0.032 * size, B, wood, true)
     for (let j = 0; j < 23; j++) {
       const w = (0.051 + 0.109 * rand()) * size
+      const leafX = q[0] + (rand() - 0.5) * size * 0.36
+      const leafY = q[1] + (rand() - 0.4) * 0.26 * size
+      const leafZ = q[2] + (rand() - 0.5) * size * 0.36
+      const pigment = pick(colors)
+      // Follow canopy height instead of peppering isolated dark leaf clusters.
+      const crown = T.MathUtils.smoothstep((leafY-y)/size, .58, 1.11)
+      const tint = tone === 2 && copperCanopy
+        ? scaledLeaf.copy(shadedCopper).lerp(brightCopper,crown)
+          .lerp(scaledLeafFromHex.setHex(pigment),.11).getHex()
+        : pigment
       k.ball(
-        q[0] + (rand() - 0.5) * size * 0.36,
-        q[1] + (rand() - 0.4) * 0.26 * size,
-        q[2] + (rand() - 0.5) * size * 0.36,
+        leafX, leafY, leafZ,
         w * 1.26,
         w * 0.79,
         w * 1.19,
-        pick(colors),
+        pigment,
         green,
+        tint === pigment ? undefined : tint,
       )
     }
   })
