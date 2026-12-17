@@ -5,8 +5,9 @@ import { lightFields, fieldGLSL, receiveGLSL } from './transport.ts'
 import { loadFinishes, finishGLSL } from './finishes.ts'
 import { lanternSchedule, type weather } from './climate.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { wetMask, wetBounds, shoreDistance, coastBounds } from './wet-mask.ts'
+import { wetMask, wetBounds } from './wet-mask.ts'
 import { islands } from './world.ts'
+import { shoreDistance, coastBounds, waterline, littoralRocks } from './surf.ts'
 import { socketPosition } from './landmarkLayout.ts'
 import { coastSampler, cliffPbr } from './coast-pbr.ts'
 import coastalLight from './optics/coastal-light.glsl?raw'
@@ -114,6 +115,7 @@ export function atmosphere() {
   ticks.push(() => {
     sky.scale.setScalar(Math.min(1, (activeFar.value - 0.5) / 390))
   })
+  littoralRocks(islands)
   const sea = surface(
     seaGrid(),
     `
@@ -137,48 +139,51 @@ export function atmosphere() {
  vec3 depth=mix(vec3(.012,.073,.105),vec3(.026,.156,.19),day*.7);
  depth*=mix(vec3(1.),vec3(.37,.53,.75),night);
  float coast=texture2D(shore,p/${coastBounds.toFixed(1)}+.5).r;
- float shelf=exp(-max(0.,coast)*.24);
+ coast=mix(coast,18.,smoothstep(60.,71.,max(abs(p.x),abs(p.y))));
+ float shelf=exp(-coast*.33);
  depth+=shelf*vec3(.012,.031,.026)*(1.-night*.75);
  float f=.024+.976*pow(1.-ndv,5.);
  float spec=pow(max(0.,dot(R,key)),92.)+.31*pow(max(0.,dot(R,key)),14.);
  spec+=3.8*pow(max(0.,dot(R,key)),930.)*(.27+.73*noise(p*3.4+tm*.19));
  vec3 tint=mix(vec3(1.13,.54,.32),vec3(.31,.47,.82),night);
  vec3 color=mix(depth,skyTint,f)+tint*spec*.48;
- float foam=0.;
- if(abs(coast)<8.){
-   float broken=noise(p*.31+vec2(.023*tm,-.015*tm));
-   foam=exp(-pow(abs(coast+1.3*(broken-.44)),1.47)*1.3);
-   float breaker=abs(coast-(1.23+.65*sin(tm*1.42+broken*2.5)+.68*broken));
-   foam+=.62*exp(-breaker*3.4)*smoothstep(.38,.68,noise(p*2.36+rough*.92));
-   foam*=smoothstep(.49,.79,noise(p*1.11+tm*.13)*.55+.3+.22*sin(5.3*coast-1.1*tm+b));
- }
+ // Wave fronts break against the *cut* of the 3D coast, including small skerries.
+ float lace=clouds(p*1.62+vec2(.15,-.18)*tm+vec2(ripple,swirl)*.095);
+ float surge=.38*sin(a+.35*b)+.23*sin(b+q)+.14*sin(tm*.83+p.x);
+ float reach=max(0.,coast-.7*surge+.66*(lace-.5));
+ float footprint=max(.04,fwidth(reach)*.55);
+ float crest=abs(reach-(1.12+surge+.37*rough));
+ float rimFoam=1.-smoothstep(.058,.25+footprint,crest);
+ float foam=exp(-reach*1.83)*(.57+.5*lace)+rimFoam*smoothstep(.32,.65,lace);
+ foam+=exp(-reach*.79)*smoothstep(.50,.68,lace+.11*swirl)*.73;
+ foam=clamp(foam,0.,1.);
  float sunCrest=waterGlint(N,V,key,.53,238.);
  float spindrift=noise(p*vec2(1.73,2.32)+vec2(.35,-.24)*tm);
  float under=coastalShadow(dot(N,key),.46+.19*rough,.77,.44);
  float rim=smoothstep(.21,.92,rough)*(.2+.8*spindrift);
  color+=tint*sunCrest*(.17+.75*spindrift)*(1.-.61*night);
  color+=vec3(.006,.072,.087)*under*rim*(1.-night);
- color+=foam*vec3(.28,.41,.44)*(1.-night*.63)*(.64+.49*spindrift);
+ color+=foam*vec3(.46,.62,.64)*(1.-night*.72)*(.52+.64*spindrift);
  float dist=length(cameraPosition-wp);
  color=mix(color,depth, .22*(1.-smoothstep(24.,96.,dist)));
  float shallows=exp(-max(0.,coast)*.28);
  float ghost=noise(p*.19+vec2(.06*tm,0.));
- color+=vec3(.015,.16,.14)*shallows*ghost*day;
+ color+=vec3(.009,.212,.171)*shallows*ghost*(.23+.77*day);
  float curling=pow(.5+.5*cos(coast*3.3+tm*1.8+ghost*6.),5.);
- color+=vec3(.36,.53,.52)*curling*shallows*smoothstep(.32,.68,rough)*(.33+.65*day);
+ color+=vec3(.19,.35,.34)*curling*shallows*smoothstep(.32,.68,rough)*(.33+.65*day);
  // Shoreline shelf and submerged rock shadow interrupt the repeated breakers.
  float shoal=noise(p*.58+2.4*ghost);
  float aerated=smoothstep(.52,.88,spindrift+.23*shoal)*shallows;
- color*=1.-.52*exp(-max(0.,coast)*.82)*(.76+.35*shoal);
+ color*=1.-.44*exp(-coast*.81)*(.76+.35*shoal)*(1.-foam);
  color+=vec3(.112,.255,.278)*aerated*under*(1.-night);
  float haze=1.-exp(-dist*.0055);
  color=mix(color,horizon,haze*.56);
  gl_FragColor=vec4(color,1.);`,
-    0, -11.4, 0,
+    0, waterline, 0,
     'p.z+=sin(p.x*.14+p.y*.28+tm*1.13)*.19+sin(p.y*.37-p.x*.09+tm*1.38)*.092;',
   )
   sea.rotation.x = -pi / 2
-  sea.material.uniforms = { ...uniforms, shore: { value: shoreDistance(islands) } }
+  sea.material.uniforms = { ...uniforms, shore: { value: shoreDistance(scene) } }
   const core = surface(
     new T.RingGeometry(0, 4.12, 112, 36),
     riftLight,
