@@ -1,8 +1,8 @@
 # Project · Coastal Sanctuary
 
-**[Chơi trên trình duyệt ↗](https://broamstuck-cybr.github.io/Project/play/?v=bcd1fc6566fc)**　·　[Nhật ký phát triển](docs/SANCTUARY_LOG.md)　·　[Ảnh kiểm tra](qa/)　·　[Chỉ đạo hình ảnh](docs/ART_DIRECTION_SPEC.md)
+**[Chơi trên trình duyệt ↗](https://broamstuck-cybr.github.io/Project/play/?v=06b3a857bca0)**　·　[Nhật ký phát triển](docs/SANCTUARY_LOG.md)　·　[Ảnh kiểm tra](qa/)　·　[Chỉ đạo hình ảnh](docs/ART_DIRECTION_SPEC.md)
 
-[![Hồ gương và hai thác nước lúc 16 giờ 30, ghi từ WebGL2](qa/tide/sun.jpg)](https://broamstuck-cybr.github.io/Project/play/?v=bcd1fc6566fc)
+[![Hồ gương và hai thác nước lúc 16 giờ 30, ghi từ WebGL2](qa/tide/sun.jpg)](https://broamstuck-cybr.github.io/Project/play/?v=06b3a857bca0)
 
 Từ quảng trường hồ gương, theo đèn lồng đến lò rèn, leo lên đài thiên văn hoặc ngồi dưới giàn gỗ nhìn ra biển. Nhấn **J** để tới Cổng Khe Nứt, sau đó **F** để vào nhiệm vụ 70005 cùng Roxie và Gus.
 
@@ -10,7 +10,9 @@ Từ quảng trường hồ gương, theo đèn lồng đến lò rèn, leo lên
 
 **Thử ánh sáng mới** bằng cách đi từ hồ gương vào khu chợ lúc chạng vạng. Nhấn **G** để thấy màu đèn hắt dưới mái và lên nền. Nhấn **T** để so ánh nắng cuối chiều với chạng vạng. Trong **F1 → Đồ họa → Thời tiết**, thử **Giông** hoặc **Chu kỳ ven biển**. Bật **Thời gian tự trôi** khi đang chơi. Dùng **Esc → Thiên văn** để mở nhật ký thủy triều. Xem thêm [cách dựng cảnh và tính ánh sáng](docs/ENVIRONMENT_DESIGN.md).
 
-[Báo cáo hình ảnh hiện tại](qa/tide/environment.json) ghi bằng WebGL2 trên Chromium với kết xuất phần mềm. [Phép đo trên GPU thật](qa/hub-route.json) và [kiểm tra nhiệm vụ](qa/hub-flow.json) thuộc phiên bản trước. Chưa đo lại FPS trên phần cứng cho bản này. Mô hình nhân vật vẫn giữ nguyên. Cảnh chiến đấu vẫn là nguyên mẫu trong quảng trường.
+[Sáu góc đối chiếu ánh sáng](docs/COASTAL_LIGHT.md)　·　[Trước và sau ở hồ gương](qa/sky/basin.jpg)　·　[Cổng lúc chạng vạng](qa/sky/gate.jpg)
+
+[Báo cáo ánh sáng hiện tại](qa/sky/review.json) ghi bằng WebGL2 trên Chromium với kết xuất phần mềm. [Phép đo trên GPU thật](qa/hub-route.json) và [kiểm tra nhiệm vụ](qa/hub-flow.json) thuộc phiên bản trước. Chưa đo lại FPS trên phần cứng cho bản này. Mô hình nhân vật vẫn giữ nguyên. Cảnh chiến đấu vẫn là nguyên mẫu trong quảng trường.
 
 [Vân sáng ở đáy hồ](qa/tide/optics.jpg)　·　[Ba góc mở đầu](qa/tide/cinema.jpg)　·　[Bộ trà dưới mái quán](qa/tide/tea.jpg)　·　[Đề xuất thử Roxie](docs/CHARACTER_PLAN.md)
 
