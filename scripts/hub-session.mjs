@@ -2,7 +2,7 @@
 // dynamic dev server, replay or a different package from the audited build.
 import { preview } from 'vite'
 import { launchHubBrowser, requireBackend } from './hub-browser.mjs'
-import { hubManifest } from './hub-manifest.mjs'
+import { hubManifest, isOnDemandAsset } from './hub-manifest.mjs'
 
 export async function openSession({ width = 1280, height = 720, manual = false, touch = false } = {}) {
   const manifest = hubManifest()
@@ -40,7 +40,8 @@ export async function openSession({ width = 1280, height = 720, manual = false, 
     })
     const ready = async () => {
       await page.waitForFunction(() => !!window.frame, null, { timeout: 60000 })
-      for (const f of Object.keys(manifest.files)) if (!requests.has(f)) throw Error('Missing asset: ' + f)
+      for (const f of Object.keys(manifest.files)) if (!requests.has(f) && !isOnDemandAsset(f,manifest.files))
+        throw Error('Missing core asset: ' + f)
     }
     await page.goto(new URL('hub.html' + (manual ? '?manual' : ''), origin).href)
     await ready()

@@ -1,0 +1,241 @@
+import * as T from 'three'
+import type { VRM } from '@pixiv/three-vrm'
+
+export const states = [
+  'Idle', 'Walk', 'Run', 'Jump', 'Sit', 'WeaponInspect', 'Skill1', 'Skill2', 'Skill3', 'Skill4',
+] as const
+export type State = (typeof states)[number]
+export function heroState(speed: number, sit: boolean, attack: number, slot: number, show: boolean, air: boolean) {
+  // Slot zero is the existing basic swing. It must not silently trigger the first skill.
+  if (attack > 0) return slot >= 1 && slot <= 4 ? states[slot + 5]! : 'Attack'
+  if (air) return 'Jump'
+  if (sit) return 'Sit'
+  if (show) return 'WeaponInspect'
+  return speed > 0.75 ? 'Run' : speed > 0 ? 'Walk' : 'Idle'
+}
+
+// Three sanitizes colons and periods in GLTF node names. Also accept Blender .L/.R,
+// Mixamo's numbered namespaces, VRoid J_Bip_L_… and a joint's explicit extras.sanctuaryBone.
+const aliases = new Map<string, string>([
+  ['hips', 'Hips'], ['pelvis', 'Hips'], ['spine', 'Spine'], ['spine1', 'Chest'],
+  ['chest', 'Chest'], ['spine2', 'UpperChest'], ['upperchest', 'UpperChest'],
+  ['neck', 'Neck'], ['head', 'Head'],
+])
+for (const [name, words] of Object.entries({
+  Shoulder: ['shoulder', 'clavicle'], Arm: ['arm', 'upperarm'], Elbow: ['forearm', 'lowerarm', 'elbow'],
+  Hand: ['hand', 'wrist'], Thigh: ['upleg', 'upperleg', 'thigh'], Calf: ['leg', 'lowerleg', 'calf', 'shin'],
+  Foot: ['foot', 'ankle'], Toes: ['toebase', 'toes'],
+})) {
+  for (const word of words) for (const side of ['left', 'right']) {
+    const s = side[0]!
+    for (const key of [side + word, s + word, word + s, word + side]) aliases.set(key, name + s.toUpperCase())
+  }
+}
+for (const side of ['left', 'right']) for (const finger of ['thumb', 'index', 'middle', 'ring', 'little']) {
+  const joints = finger === 'thumb' ? ['metacarpal', 'proximal', 'distal'] : ['proximal', 'intermediate', 'distal']
+  for (const [i, joint] of joints.entries()) {
+    const id = side + finger + joint
+    aliases.set(id, id)
+    for (const f of finger === 'little' ? ['little', 'pinky'] : [finger])
+      for (const key of [side + 'hand' + f, side + f, side[0]! + f]) aliases.set(key + (i + 1), id)
+  }
+}
+const humanoid = new Set(aliases.values())
+function canonical(raw: string) {
+  const key = raw.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(?:armature)?(?:mixamorig\d*|jbipc?|def)?/, '')
+  return aliases.get(key) ?? raw
+}
+
+type Joint = {
+  bone: T.Object3D
+  q: T.Quaternion
+  basis: T.Quaternion
+  poseQ: T.Quaternion
+  poseBasis: T.Quaternion
+  parent: T.Quaternion
+  scale: T.Vector3
+  origin: T.Vector3
+  position: T.Vector3
+}
+type Rig = Map<string, Joint>
+const worldQ = (o: T.Object3D) => o.getWorldQuaternion(new T.Quaternion())
+export function indexRig(scene: T.Object3D, vrm?: VRM, clipOnly = false) {
+  const ids = new Map<T.Object3D, string>()
+  if (vrm) {
+    for (const [name, joint] of Object.entries(vrm.humanoid.rawHumanBones))
+      if (joint) ids.set(joint.node, canonical(name))
+  }
+  const rig: Rig = new Map()
+  scene.updateMatrixWorld(true)
+  scene.traverse((bone) => {
+    if (!clipOnly && !(bone instanceof T.Bone) && !ids.has(bone)) return
+    const extra = bone.userData.sanctuaryBone
+    const id = ids.get(bone) ?? canonical(typeof extra === 'string' ? extra : bone.name || bone.uuid)
+    if (rig.has(id) && !ids.has(bone)) return
+    const base = bone.parent ?? scene
+    rig.set(id, {
+      bone, q: bone.quaternion.clone(), basis: worldQ(bone), poseQ: bone.quaternion.clone(),
+      poseBasis: worldQ(bone), parent: worldQ(base),
+      scale: base.getWorldScale(new T.Vector3()), origin: bone.getWorldPosition(new T.Vector3()),
+      position: bone.position.clone(),
+    })
+  })
+  return rig
+}
+
+// GLB/VRM artists normally author in a T or A pose; the hub's existing gait is
+// relative to relaxed arms. Change its reference frames, not the bind matrices.
+export function relaxArms(rig: Rig) {
+  for (const s of ['L', 'R']) {
+    const arm = rig.get('Arm' + s)!, elbow = rig.get('Elbow' + s)!
+    const direction = elbow.origin.clone().sub(arm.origin).normalize()
+    if (direction.y < -0.91) continue
+    const down = new T.Vector3(s === 'L' ? 0.24 : -0.24, -1, 0).normalize()
+    const offset = new T.Quaternion().setFromUnitVectors(direction, down)
+    for (const prefix of ['Arm', 'Elbow', 'Hand']) rig.get(prefix + s)?.poseBasis.premultiply(offset)
+    arm.poseQ.copy(arm.parent).invert().multiply(arm.poseBasis)
+  }
+}
+
+export type Take = { clip: T.AnimationClip; rig: Rig }
+type Channel = { joint: Joint; node: T.Object3D; rotation: boolean }
+function alignment(src: Rig, dst: Rig, from: string, to: string) {
+  const dir = (r: Rig) => r.get(to)!.origin.clone().sub(r.get(from)!.origin).normalize()
+  return new T.Quaternion().setFromUnitVectors(dir(dst), dir(src))
+}
+
+// Traverse bind space once, before the first mixer sample. A rotation key maps as
+// inverse(dstParent) * inverse(parentCorrection) * srcParent * q *
+// inverse(srcRest) * childCorrection * dstRest. This also works for a rotated
+// FBX root and different joint roll. Omit horizontal root motion: Rapier owns it.
+function bindTake(state: State, { clip, rig: src }: Take, dst: Rig, mixer: T.AnimationMixer) {
+  const source = new Map([...src].map(([id, j]) => [j.bone.name || j.bone.uuid, id]))
+  const trackIds = new Set(clip.tracks.map(track => T.PropertyBinding.parseTrackName(track.name))
+    .filter(binding => binding.propertyName === 'quaternion').map(binding => source.get(binding.nodeName)))
+  const correction = new Map<string, T.Quaternion>()
+  if (src !== dst) for (const side of ['L', 'R']) {
+    const arm = 'Arm' + side, elbow = 'Elbow' + side, hand = 'Hand' + side
+    if (!src.has(arm) || !src.has(elbow) || !dst.has(arm) || !dst.has(elbow)) continue
+    const upper = alignment(src, dst, arm, elbow)
+    const lower = src.has(hand) && dst.has(hand) ? alignment(src, dst, elbow, hand) : upper
+    correction.set(arm, upper).set(elbow, lower).set(hand, lower)
+  }
+  const tracks: T.KeyframeTrack[] = [], channels: Channel[] = []
+  const proxy = new T.Group()
+  const q = new T.Quaternion(), p = new T.Vector3()
+  const rise = (r: Rig) => r.get('Head') && r.get('Hips')
+    ? Math.max(0.001, r.get('Head')!.origin.distanceTo(r.get('Hips')!.origin)) : 1
+  for (const original of clip.tracks) {
+    const { nodeName, propertyName } = T.PropertyBinding.parseTrackName(original.name)
+    const id = source.get(nodeName)
+    if (!id) continue
+    const a = src.get(id)!, b = dst.get(id)
+    if (!b || (src !== dst && !humanoid.has(id))) continue
+    const rotation = propertyName === 'quaternion'
+    if (!rotation && !(propertyName === 'position' && id === 'Hips' && state !== 'Jump')) continue
+    const track = original.clone(), v = track.values
+    const width = rotation ? 4 : 3, cubic = track.getValueSize() === width * 3
+    if ((!cubic && track.getValueSize() !== width) || !track.times.length || !track.times.every(Number.isFinite) || !track.validate()) throw Error('Invalid hero track: ' + state)
+    const left = b.parent.clone().invert()
+    const parent = source.get(a.bone.parent?.name ?? '')
+    if (parent && correction.has(parent) && trackIds.has(parent) && a.bone.parent === src.get(parent)?.bone && b.bone.parent === dst.get(parent)?.bone) left.multiply(correction.get(parent)!.clone().invert())
+    left.multiply(a.parent)
+    const right = a.basis.clone().invert()
+    if (correction.has(id)) right.multiply(correction.get(id)!)
+    right.multiply(b.basis)
+    const inv = b.parent.clone().invert()
+    const heightRatio = rise(dst) / rise(src)
+    for (let i = 0; i < v.length; i += width) {
+      const tangent = cubic && (i / width) % 3 !== 1
+      if (rotation) {
+        q.fromArray(v, i).premultiply(left).multiply(right)
+        if (!tangent) q.normalize()
+        q.toArray(v, i)
+      } else {
+        p.fromArray(v, i)
+        if (!tangent) p.sub(a.position)
+        p.multiply(a.scale).applyQuaternion(a.parent)
+        p.set(0, p.y * heightRatio, 0).applyQuaternion(inv).divide(b.scale)
+        if (!tangent) p.add(b.position)
+        p.toArray(v, i)
+      }
+    }
+    if (!v.every(Number.isFinite)) throw Error('Non-finite hero pose: ' + state)
+    const node = new T.Object3D()
+    proxy.add(node)
+    track.name = node.uuid + '.' + propertyName
+    channels.push({ joint: b, node, rotation })
+    tracks.push(track)
+  }
+  if (!tracks.length || !(clip.duration > 0 && Number.isFinite(clip.duration))) throw Error('No compatible animation tracks: ' + state)
+  const action = mixer.clipAction(new T.AnimationClip(state, clip.duration, tracks), proxy)
+  if (state !== 'Idle' && state !== 'Walk' && state !== 'Run') {
+    action.setLoop(T.LoopOnce, 1)
+    action.clampWhenFinished = true
+    if (state.startsWith('Skill')) action.setDuration(0.5)
+  }
+  return { state, action, channels, from: 0, weight: 0 }
+}
+
+export function heroMotion(rig: Rig, takes: Map<State, Take>) {
+  // Sample into independent poses. The hub continues to animate every unkeyed
+  // bone (cloth, expression, grip) even during a partial or interrupted take.
+  const mixer = new T.AnimationMixer(new T.Group())
+  const layers: ReturnType<typeof bindTake>[] = []
+  const rejected: State[] = []
+  for (const [name, take] of takes) try {
+    layers.push(bindTake(name, take, rig, mixer))
+  } catch {
+    rejected.push(name)
+  }
+  const weights = new Map<T.Quaternion | T.Vector3, number>()
+  let state: State | 'Attack' = 'Idle', fade = 0
+  let active: (typeof layers)[number] | undefined
+  return {
+    get state() { return state },
+    clips: layers.map((l) => l.state),
+    rejected,
+    begin() {
+      if (!layers.length) return
+      for (const { bone, poseQ, position } of rig.values()) {
+        bone.quaternion.copy(poseQ)
+        bone.position.copy(position)
+      }
+    },
+    apply(target: State | 'Attack', delta: number) {
+      state = target
+      if (!layers.length) return 0
+      const next = layers.find((l) => l.state === target)
+      if (next !== active) {
+        fade = 0
+        for (const l of layers) l.from = l.weight
+        if (next && !next.weight) next.action.reset().play()
+        active = next
+      }
+      fade = Math.min(1, fade + delta / 0.2)
+      weights.clear()
+      let lift = 0
+      for (const l of layers) {
+        l.weight = T.MathUtils.lerp(l.from, +(l === active), fade)
+        if (!l.weight) {
+          if (l !== active && l.from) { l.action.stop(); l.from = 0 }
+          continue
+        }
+        for (const { joint: { bone }, rotation } of l.channels) {
+          if (!rotation) lift += l.weight
+          const property = rotation ? bone.quaternion : bone.position
+          weights.set(property, (weights.get(property) ?? 1) - l.weight)
+        }
+      }
+      mixer.update(delta)
+      for (const l of layers) if (l.weight) for (const { joint: { bone }, node, rotation } of l.channels) {
+        const property = rotation ? bone.quaternion : bone.position
+        const sum = weights.get(property)! + l.weight
+        weights.set(property, sum)
+        if (rotation) bone.quaternion.slerp(node.quaternion, l.weight / sum)
+        else bone.position.lerp(node.position, l.weight / sum)
+      }
+      return lift
+    },
+  }
+}

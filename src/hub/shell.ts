@@ -75,6 +75,7 @@ const language: Record<string, string> = {
   Preset: 'Chất lượng',
   'Render scale': 'Độ phân giải',
   Sharpness: 'Độ nét',
+  'Terrain detail': 'Chi tiết đá ven biển',
   Exposure: 'Phơi sáng',
   'Bounced light': 'Ánh sáng gián tiếp',
   Reflections: 'Phản chiếu',

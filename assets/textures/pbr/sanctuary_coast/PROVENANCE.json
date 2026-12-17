@@ -1,0 +1,56 @@
+{
+  "title": "Mossy Rock",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/mossy_rock",
+  "license": "CC0-1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "colorSpace": "sRGB for base color; roughness alpha and OpenGL normals are linear",
+  "originals": {
+    "Diffuse": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/mossy_rock/mossy_rock_diff_4k.png",
+      "sha256": "bbd0401e580fc23c7e9defde18123a41cbce8a133646dbbf76ed887cda4c6814"
+    },
+    "nor_gl": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/mossy_rock/mossy_rock_nor_gl_4k.png",
+      "sha256": "d9b98748bf2c3bc9ed8a3d896c51454c869ca56fb34fa3924789c68149b15eb3"
+    },
+    "Rough": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/mossy_rock/mossy_rock_rough_4k.png",
+      "sha256": "d00662894ee668fd1f51e52a2e3b4b48d55371aa7ba2c3134630a1294f76c0e1"
+    }
+  },
+  "files": {
+    "coast_2k_pbr.webp": {
+      "resolution": [
+        2048,
+        2048
+      ],
+      "sha256": "16ab453936b9a44caafb78b2b4f3bf458f2b333fe1d63ad87fa2e82e81662184",
+      "bytes": 4774724
+    },
+    "coast_2k_normal.webp": {
+      "resolution": [
+        2048,
+        2048
+      ],
+      "sha256": "974c3ca7a93917165d6b77638d4b3670818d54e36a3b934cddf62ce04aac9a68",
+      "bytes": 5917980
+    },
+    "coast_4k_pbr.webp": {
+      "resolution": [
+        4096,
+        4096
+      ],
+      "sha256": "cac5f182b03d10683b82abf5f3e50fc46854bd78d96e8db9e24be5bab2bec6e1",
+      "bytes": 17850586
+    },
+    "coast_4k_normal.webp": {
+      "resolution": [
+        4096,
+        4096
+      ],
+      "sha256": "f2b41e104842f1912adc89330b2407ce1758b34180a62661e22d3563599d01f3",
+      "bytes": 24870976
+    }
+  }
+}

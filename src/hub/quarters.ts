@@ -31,7 +31,6 @@ export function pavilion() {
   for (const level of [y, g]) {
     k.box(0, level - 0.18, 0, w + 0.42, 0.36, d + 0.2, I)
     k.box(0, level - 0.42, 0, w + 0.17, 0.14, d + 0.07, D)
-    k.path(0, level, 0, w, d)
   }
   k.at(0, 0, 6.56, 0, () => k.stairs(6, 2.38, y))
   for (const s of [-1, 1]) {
@@ -68,7 +67,6 @@ export function pavilion() {
     }
   }
   k.box(0, 5.9, -4.1, w, 9.6, 0.3, C)
-  k.path(0, y, -1.03, w, 6, 0, 9)
   for (const level of [y, g]) {
     k.box(0, level + 2.12, 1.78, 4, 4.42, 0.41, C)
     glazing(k, 2.03, level, 3.86, 2.44)
@@ -85,7 +83,6 @@ export function pavilion() {
   }
   k.arch(0, 11.58, 4.37, 0.36, 0.115, 0.16, G, bronze, -pi, pi, 16)
   k.at(9.34, 0, 5.28, 0, () => k.stairs(1.88, 8.31, g))
-  k.path(8.82, g, -3.75, 3.5, 1.56)
   k.box(8.82, g - 0.2, -3.75, 3.5, 0.4, 1.56, I)
   k.finish('pavilion')
 }
@@ -112,7 +109,6 @@ export function garden() {
   for (const s of [-1, 1]) {
     k.box(s * 4, 0.64, 1.4, 2.6, 0.21, 0.8, I)
     for (const a of [-0.76, 0.76]) k.box(s * 4 + a, 0.28, 1.4, 0.4, 0.56, 0.6, C)
-    k.path(s * 4, 0, 1.4, 2.6, 0.8, 0, 0.8)
   }
   for (const [r, y, c] of [
     [1.76, 0.09, C],
@@ -122,17 +118,16 @@ export function garden() {
     [0.66, 0.78, A],
   ] as const)
     k.cyl(0, y, 1, r, 0.2, c, c === A ? light : 0)
-  crystal(k, [0, 2.38, 1], 2.36)
+  crystal(k, 'Crystal', 2.36)
   animate(
     k,
-    [0, 2.5, 1],
+    'Rings',
     (b) => {
       for (const s of [1, -1])
         b.at(0, s * 0.25, 0, 0, () => b.band(0, 0, 0, 0.97, 0.095, 0.07, G, bronze, -pi, pi, 28), 0.45 * s)
     },
     (g, t) => (g.rotation.y = t),
   )
-  k.path(0, 0, 1, 2.4, 2.4, 0, 3)
   k.finish('garden')
 }
 function stall(k: Kit, x: number, z: number, a: number) {
@@ -140,7 +135,6 @@ function stall(k: Kit, x: number, z: number, a: number) {
     for (const s of [-1, 1]) k.box(1.66 * s, 1.33, 0, 0.14, 2.66, 0.14, B, wood)
     k.box(0, 0.51, 0.33, 3.58, 1.03, 1.05, W, wood)
     k.box(0, 1.07, 0.33, 3.8, 0.14, 1.14, B, wood)
-    k.path(0, 0, 0.34, 3.6, 1.22, 0, 1.2)
     for (let i = -4; i <= 4; i++) {
       k.at(i * 0.43, 2.54, 0.33, 0, () => k.box(0, 0, 0, 0.435, 0.085, 2.08, i % 2 ? I : 0xd3a36b), 0.211)
       k.ball(i * 0.43, 2.27, 1.33, 0.29, 0.27, 0.055, i % 2 ? I : 0xd3a36b)
@@ -153,7 +147,6 @@ export function forge() {
   const k = landmark('forge'),
     u = plan.forge
   k.box(0, 0.08, 0, 10.8, 0.16, 5.13, C)
-  k.path(0, 0, 0, 10.6, 4.86, 0, 3)
   k.at(0, 0, 0, pi * 0.5, () => {
     k.arch(0, 3, 0, 2.36, 0.042, 10.5, 0x83b2bc, glass, -pi / 2, pi / 2, 24)
     for (let i = -4; i <= 4; i++) k.arch(0, 3, 1.31 * i, u.apex - 3 - 0.075, 0.15, 0.14, B, bronze)
@@ -173,7 +166,7 @@ export function forge() {
     for (let i = -4; i <= 4; i++) k.box(i * 1.31, 1.48, s * 2.39, 0.14, 2.93, 0.16, B, bronze)
     if (s < 0) k.box(0, 1.5, s * 2.4, 10.5, 2.96, 0.14, 0x603732, wood)
   }
-  k.box(-3.45, u.chimney / 2, 0.05, 1.32, u.chimney, 1.21, 0x904b34)
+  k.box(-3.45, u.height / 2, 0.05, 1.32, u.height, 1.21, 0x904b34)
   for (const y of [6.83, 7.27]) k.box(-3.45, y, 0.05, 1.59, 0.21, 1.51, C)
   k.box(-3.45, 1.28, 0.71, 2.62, 2.42, 1.84, 0x744135)
   k.arch(-3.45, 1.01, 1.77, 1.16, 0.37, 0.48, 0xb16844)
@@ -197,13 +190,12 @@ export function forge() {
 }
 export function cafe() {
   const k = landmark('cafe'),
-    { width: w, upper: h, roof: t } = plan.cafe
+    { width: w, upper: h, height: t } = plan.cafe
   for (const y of [0, h]) {
     const width = y ? w - 3.9 : w,
       x = y ? -1.95 : 0
     k.box(x, y - 0.24, 0, width, 0.46, 7.52, B, wood)
     for (let i = -12; i <= 12; i++) k.box(x, y - 0.027, i * 0.3, width, 0.065, 0.293, W, wood)
-    k.path(x, y, 0, width, 7.52)
     k.rail([x - width / 2, y, -3.64], [x + width / 2, y, -3.64], true)
     k.rail([x - width / 2, y, -3.64], [x - width / 2, y, 3.64], true)
     k.rail([x - width / 2, y, 3.64], [-0.22, y, 3.64], true)
@@ -228,7 +220,6 @@ export function cafe() {
   for (let i = -12; i <= 12; i++) k.box(-1.92, t - 0.086, i * 0.33, 11.75, 0.17, 0.327, i % 3 ? W : B, wood)
   k.at(4.4, 0, 3.68, 0, () => k.stairs(1.86, 6.1, h, true))
   k.box(4.04, h - 0.15, -3.05, 2.85, 0.3, 1.25, W, wood)
-  k.path(4.04, h, -3.05, 2.85, 1.35)
   for (const y of [0, h])
     for (const x of [-5.1, -2.06, 1.08]) {
       k.cyl(x, y + 1.35, 1.56, 0.046, 2.7, B, wood, 8)
@@ -238,7 +229,6 @@ export function cafe() {
         k.cyl(x + 0.78 * s, y + 0.47, 1.56, 0.29, 0.1, W, wood, 8)
         k.cyl(x + 0.78 * s, y + 0.22, 1.56, 0.07, 0.44, B, wood, 6)
       }
-      k.path(x, y, 1.56, 1.74, 1.12, 0, 1.32)
     }
   k.finish('cafe')
 }
@@ -249,8 +239,6 @@ export function pergola() {
   for (const y of [-0.23, -0.66, -1.08])
     k.band(0, y, 0, (r - y * -0.36) / 2, 0.45, r + y * 0.38, y === -0.66 ? C : I, 0, -pi / 2, pi / 2, 42)
   k.box(0, -0.23, -1.27, u.width, 0.45, 2.57, C)
-  k.path(0, 0, -1.1, u.width, 3)
-  circle(24, (a) => k.at(0, 0, 0, a, () => k.path(0, 0, 2.95, 0.91, 5.95)), -pi / 2, pi / 2)
   k.balustrade(r - 0.14, 0, -pi / 2, pi / 2, 28)
   for (let i = -4; i <= 4; i++) {
     k.at(0, 0, 0, 0.325 * i, () => {

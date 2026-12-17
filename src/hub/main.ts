@@ -1,3 +1,7 @@
+import { coastDetail, coastStatus } from './coast-pbr.ts'
+import { loadLandmarks, connectLandmarks } from './landmarkLoader.ts'
+import { createViewerStudio } from './studio.ts'
+import { modelCatalog, readModelFile } from './modelCatalog.ts'
 import { foliageLOD } from './foliage.ts'
 import { scene, T, readKit, ticks, plan, regions } from './kit.ts'
 import { cameraArm } from './boom.ts'
@@ -15,8 +19,9 @@ import {
   mirror,
   post,
   clock,
-  day,
+  setSkyHour,
   bounce,
+  rainPools,
   wind,
   sun,
   activeFar,
@@ -33,11 +38,23 @@ renderer.shadowMap.type = T.PCFShadowMap
 renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.needsUpdate = true
 const camera = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.055, 550)
+function startupFailure(title: string, error: unknown): never {
+  const overlay = document.querySelector('#loading')
+  if (overlay) {
+    overlay.setAttribute('role','alert')
+    overlay.querySelector('strong')!.textContent = title
+    const detail = overlay.querySelector('span')
+    if (detail) detail.textContent = String(error).slice(0,145) + ' · Check the local installation and reload.'
+  }
+  throw error
+}
+const catalogue = await modelCatalog().catch(error => startupFailure('Model catalogue unavailable', error))
 readKit(await (await fetch(kitURL)).arrayBuffer())
 buildWorld()
+const landmarks = await loadLandmarks(catalogue,readModelFile)
 const air = atmosphere()
 lighting()
-// Capture the real procedural sky and ocean once per light preset, outside the per-frame mirror pass.
+// Capture the real procedural sky and ocean when the selected hour changes, outside the per-frame mirror pass.
 const horizon = new T.Scene()
 horizon.add(air.sky.clone(), air.sea.clone())
 const env = new T.WebGLCubeRenderTarget(128, {
@@ -47,25 +64,37 @@ const env = new T.WebGLCubeRenderTarget(128, {
 })
 const envCam = new T.CubeCamera(0.1, 530, env)
 envCam.position.set(0, 5, 0)
-let brightSky: boolean | undefined
-function updateIBL(isDay: boolean) {
-  if (brightSky === isDay) return
+let skyHour = -1
+function updateIBL(hour: number) {
+  if (skyHour === hour) return
+  setSkyHour(hour)
   envCam.update(renderer, horizon)
   scene.environment = env.texture
-  scene.environmentIntensity = isDay ? 0.42 : 0.29
-  brightSky = isDay
+  skyHour = hour
   renderer.shadowMap.needsUpdate = true
 }
+await coastDetail(settings['Terrain detail']).catch(async () => {
+  settings['Terrain detail'] = '2K'
+  await coastDetail('2K')
+})
 const connect = await gi()
+connectLandmarks(connect)
 const water = mirror(air.sea)
 const leaves = foliageLOD()
+// An invalid installed hero is not silently replaced or an endless spinner.
 const team = await Promise.all([actor(0, connect), actor(1, connect)])
+  .catch(error => startupFailure('Model could not open',error))
 team.forEach((c, i) => c.root.position.set(i ? 0.63 : -0.63, 0, 9.24))
 const key = new T.DirectionalLight(0xffead3, 0.61)
 key.position.set(-4, 7, 6)
 scene.add(key)
 const { composer, bloom, aa, sharp } = post(renderer, camera)
 const game = new Game(camera, team, await cameraArm())
+const studio = createViewerStudio(scene, {
+  anchor: new T.Vector3(0,9.2,27.32), facing: -2.73,
+  subjects: team.map(c=>c.root), pedestal: game.pedestal, backdrop: [],
+})
+if (import.meta.hot) import.meta.hot.dispose(() => studio.dispose())
 const resize = () => {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
@@ -74,12 +103,14 @@ const resize = () => {
   composer.setSize(innerWidth, innerHeight)
 }
 game.apply = () => {
+  coastDetail(settings['Terrain detail']).catch(() => game.note('Coastal texture set unavailable'))
   resize()
   renderer.toneMappingExposure = settings.Exposure
   bloom.intensity = settings.Bloom
   aa.enabled = settings.SMAA
   sharp.uniforms.get('amount')!.value = settings.Sharpness
   bounce.value = +settings['Bounced light']
+  rainPools.value = +settings['Rain pools']
   wind.value = +settings.Wind
   water.ocean.visible = settings.Reflections
   water.wet.visible = settings.Reflections && settings['Rain pools']
@@ -145,6 +176,13 @@ function audit() {
   inspect(scene.environment)
   return {
     regions,
+    modelFiles: [...catalogue],
+    terrain: coastStatus(),
+    landmarks,
+    heroes: team.map(c=>({ name:c.root.name,source:c.source,state:c.motion.state,clips:c.motion.clips,rejected:c.rejected })),
+
+    bladeTrail: game.slash.visible,
+    arrows: game.bow.root.visible ? game.bow.shots.filter(s => s.mesh.visible).length : 0,
     mode: game.mode,
     hero: team[game.active]!.root.name,
     skinnedBones: team[game.active]!.rig.size,
@@ -172,6 +210,7 @@ function frame(t: number) {
   const filming = game.mode === 'probe' && movie
   if (game.mode !== 'probe' || filming) game.update(t, manual, filming)
   clock.value = t
+  updateIBL(game.hour)
   ticks.forEach((fn) => fn(t))
   if (game.mode === 'probe' && !filming) team.forEach((c) => c.pose(t, 0, false, 0, 0, false))
   // Cached static lighting must not leave a phantom on the terrace or lose a landing shadow.
@@ -192,13 +231,17 @@ function frame(t: number) {
   lastMode = game.mode
   wasMoving = moving
   leaves(camera, canvas.height, water.ocean.visible)
-  updateIBL(day.value > 0.52)
   // Retain a readable warm key on the seaward inspection platform.
   const viewing = game.mode === 'heroes' || game.mode === 'system'
-  key.position.set(-4, 7, viewing ? -7 : 6)
-  key.intensity = viewing ? 1.32 : 0.61
+  if (studio.update(camera,viewing,{
+    time:t, reflection: settings.Reflections && settings['Rain pools'], reducedMotion: settings['Reduced motion'],
+    shadows: settings.Shadows,
+  })) renderer.shadowMap.needsUpdate = true
+  key.position.set(-4, 7, 6)
+  key.intensity = 0.61
   hud()
   renderer.info.reset()
+  water.beginFrame(camera)
   composer.render(1 / 60)
   completedFrames++
 }
