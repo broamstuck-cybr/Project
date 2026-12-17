@@ -5,6 +5,7 @@ import { atlas } from './kit.ts'
 // each atlas contains packed mesh charts and the lower half the shared deck.
 export async function lightFields() {
   const gridSize=[31,11,33] as const
+  const pageBytes=4*gridSize[0]*gridSize[1]*gridSize[2]
   const read=async (id:string, length:number) => {
     const response=await fetch('./lighting/hub/'+id+'.bin?v=2')
     if(!response.ok) throw new Error('Missing lighting field '+id)
@@ -18,7 +19,7 @@ export async function lightFields() {
       hdr[i]=T.DataUtils.toHalfFloat(x*x/Math.max(1-x*x,.001))
     }
     for(let i=0;i<raw.length;i+=4){
-      const direct=id==='direct'||(id==='probes' && (Math.floor(i/(length/3))%2)===1)
+      const direct=id==='direct'||(id==='probes' && (Math.floor(i/pageBytes)%2)===1)
       data[i]=(direct?linear:hdr)[raw[i]!]!
       data[i+1]=hdr[raw[i+1]!]!
       data[i+2]=(direct?linear:hdr)[raw[i+2]!]!

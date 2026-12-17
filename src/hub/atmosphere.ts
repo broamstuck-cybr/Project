@@ -197,20 +197,63 @@ export function atmosphere() {
     T.DoubleSide,
   )
   core.name = 'vortex'
+  // Thin elliptical jets have a wet return on the back and a real side silhouette.
+  // Advance water by its free-fall time rather than scrolling a uniform UV strip.
   for (const s of [-1, 1]) {
-    surface(
-      new T.PlaneGeometry(2.56, 5.28, 24, 19),
-      `vec2 chute=vec2(coord.x,coord.y+.88*tm);
- float filaments=noise(chute*vec2(68.,5.4));
- float ribbon=noise(chute*vec2(12.,1.5));
- float veil=pow(1.-coord.y,6.)+pow(coord.y,11.);
- float foam=smoothstep(.47,.96,filaments*.46+ribbon*.33+veil*.62);
- vec3 water=mix(vec3(.011,.085,.148),vec3(.175,.52,.62),.46*filaments+.54*ribbon);
- gl_FragColor=vec4((water+foam*vec3(.34,.44,.47))*(.61+.64*day-.32*night),1.);`,
-      ...socketPosition('rift',s < 0 ? 'WaterfallL' : 'WaterfallR'),
-      'p.z+=sin(uv.x*52.+tm)*.1-2.29*pow(uv.y,9.);',
+    const [x,y,z]=socketPosition('rift',s < 0 ? 'WaterfallL' : 'WaterfallR')
+    // Source at z=-23.45, y=4.96. Both lips begin inside the measured rock
+    // bed. The lower end remains submerged below y=.255 in the catching pool.
+    const chute=surface(
+      new T.CylinderGeometry(1,1,4.77,80,64,true),
+      `float h=clamp(coord.y,0.,1.);
+ float drop=sqrt(1.69+93.59*(1.-h));
+ float age=(drop-1.3)/9.81-tm;
+ float u=wp.x+.017*sin(wp.x*21.+age*13.);
+ float ribbon=noise(vec2(u*5.4,age*3.2));
+ float film=noise(vec2(u*23.,age*9.+ribbon));
+ float strand=noise(vec2(97.*u+film*1.3,age*21.));
+ float impact=pow(1.-h,6.);
+ float spray=.86*impact+.41*pow(h,10.)+.44*ribbon+.29*film+.18*strand;
+ float foam=smoothstep(.515,.902,spray);
+ vec3 water=mix(vec3(.008,.083,.123),vec3(.14,.43,.51),.28*film+.52*ribbon+.2*strand);
+ vec3 V=normalize(cameraPosition-wp);
+ vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));
+ float sheen=pow(1.-abs(dot(N,V)),3.);
+ vec3 sky=mix(vec3(.12,.27,.61),vec3(.57,.83,.98),day);
+ vec3 mist=mix(vec3(.27,.57,.79),vec3(.84,.94,.98),.7*day+.25*strand);
+ vec3 c=mix(water,mist,foam)+.41*sheen*sky+vec3(.18,.32,.36)*pow(film,9.);
+ gl_FragColor=vec4(c*(.79+.39*day-.35*night),1.);`,x,y-.255,z,
+      `float h=1.-uv.y;
+ float age=(sqrt(1.69+93.59*h)-1.3)/9.81;
+ float wave=sin(position.x*23.+tm*2.8-age*19.);
+ p.x*=1.29-.15*sin(h*3.14)+.073*wave+.17*pow(h,6.);
+ p.z*=.165+.063*wave+.31*pow(h,8.);
+ p.z+=-3.58*exp(-age*4.9)+.045*sin(41.*position.x+tm)+.19*h;`,
       T.DoubleSide,
     )
+    chute.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,0,-.7),4.3)
+    // A low radially displaced surface carries white water into the stone basin.
+    const pool=surface(new T.RingGeometry(.008,2.91,96,22),
+      `vec2 delta=wp.xz-vec2(${x.toFixed(3)},${(z+.12).toFixed(3)});
+ float r=length(delta/vec2(1.86,1.15));
+ float tex=noise(wp.xz*9.1+tm*.69);
+ float froth=tex+.55*noise(wp.xz*24.-tm);
+ float front=r+.14*froth+.035*sin(r*25.-tm*6.);
+ float rings=pow(.5+.5*cos(31.*r+4.*tex-tm*6.),4.);
+ float bubbles=1.-smoothstep(.42,1.,front);
+ vec3 V=normalize(cameraPosition-wp);
+ float graze=pow(1.-clamp(V.y,0.,1.),4.);
+ vec3 bed=mix(vec3(.009,.049,.077),vec3(.014,.16,.19),.28+.63*day);
+ vec3 sky=mix(vec3(.23,.105,.21),vec3(.41,.64,.84),day);
+ vec3 c=mix(bed,sky,.46*graze+.11*froth)+vec3(.18,.32,.34)*rings/(.7+r*r);
+ c=mix(c,vec3(.69,.89,.94),min(1.,bubbles*(.49+froth*.52)));
+ gl_FragColor=vec4(c*(.78+.43*day-.43*night),1.);`,plan.rift.x+s*7,.263,plan.rift.z+5.38,
+      `float r=length((position.xy-vec2(${(s*.2).toFixed(2)},.87))/vec2(1.86,1.15));
+ float chop=sin(17.*p.x+tm*5.)*sin(37.*p.y-tm*7.);
+ float lift=max(0.,1.-r)*(.163+.098*chop+.046*sin(28.*r-5.*tm));
+ p=vec3(p.x,.008*sin(28.*r-5.*tm)+lift,p.y);`,
+      T.DoubleSide)
+    pool.geometry.boundingSphere=new T.Sphere(new T.Vector3(),3.)
   }
   const comet = new T.Group()
   for (const sign of [1, -1]) {

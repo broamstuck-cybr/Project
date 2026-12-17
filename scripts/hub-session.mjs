@@ -25,7 +25,7 @@ export async function openSession({ width = 1280, height = 720, manual = false, 
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => {
       if (m.type() === 'error' || /GL_INVALID|INVALID_OPERATION|CONTEXT_LOST|shader error/i.test(m.text()))
-        errors.push(m.text().slice(0, 190))
+        errors.push(m.text().slice(0, 1400))
     })
     page.on('response', r => { if (!r.ok()) errors.push('HTTP ' + r.status()) })
     await page.route('**/*', r => {

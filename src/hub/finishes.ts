@@ -1,4 +1,4 @@
-import { T, stone, bronze, wood, tiles } from './kit.ts'
+import { T, plan, stone, bronze, wood, tiles } from './kit.ts'
 import stoneURL from '../../assets/textures/pbr/sanctuary_detail/detail_stone.webp?url'
 import cedarURL from '../../assets/textures/pbr/sanctuary_detail/detail_wood.webp?url'
 
@@ -48,6 +48,39 @@ export const finishGLSL=(kind:number)=>{
   perturb*=.56;
   float wick=1.-smoothstep(.03,.39+cloud*.28,abs(wp.y));
   diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.68,.61),wick*(1.-abs(g.y)));
+  ${kind===stone?`
+  // Ashlar courses follow the support faces, including oblique stair buttresses.
+  vec2 wall=vec2(dot(wp,u),wp.y);
+  vec2 cell=wall/vec2(1.18,.42);
+  cell.x+=.5*mod(floor(cell.y),2.);
+  vec2 offset=fract(cell)-.5;
+  vec2 edge=(.5-abs(offset))*vec2(1.18,.42)+.022*grain;
+  float px=min(.095,.48*max(fwidth(wall.x),fwidth(wall.y)));
+  float faces=(1.-smoothstep(.10,.39,abs(g.y)))*smoothstep(.5,1.25,wp.y);
+  float weathering=noise(wall*vec2(3.6,.32)+.1*strata);
+  float wallMortar=1.-smoothstep(.001-px,.013+px,min(edge.x,edge.y));
+  float randomStone=hash(floor(cell))-.5;
+  vec2 lip=sign(offset)*(1.-smoothstep(vec2(.004),vec2(.031+px),edge));
+  perturb+=(u*lip.x+vec3(0,lip.y,0))*.29*faces*distanceFade;
+  diffuseColor.rgb*=1.+faces*(.14*randomStone-.47*wallMortar-.16*smoothstep(.52,.95,weathering));
+  // Paired meridian lines follow the actual width and rise of the Rift stairs.
+  float side=abs(wp.x-${plan.rift.x.toFixed(3)});
+  float along=wp.z-(${(plan.rift.z+5.3).toFixed(3)});
+  float stairLength=${(plan.rift.deck/Math.tan(Math.PI*plan.rift.slope/180)).toFixed(5)};
+  float height=${plan.rift.deck.toFixed(3)}*(1.-along/stairLength);
+  float across=side/${(plan.rift.width*.5).toFixed(3)};
+  float stair=step(0.,along)*step(along,stairLength+.058)*step(across,1.)*step(abs(height-wp.y),.247);
+  float lineAA=clamp(fwidth(across)*.52,.0001,.032);
+  float band=1.-smoothstep(.041-lineAA,.044+lineAA,abs(across-.806));
+  float gilding=1.-smoothstep(.003-lineAA,.009+lineAA,abs(abs(across-.806)-.036));
+  float block=fract(.79*wp.x+.5*mod(floor(wp.y*${(Math.ceil(plan.rift.deck/.18)/plan.rift.deck).toFixed(5)}+.5),2.));
+  float tick=1.-smoothstep(.0-lineAA,.007+lineAA,min(block,1.-block));
+  diffuseColor.rgb*=1.-.32*tick*stair;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.033,.072,.089),.84*band*stair);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.34,.086),.93*gilding*stair);
+  roughnessFactor=mix(roughnessFactor,.32,band*stair);
+  metalnessFactor=mix(metalnessFactor,.68,gilding*stair);
+  `:''}
   ${kind===tiles?`
   vec2 pitch=vec2(1.32,.83);
   vec2 xy=wp.xz/pitch;

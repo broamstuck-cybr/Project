@@ -17,20 +17,21 @@ assert.equal(metadata.version,2)
 assert.equal(metadata.lobes,6)
 const lenses={
   basin:[18.5,[.8,1.52,13.56],[-.4,3.7,-14],60],
+  cascade:[17.7,[-4.65,1.72,-15.12],[-7.25,2.44,-20.45],63],
   market:[18.5,[-10.24,1.58,7.86],[-10.53,2.15,-11.98],64],
   sun:[16.5,[-5,1.8,8.4],[5.2,3,-12],57],
   night:[22,[-10.24,1.58,7.86],[-10.53,2.15,-11.98],64],
   sea:[16.5,[27,3.7,20],[10,3,10],53],
   floor:[18.5,[.62,.83,12.95],[-3.65,.22,6.6],63],
   gate:[18.5,[1,2,-9],[0,8,-23],57],
-  coast:[16.5,[-19,3,15],[-30,-5,11],63],
+  coast:[16.5,[-35,1.8,22],[-20,-2,1],59],
 }
 const {page,inspect,errors,manifest,initial,close}=await openSession({manual:true})
 const report={build:manifest.digest,backend:initial.backend,width:initial.width,height:initial.height,
   status:'failed',metadata,lenses,shots:{},changes:{},errors}
 const frames={}
-async function shot(id,lens=id,options={}) {
-  const data=await page.evaluate(({pose,options})=>{
+async function shot(id,lens=id,options={},time=22) {
+  const data=await page.evaluate(({pose,options,time})=>{
     if(Object.keys(options).length){
       game.go('settings')
       for(const [name,value] of Object.entries(options)){
@@ -48,9 +49,9 @@ async function shot(id,lens=id,options={}) {
     camera.lookAt(...target)
     camera.fov=fov
     camera.updateProjectionMatrix()
-    window.frame(22)
+    window.frame(time)
     return document.querySelector('canvas').toDataURL('image/png').split(',')[1]
-  },{pose:lenses[lens],options})
+  },{pose:lenses[lens],options,time})
   const s=await inspect()
   assert.equal(s.preset,'High')
   assert.equal(s.width,1280)
@@ -60,7 +61,7 @@ async function shot(id,lens=id,options={}) {
   frames[id]=await sharp(frame).resize(640,360).removeAlpha().raw().toBuffer()
   const {channels}=await sharp(frame).stats()
   assert(channels[0].stdev>10,'Flat frame '+id)
-  report.shots[id]={lens,options,climate:s.climate,mirror:s.mirror,gl:s.gl,drawCalls:s.drawCalls,
+  report.shots[id]={lens,time,options,climate:s.climate,mirror:s.mirror,gl:s.gl,drawCalls:s.drawCalls,
     noRefsLoadedAsTextures:s.noRefsLoadedAsTextures,noVideoTextures:s.noVideoTextures}
   console.log(id,s.drawCalls,s.gl)
 }
@@ -76,6 +77,9 @@ function compare(base,key){
   assert(sum>0 && n>25,'No measurable effect '+key)
 }
 try{
+  await shot('cascade')
+  await shot('flow','cascade',{},22.25)
+  compare('cascade','flow')
   for (const name of ['basin','sun','floor','market','night','gate','sea','coast'])await shot(name)
   await shot('noBounce','market',{'Bounced light':false})
   await shot('noShafts','sun',{'Bounced light':true,'Light shafts':false})
