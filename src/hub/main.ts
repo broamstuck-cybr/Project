@@ -157,6 +157,11 @@ function audit() {
     ),
   }
 }
+let completedFrames = 0
+function frameStats() {
+  const { calls, triangles } = renderer.info.render
+  return { frames: completedFrames, calls, triangles, manual, preset: settings.Preset, scale: settings['Render scale'] }
+}
 let lastShadow = -1
 const manual = new URLSearchParams(location.search).has('manual')
 function frame(t: number) {
@@ -184,6 +189,7 @@ function frame(t: number) {
   hud()
   renderer.info.reset()
   composer.render(1 / 60)
+  completedFrames++
 }
 frame(0)
 const loading = document.getElementById('loading')
@@ -194,7 +200,7 @@ if (loading) {
     window.setTimeout(() => loading.remove(), 480)
   }
 }
-Object.assign(window, { game, camera, __GAME_AUDIT__: audit, __SET_CAMERA_PROBE__: probe, frame })
+Object.assign(window, { game, camera, __HUB_FRAME__: frameStats, __GAME_AUDIT__: audit, __SET_CAMERA_PROBE__: probe, frame })
 if (!manual) {
   const start = performance.now()
   renderer.setAnimationLoop(() => frame((performance.now() - start) / 1000))

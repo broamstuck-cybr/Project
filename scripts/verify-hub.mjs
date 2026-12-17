@@ -1,11 +1,11 @@
-import { resolve } from 'node:path'
-if (existsSync('.cache/ms-playwright'))
-  process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.cache/ms-playwright')
-const { chromium } = await import('playwright')
+import { hubManifest } from './hub-manifest.mjs'
+import { join } from 'node:path'
+import { launchHubBrowser, requireBackend } from './hub-browser.mjs'
+import { measureHub, checkTiming } from './hub-timing.mjs'
 import sharp from 'sharp'
 import { preview } from 'vite'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { sourceAudit } from './anti-cheat-audit.mjs'
+import { sourceAudit, referenceRoot } from './anti-cheat-audit.mjs'
 const errors = sourceAudit(),
   captures = {},
   metrics = {}
@@ -18,11 +18,12 @@ const server = await preview({
   configFile: 'vite.hub.config.ts',
   preview: { host: '127.0.0.1', port: 4287, strictPort: true },
 })
-const browser = await chromium.launch({
-  args: ['--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--ignore-gpu-blocklist'],
-})
+const browser = await launchHubBrowser().catch((error) => { server.httpServer.close(); throw error })
 const url = server.resolvedUrls.local[0] + 'hub.html'
-mkdirSync('qa', { recursive: true })
+const qa = process.env.SANCTUARY_QA_DIR || 'qa'
+const privateDiffs = '.cache/qa-private/diffs'
+mkdirSync(qa, { recursive: true })
+mkdirSync(privateDiffs, { recursive: true })
 function monitor(page) {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -41,18 +42,19 @@ async function changed(a, b) {
   return +((100 * n * 3) / l.length).toFixed(3)
 }
 async function diff(name, ref, id) {
+  ref = join(referenceRoot, ref)
   if (!existsSync(ref)) {
-    errors.push('Missing ' + ref)
+    errors.push('Missing private comparison source: ' + name)
     return
   }
   const input = await sharp(ref).resize(W, H, { fit: 'contain' }).png().toBuffer()
   await sharp({ create: { width: W * 2, height: H, channels: 3, background: '#111827' } })
     .composite([
       { input, left: 0, top: 0 },
-      { input: 'qa/' + id + '.png', left: W, top: 0 },
+      { input: join(qa, id + '.png'), left: W, top: 0 },
     ])
     .png()
-    .toFile('qa/' + name + '.png')
+    .toFile(join(privateDiffs, name + '.png'))
 }
 try {
   const p = await browser.newPage({ viewport: { width: W, height: H }, reducedMotion: 'reduce' })
@@ -94,7 +96,7 @@ try {
       }),
     )
     check(ok, 'DOM cutout ' + id)
-    return p.screenshot({ path: 'qa/' + id + '.png', animations: 'disabled' })
+    return p.screenshot({ path: join(qa, id + '.png'), animations: 'disabled' })
   }
   const pixels = () =>
     p
@@ -116,13 +118,13 @@ try {
       check(metrics.parallaxPercent > 10, '3 m parallax')
     }
   }
-  await diff('s1_diff_master', 'refs/hub/concepts/01_master_day.png', 's1_01_master_overview')
+  await diff('s1_diff_master', 'hub/concepts/01_master_day.png', 's1_01_master_overview')
   await p.evaluate(() => window.__SET_CAMERA_PROBE__('intro'))
   await shot('s2_05_twilight_comet', 6.8)
   await shot('s2_06_street_liyue', 11.8)
   await shot('s2_00_gold_target', 20)
-  await diff('s2_diff_gold', 'refs/hub/00_GOLD_STANDARD_TARGET.png', 's2_00_gold_target')
-  await diff('s2_diff_street', 'refs/hub/concepts/06_street_liyue_dusk.png', 's2_06_street_liyue')
+  await diff('s2_diff_gold', 'hub/00_GOLD_STANDARD_TARGET.png', 's2_00_gold_target')
+  await diff('s2_diff_street', 'hub/concepts/06_street_liyue_dusk.png', 's2_06_street_liyue')
   await p.evaluate(() => window.__SET_CAMERA_PROBE__('cast'))
   await shot('s2_heroes_closeup')
   await mode('title')
@@ -229,7 +231,7 @@ try {
     ['settings', 'ui/ui_modern_settings', 's3_settings_modal'],
     ['roxie', 'characters/athy_turnaround', 'final_roxie'],
   ])
-    await diff('final_diff_' + n, 'refs/' + ref + '.png', id)
+    await diff('final_diff_' + n, ref + '.png', id)
   // Unpaused wall-clock test. Force the device to finish the last render before sampling elapsed time.
   const live = await browser.newPage({ viewport: { width: W, height: H } })
   monitor(live)
@@ -237,44 +239,18 @@ try {
   await live.waitForFunction(() => window.frame, null, { timeout: 60000 })
   await live.evaluate(() => game.go('play'))
   await live.waitForTimeout(2500)
-  Object.assign(
-    metrics,
-    await live.evaluate(async () => {
-      const canvas = document.querySelector('canvas'),
-        gl = canvas.getContext('webgl2')
-      const flush = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-      flush()
-      const start = performance.now()
-      let count = 0,
-        peak = 0
-      do {
-        await new Promise((resolve) => requestAnimationFrame(resolve))
-        count++
-        peak = Math.max(peak, window.__GAME_AUDIT__().drawCalls)
-      } while (count < 9 || performance.now() - start < 6000)
-      flush()
-      const elapsed = performance.now() - start
-      return {
-        device: window.__GAME_AUDIT__().device,
-        width: canvas.width,
-        height: canvas.height,
-        frames: count,
-        elapsed,
-        peak,
-        fps: +((count * 1000) / elapsed).toFixed(2),
-      }
-    }),
-  )
-  check(metrics.fps >= 45, 'Sustained FPS below 45')
-  check(metrics.peak < 400, 'Live draw calls')
+  Object.assign(metrics, await measureHub(live))
+  metrics.backend = requireBackend(metrics.device)
+  check(metrics.startMode === 'play' && metrics.endMode === 'play', 'Live play mode')
+  errors.push(...checkTiming(metrics))
 } catch (e) {
   errors.push(String(e))
   console.error(e)
 } finally {
   await browser.close()
   server.httpServer.close()
-  const report = { metrics, captures, errors: [...new Set(errors)] }
-  writeFileSync('qa/hub-audit.json', JSON.stringify(report, null, 2) + '\n')
+  const report = { build: hubManifest().digest, metrics, captures, errors: [...new Set(errors)] }
+  writeFileSync(join(qa, 'hub-audit.json'), JSON.stringify(report, null, 2) + '\n')
   console.log(metrics, report.errors.slice(0, 12))
   if (errors.length) process.exitCode = 1
 }

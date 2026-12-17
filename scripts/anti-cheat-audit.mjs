@@ -12,9 +12,10 @@ function files(path) {
       })
     : []
 }
+export const referenceRoot = process.env.SANCTUARY_REFERENCE_ROOT || 'refs'
 export function sourceAudit() {
   const findings = []
-  const targets = files('refs').filter((f) => /\.(png|jpe?g|webp|mp4|webm)$/i.test(f))
+  const targets = files(referenceRoot).filter((f) => /\.(png|jpe?g|webp|mp4|webm)$/i.test(f))
   if (!targets.length) findings.push('Missing reference set')
   const hashes = new Set(targets.map((f) => sha(readFileSync(f))))
   for (const file of ['src', 'public', 'dist', '.cache/hub-build'].flatMap(files).concat('hub.html')) {
