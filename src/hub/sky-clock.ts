@@ -32,3 +32,13 @@ export function skyClock(hour: number) {
     environment: 0.29 + 0.13 * daylight + 0.05 * midday - 0.09 * night,
   }
 }
+
+// Period starts in hours, extracted from p_gametimetable. Boundaries are
+// integrable across midnight. Blend across 90 minutes around each boundary.
+export const periodStarts = [6, 10, 17, 19] as const
+export function lightPeriods(hour: number) {
+  const h = ((hour % 24) + 24) % 24
+  const [rise, noon, dusk, dark] = periodStarts.map(boundary =>
+    smooth(h, boundary - .75, boundary + .75)) as [number, number, number, number]
+  return { sunrise: rise - noon, day: noon - dusk, sunset: dusk - dark, night: 1 - rise + dark }
+}

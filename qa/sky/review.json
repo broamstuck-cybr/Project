@@ -1,0 +1,137 @@
+{
+  "build": "06b3a857bca069b616c671412022aea1708ae8a42c6f79b6bca06e160c8e6476",
+  "baseline": "bcd1fc6566fca5f62de092b3b84f758ae95f6f9f5ab54c2094968c6b3333f2a4",
+  "width": 1280,
+  "height": 720,
+  "backend": "software",
+  "status": "passed",
+  "shots": {
+    "basin": {
+      "pose": [
+        18.5,
+        [
+          0.8,
+          1.52,
+          13.56
+        ],
+        [
+          -0.4,
+          3.7,
+          -14
+        ],
+        60
+      ],
+      "time": 22,
+      "gl": 0,
+      "drawCalls": 271,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "gate": {
+      "pose": [
+        18.5,
+        [
+          1,
+          2,
+          -9
+        ],
+        [
+          0,
+          8,
+          -23
+        ],
+        57
+      ],
+      "time": 22,
+      "gl": 0,
+      "drawCalls": 170,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "cascade": {
+      "pose": [
+        17.7,
+        [
+          -4.65,
+          1.72,
+          -15.12
+        ],
+        [
+          -7.25,
+          2.44,
+          -20.45
+        ],
+        63
+      ],
+      "time": 22,
+      "gl": 0,
+      "drawCalls": 189,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "coast": {
+      "pose": [
+        16.5,
+        [
+          -35,
+          1.8,
+          22
+        ],
+        [
+          -20,
+          -2,
+          1
+        ],
+        59
+      ],
+      "time": 22,
+      "gl": 0,
+      "drawCalls": 334,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "sun": {
+      "pose": [
+        16.5,
+        [
+          -5,
+          1.8,
+          8.4
+        ],
+        [
+          5.2,
+          3,
+          -12
+        ],
+        57
+      ],
+      "time": 22,
+      "gl": 0,
+      "drawCalls": 190,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "night": {
+      "pose": [
+        22,
+        [
+          -10.24,
+          1.58,
+          7.86
+        ],
+        [
+          -10.53,
+          2.15,
+          -11.98
+        ],
+        64
+      ],
+      "time": 22,
+      "gl": 0,
+      "drawCalls": 320,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    }
+  },
+  "errors": []
+}

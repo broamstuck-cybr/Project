@@ -9,7 +9,10 @@ import { wetMask, wetBounds, shoreDistance, coastBounds } from './wet-mask.ts'
 import { islands } from './world.ts'
 import { socketPosition } from './landmarkLayout.ts'
 import { coastSampler, cliffPbr } from './coast-pbr.ts'
-import { skyClock } from './sky-clock.ts'
+import coastalLight from './optics/coastal-light.glsl?raw'
+import skylight from './optics/skylight.glsl?raw'
+import riftLight from './optics/rift.glsl?raw'
+import { skyClock, lightPeriods } from './sky-clock.ts'
 import {
   T,
   scene,
@@ -50,7 +53,8 @@ const skyTone = { value: new T.Vector2() }
 const probeGain = { value: new T.Vector3(1, 1, 1) }
 const lampPower={value:1}, cloudCover={value:.48}
 const flash={value:0}
-const uniforms = { flash, tm: clock, day, night, wind, solar, skyTone, cloudCover, lampPower }
+const periods = { value: new T.Vector4() }
+const uniforms = { periods, flash, tm: clock, day, night, wind, solar, skyTone, cloudCover, lampPower }
 const noise = `float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float clouds(vec2 p){return noise(p)*.5+noise(p*2.34)*.26+noise(p*5.24)*.14+noise(p*11.1)*.065+noise(p*21.)*.035;}
@@ -69,7 +73,9 @@ function surface(
     side,
     vertexShader: `varying vec3 wp; varying vec2 coord;uniform float tm;void main(){
  vec3 p=position;coord=uv;${vert}wp=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-    fragmentShader: `varying vec3 wp; varying vec2 coord; uniform float tm,day,night,cloudCover,flash; uniform vec4 solar; uniform vec2 skyTone; uniform sampler2D shore;${noise}void main(){${frag}
+    fragmentShader: `varying vec3 wp; varying vec2 coord; uniform float tm,day,night,cloudCover,flash; uniform vec4 solar,periods; uniform vec2 skyTone; uniform sampler2D shore;${noise}
+${coastalLight}
+void main(){${frag}
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,
@@ -95,55 +101,7 @@ function seaGrid() {
 export function atmosphere() {
   const sky = surface(
     new T.SphereGeometry(390, 46, 24),
-    `
- vec3 d=normalize(wp-cameraPosition);float h=max(.001,d.y+.017);
- vec3 sun=normalize(vec3(solar.xy,-1.));
- vec3 moon=normalize(vec3(solar.zw,-1.));
- float a=distance(d,sun);
- vec3 horizon=mix(vec3(.82,.235,.132),vec3(.99,.58,.281),day);
- horizon=mix(horizon,vec3(.74,.45,.51),.58*skyTone.y);
- horizon=mix(horizon,vec3(.79,.92,1.04),.66*skyTone.x);
- vec3 col=mix(horizon,mix(vec3(.063,.102,.319),vec3(.115,.345,.74),day),smoothstep(.0,.212,h));
- col=mix(col,mix(vec3(.008,.016,.085),vec3(.025,.19,.66),day),smoothstep(.11,.43,h));
- float rim=0., envelope=smoothstep(.024,.102,h)*(1.-smoothstep(.43,.93,h));
- float solarArc=pow(max(0.,dot(d,sun)),7.);
- col=mix(col,vec3(.70,.19,.18),.47*exp(-pow(abs(h-.122)*7.,2.))*(1.-day));
- col+=vec3(1.13,.57,.21)*solarArc*(.47-.18*day);
- float glow=pow(max(dot(normalize(sun.xz),normalize(d.xz)),.0),5.);
- col+=vec3(.73,.24,.104)*glow*exp(-6.*h)*(1.-day*.7);
- if(envelope>0.){
-   // Intersect two moving cloud decks in direction space, shared with the IBL capture.
-   vec2 st=d.xz/(h+.061)*vec2(1.03,1.26)+vec2(tm*.003,-tm*.002);
-   float humidity=(cloudCover-.48)*.4;
-   st+=.168*vec2(clouds(st*1.3+.75),clouds(st*1.55+2.67));
-   float n=clouds(st)+.132*noise(st*2.3)+humidity+.045*clouds(st*18.1);
-   float sheet=smoothstep(.601,.774,n);
-   float soft=clouds(st*vec2(.68,1.34)+vec2(.23,-.34)+tm*.001);
-   float back=smoothstep(.556,.715,soft+humidity);
-   float rimLight=clamp((n-clouds(st+normalize(sun.xz)*.129)-humidity)*3.6,0.,1.);
-   vec3 underside=mix(vec3(.058,.032,.115),vec3(.172,.248,.475),day);
-   vec3 silver=mix(vec3(.73,.252,.21),mix(vec3(1.32,.779,.436),vec3(1.23,1.08,.94),skyTone.x),day);
-   vec3 puff=mix(underside,silver,.14+.55*rimLight+.28*(1.-sheet));
-   col=mix(col,silver,.22*back*envelope);
-   rim=sheet*envelope;
-   float contour=pow(1.-abs(2.*sheet-1.),2.);
-   puff+=vec3(1.16,.61,.28)*(.16+solarArc*1.03)*contour*rimLight;
-   // Grazing sun leaves a bright lip above a cool cloud base.
-   float cloudRidge=max(0.,clouds(st+.056*normalize(sun.xz))-.53);
-   puff+=vec3(.43,.226,.14)*cloudRidge*rimLight;
-   col=mix(col,puff,rim*.89);
-   col+=vec3(.72,.31,.12)*solarArc*(1.-sheet)*.43;
- }
- col=mix(col,mix(vec3(.095,.126,.226),vec3(.008,.015,.057),smoothstep(.01,.3,h))+.035*rim,night);
- float moonAngle=distance(d,moon);
- col+=night*vec3(.61,.78,1.)*(.35*exp(-moonAngle*7.)+1.32*(1.-smoothstep(.023,.025,moonAngle)));
- col+=(1.-night)*mix(vec3(1.4,.59,.19),vec3(1.21,1.01,.86),skyTone.x)*(1.-.79*rim)*(.83*exp(-a*6.)+1.09*exp(-a*19.)+5.4*(1.-smoothstep(.019,.021,a)));
- vec2 stars=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*451.;float f=hash(floor(stars));
- col+=smoothstep(.992,1.,f)*(1.-smoothstep(.0,.5,length(fract(stars)-.5)))*smoothstep(.055,.22,h)*(1.-day);
- float overcast=smoothstep(.57,1.25,cloudCover);
- col=mix(col,vec3(.27,.36,.52)*(.08+.54*day+.23*(1.-night))*(.39+.69*rim+.29*clouds(d.xz*9.)),overcast*.83);
- col+=vec3(.43,.58,.96)*flash*(.35+rim);
- gl_FragColor=vec4(col,1.);`,
+    skylight,
     0,
     0,
     0,
@@ -194,7 +152,13 @@ export function atmosphere() {
    foam+=.62*exp(-breaker*3.4)*smoothstep(.38,.68,noise(p*2.36+rough*.92));
    foam*=smoothstep(.49,.79,noise(p*1.11+tm*.13)*.55+.3+.22*sin(5.3*coast-1.1*tm+b));
  }
- color+=foam*vec3(.20,.30,.31)*(1.-night*.63);
+ float sunCrest=waterGlint(N,V,key,.53,238.);
+ float spindrift=noise(p*vec2(1.73,2.32)+vec2(.35,-.24)*tm);
+ float under=coastalShadow(dot(N,key),.46+.19*rough,.77,.44);
+ float rim=smoothstep(.21,.92,rough)*(.2+.8*spindrift);
+ color+=tint*sunCrest*(.17+.75*spindrift)*(1.-.61*night);
+ color+=vec3(.006,.072,.087)*under*rim*(1.-night);
+ color+=foam*vec3(.28,.41,.44)*(1.-night*.63)*(.64+.49*spindrift);
  float dist=length(cameraPosition-wp);
  color=mix(color,depth, .22*(1.-smoothstep(24.,96.,dist)));
  float shallows=exp(-max(0.,coast)*.28);
@@ -202,6 +166,11 @@ export function atmosphere() {
  color+=vec3(.015,.16,.14)*shallows*ghost*day;
  float curling=pow(.5+.5*cos(coast*3.3+tm*1.8+ghost*6.),5.);
  color+=vec3(.36,.53,.52)*curling*shallows*smoothstep(.32,.68,rough)*(.33+.65*day);
+ // Shoreline shelf and submerged rock shadow interrupt the repeated breakers.
+ float shoal=noise(p*.58+2.4*ghost);
+ float aerated=smoothstep(.52,.88,spindrift+.23*shoal)*shallows;
+ color*=1.-.52*exp(-max(0.,coast)*.82)*(.76+.35*shoal);
+ color+=vec3(.112,.255,.278)*aerated*under*(1.-night);
  float haze=1.-exp(-dist*.0055);
  color=mix(color,horizon,haze*.56);
  gl_FragColor=vec4(color,1.);`,
@@ -211,17 +180,12 @@ export function atmosphere() {
   sea.rotation.x = -pi / 2
   sea.material.uniforms = { ...uniforms, shore: { value: shoreDistance(islands) } }
   const core = surface(
-    new T.CircleGeometry(4.12, 80),
-    `vec2 p=coord*2.-1.;float r=length(p);
- float a=atan(p.y,p.x)+tm*.61+r*4.7+noise(p*8.)*.31;
- float s=clouds(vec2(cos(a),sin(a))*2.1+r*2.);
- s+=.047*sin(18.*a+6.*s+r*11.);
- vec3 c=mix(vec3(.001,.008,.047),vec3(.007,.44,.81),smoothstep(.39,.76,s));
- c+=vec3(1.,1.,.82)*pow(.5+.5*sin(a*5.+12.*s+r*6.),17.)*.14;
- c+=vec3(.8,2.,2.8)*exp(-r*10.)+vec3(.2,1.3,2.1)*smoothstep(.89,.994,r);
- gl_FragColor=vec4(c,1.);`,
+    new T.RingGeometry(0, 4.12, 112, 36),
+    riftLight,
     ...socketPosition('rift','Vortex'),
-    '',
+    `float r=length(p.xy)/4.12;
+     float hollow=1.-smoothstep(.0,1.,r);
+     p.z-=hollow*(1.38+.06*sin(10.*r-tm*1.17));`,
     T.DoubleSide,
   )
   core.name = 'vortex'
@@ -249,7 +213,13 @@ export function atmosphere() {
  float sheen=pow(1.-abs(dot(N,V)),3.);
  vec3 sky=mix(vec3(.12,.27,.61),vec3(.57,.83,.98),day);
  vec3 mist=mix(vec3(.27,.57,.79),vec3(.84,.94,.98),.7*day+.25*strand);
+ vec3 key=normalize(vec3(mix(solar.xy,solar.zw,night),-1.));
+ vec3 jet=normalize(N+vec3((strand-.5)*.45,(film-.5)*.51,(ribbon-.5)*.22));
+ float edge=coastalShadow(dot(jet,key),.31+.41*film,.69,.38);
+ float fleck=waterGlint(jet,V,key,.47,92.);
+ water*=mix(vec3(.49,.62,.85),vec3(1.,1.09,1.05),edge);
  vec3 c=mix(water,mist,foam)+.41*sheen*sky+vec3(.18,.32,.36)*pow(film,9.);
+ c+=vec3(.74,.79,.85)*(.44*fleck+.22*edge*strand*strand)*(.42+.58*film);
  gl_FragColor=vec4(c*(.79+.39*day-.35*night),1.);`,x,y-.255,z,
       `float h=1.-uv.y;
  float age=(sqrt(1.69+93.59*h)-1.3)/9.81;
@@ -267,8 +237,10 @@ export function atmosphere() {
  float tex=noise(wp.xz*9.1+tm*.69);
  float froth=tex+.55*noise(wp.xz*24.-tm);
  float front=r+.14*froth+.035*sin(r*25.-tm*6.);
- float rings=pow(.5+.5*cos(31.*r+4.*tex-tm*6.),4.);
- float bubbles=1.-smoothstep(.42,1.,front);
+ float rings=pow(.5+.5*cos(27.*r+3.*tex-tm*6.+2.8*noise(3.*wp.xz+tm*.2)),5.);
+ rings*=smoothstep(.17,.82,froth)*(.56+.44*sin(delta.x*5.+tex*4.));
+ float bubbles=1.-smoothstep(.38,1.23,front);
+ bubbles+=.45*smoothstep(.85,1.28,froth)*exp(-abs(1.-front)*2.5);
  vec3 V=normalize(cameraPosition-wp);
  float graze=pow(1.-clamp(V.y,0.,1.),4.);
  vec3 bed=mix(vec3(.009,.049,.077),vec3(.014,.16,.19),.28+.63*day);
@@ -284,48 +256,49 @@ export function atmosphere() {
     pool.geometry.boundingSphere=new T.Sphere(new T.Vector3(),3.)
   }
   const comet = new T.Group()
+  const burn={value:1}
   for (const sign of [1, -1]) {
     const curve = new T.CatmullRomCurve3([
-      new T.Vector3(-31, 56, -103),
-      new T.Vector3(4, 84 + sign * 1.4, -114),
-      new T.Vector3(41, 111 + sign * 6.8, -133),
-      new T.Vector3(87, 123 + sign * 13.8, -155),
+      new T.Vector3(-33, 53, -103),
+      new T.Vector3(4, 79 + sign * 4.9, -114),
+      new T.Vector3(41, 99 + sign * 11.8, -133),
+      new T.Vector3(87, 111 + sign * 16.8, -155),
     ])
     const layers: T.BufferGeometry[] = []
     for (let j = 0; j < 4; j++) {
       const segments=64, radial=7
-      const g = new T.TubeGeometry(curve,segments,.16+j*j*.34,radial,false)
+      const g = new T.TubeGeometry(curve,segments,.198+j*j*.46,radial,false)
       const pos=g.getAttribute('position')
       const p=new T.Vector3()
       for(let i=0;i<=segments;i++){
         const u=i/segments, centre=curve.getPointAt(u)
-        const thickness=(.21+.79*Math.sin(Math.PI*(u*.93+.05)))*(1-.78*u*u)
+        const thickness=(.29+.71*Math.sin(Math.PI*(u*.93+.05)))*(1-.78*u*u)
         for(let k=0;k<=radial;k++){
           const n=i*(radial+1)+k
           p.fromBufferAttribute(pos,n).sub(centre).multiplyScalar(thickness).add(centre)
           pos.setXYZ(n,p.x,p.y,p.z)
         }
       }
-      g.setAttribute('tailGain',new T.Float32BufferAttribute(new Float32Array(pos.count).fill([.73,.29,.098,.035][j]!),1))
+      g.setAttribute('tailGain',new T.Float32BufferAttribute(new Float32Array(pos.count).fill([1.48,.57,.165,.052][j]!),1))
       layers.push(g)
     }
     // Additive light is commutative. Draw the exact same four translucent
     // volumes in one batch, instead of charging four calls to every view.
     const tail = new T.Mesh(mergeGeometries(layers)!,new T.ShaderMaterial({
-      uniforms: { tint:{value:new T.Color(sign>0 ? 0x58d9ea : 0x9c83d9)}, tm:clock },
+      uniforms: { tint:{value:new T.Color(sign>0 ? 0x22cef8 : 0xc078ff)}, tm:clock, burn },
       transparent:true, depthWrite:false, blending:T.AdditiveBlending,
       vertexShader:`attribute float tailGain; varying vec2 st; varying float gain;
         void main(){st=uv;gain=tailGain;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`varying vec2 st; varying float gain; uniform vec3 tint; uniform float tm;
-        void main(){float taper=(1.-smoothstep(.54,1.,st.x))*(.71+.29*sin(38.*st.x-2.7*tm+1.2*st.y));
-        gl_FragColor=vec4(tint,gain*taper);}`,
+      fragmentShader:`varying vec2 st; varying float gain; uniform vec3 tint; uniform float tm,burn;
+        void main(){float taper=(1.-smoothstep(.54,1.,st.x))*(.80+.20*sin(38.*st.x-2.7*tm+6.28318*st.y));
+        gl_FragColor=vec4(tint,gain*taper*burn);}`,
     }))
     layers.forEach(g=>g.dispose())
     comet.add(tail)
     if(sign>0) {
       const head = new T.Mesh(
-        new T.IcosahedronGeometry(.41,1),
-        new T.MeshBasicMaterial({color:new T.Color(1.29,3.5,4.16),fog:false}),
+        new T.IcosahedronGeometry(.55,2),
+        new T.MeshBasicMaterial({color:new T.Color(2.4,5.3,6.2),fog:false}),
       )
       head.position.copy(curve.getPoint(0))
       comet.add(head)
@@ -346,7 +319,7 @@ export function atmosphere() {
           size: 0.31,
           depthWrite: false,
           transparent: true,
-          opacity: 0.82,
+          opacity: 0.62,
           blending: T.AdditiveBlending,
           fog: false,
         }),
@@ -395,7 +368,14 @@ export function atmosphere() {
   scene.add(halo)
   ticks.push((t) => {
     comet.position.set(1.24 * cos(t * 0.11), .55*sin(t*.16), 0)
-    comet.visible = day.value < 0.52
+    burn.value = (1 - T.MathUtils.smoothstep(day.value,.02,.52)) *
+      (1 - .97*T.MathUtils.smoothstep(cloudCover.value,.55,1.18))
+    comet.visible = burn.value > .004
+    for (const child of comet.children) {
+      if (child instanceof T.Points) child.material.opacity = .56 * burn.value
+      if (child instanceof T.Mesh && child.material.isMeshBasicMaterial)
+        child.scale.setScalar(Math.sqrt(burn.value))
+    }
     petals.position.x = 1.9 * sin(t * 0.53)
     petals.position.y = -1.8 + 1.76 * sin(t * 0.36)
   })
@@ -536,27 +516,32 @@ export function setSkyHour(hour: number, climate:ReturnType<typeof weather> & {f
   cloudCover.value=climate.cloud
   lampPower.value=lanternSchedule(hour)
   const c = skyClock(hour)
+  const light = lightPeriods(hour)
+  periods.value.set(light.sunrise,light.day,light.sunset,light.night)
   day.value = c.daylight
   night.value = c.night
   solar.value.set(c.sunX, c.sunY, c.moonX, c.moonY)
   skyTone.value.set(c.midday, c.dawn)
-  probeGain.value.set(1 - .66 * c.night, 1 - .56 * c.night, 1 - .32 * c.night)
+  // Separate skylight colour from the amber lamps in the baked field.
+  const blue = light.sunset * (1 - c.daylight)
+  probeGain.value.set(1 - .66*c.night - .075*blue, 1 - .56*c.night + .036*blue,
+                      1 - .32*c.night + .18*blue + .06*light.sunrise)
   // Same azimuth and altitude as the sky and specular lobe.
   const x=T.MathUtils.lerp(c.sunX,c.moonX,c.night)
   const y=T.MathUtils.lerp(c.sunY,c.moonY,c.night)
   sun.position.set(x, y, -1).normalize().multiplyScalar(62)
   hydrology.sunRay.value.copy(sun.position).normalize()
   hydrology.waterPower.value=climate.sun
-  sun.color.setHex(0xffbf80).lerp(noon, c.midday).lerp(moon, c.night)
+  sun.color.setHex(0xffc693).lerp(noon, c.midday).lerp(moon, c.night)
   sun.intensity = c.keyPower*climate.sun*(1.08+.35*c.daylight)
   sun.intensity+=climate.flash*1.2
   sun.color.lerp(moon,climate.flash)
   ambient.intensity = c.skyPower*(.57-.16*c.night)+climate.flash*.67
   const fog = scene.fog as T.FogExp2
-  fog.color.setHex(0x71678b).lerp(noonFog, c.midday).lerp(nightFog, c.night)
+  fog.color.setHex(0x606e92).lerp(noonFog, c.midday).lerp(nightFog, c.night)
   fog.color.lerp(noonFog,climate.rain*.29)
   scene.environmentIntensity = c.environment
-  ambient.color.setHex(0x849fff).lerp(noon,c.midday*.28)
+  ambient.color.setHex(0x89b4ff).lerp(noon,c.midday*.28)
   ambient.groundColor.setHex(0x635676)
   for (const {source,intensity} of lamps)source.intensity=intensity*lampPower.value
 }
@@ -616,6 +601,7 @@ ${k >= 0 ? '#ifdef USE_UV1\n chart=uv1;\n #endif' : ''}
       s.fragmentShader =
         `varying vec3 wp;varying vec2 chart;uniform float rainPools;uniform sampler2D wetMask, relief;\n${fieldGLSL}\n${roomGLSL}\n${noise}\n` +
         s.fragmentShader
+      if (k === 1) s.fragmentShader = coastalLight + '\n' + s.fragmentShader
       if (k === 7) {
         s.fragmentShader = cliffPbr + '\n' + s.fragmentShader
         // Ensure sampleCliff can see the random function and material uniforms.
@@ -666,6 +652,17 @@ normal = normalize(mat3(viewMatrix)*cliff.normal);`)
         `#include <lights_fragment_end>
  ${receiveGLSL(k===tiles)}
  ${[0,1,2,4,6].includes(k)?specularGLSL:""}
+ ${k===1 ? `
+ #if NUM_DIR_LIGHTS > 0
+   vec3 toLight=directionalLights[0].direction;
+   vec3 halfV=normalize(normalize(vViewPosition)+toLight);
+   float cosine=dot(normal,halfV);
+   vec3 incident=reflectedLight.indirectSpecular+material.specularColorBlended*.13;
+   vec3 edgeLight=burnishedEdge(cosine,1.-roughnessFactor,1.-access,incident);
+   // Only accent actual unoccluded energy. The shadow pass still controls visibility.
+   vec3 visibility=reflectedLight.directSpecular/(reflectedLight.directSpecular+vec3(.08));
+   reflectedLight.directSpecular+=edgeLight*visibility*.42;
+ #endif` : ''}
  ${k===green ? `float transmission=clamp(.5-.5*nWorld.y,0.,1.);
  reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.078,.049,.056)+
    transmission*vec3(.19,.082,.052))*(1.-.61*night);` : ''}`,
