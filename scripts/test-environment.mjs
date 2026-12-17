@@ -20,3 +20,40 @@ assert.equal(lanternSchedule(0),lanternSchedule(24))
 assert(lanternSchedule(18.5)>lanternSchedule(12))
 for(let i=0;i<1440;i++)assert(Math.abs(lanternSchedule(i/60)-lanternSchedule((i+1)/60))<.02)
 console.log('Eight districts, weather presets and continuous midnight clock passed')
+
+// Validate the very files delivered to the browser, including the lower deck.
+// An all-black lobe can otherwise go unnoticed when the other five are valid.
+const meta = json('public/lighting/hub/meta.json')
+assert.equal(meta.version,2)
+assert.deepEqual(meta.grid,[31,11,33])
+assert.equal(meta.lobes,6)
+assert.equal(meta.width,512)
+assert.equal(meta.height,1024)
+const pageBytes=4*meta.grid.reduce((a,b)=>a*b)
+const read=id=>readFileSync('public/lighting/hub/'+id+'.bin')
+const volume=read('probes')
+assert.equal(volume.length,pageBytes*meta.lobes*2)
+function litCount(buf,channel) {
+  let lit=0
+  for(let i=channel;i<buf.length;i+=4)if(buf[i]>0)lit++
+  return lit
+}
+for(let axis=0;axis<meta.lobes;axis++){
+  const start=2*axis*pageBytes
+  const bounce=volume.subarray(start,start+pageBytes)
+  const sky=volume.subarray(start+pageBytes,start+2*pageBytes)
+  for(const ch of [0,1,2])assert(litCount(bounce,ch)>0,'Empty indirect field '+axis)
+  assert(litCount(sky,0)>0 && litCount(sky,1)>0,'Missing sky or lamp field '+axis)
+  if(axis%2)assert(!bounce.equals(volume.subarray(start-2*pageBytes,start-pageBytes)))
+}
+for(const name of ['direct','indirect']){
+  const atlas=read(name)
+  assert.equal(atlas.length,4*meta.width*meta.height)
+  const half=atlas.length/2
+  for(const chart of [atlas.subarray(0,half),atlas.subarray(half)]){
+    assert(litCount(chart,0)>0)
+    assert(litCount(chart,1)>0)
+  }
+  if(name==='direct')console.log(litCount(atlas.subarray(half),1),'deck texels including edge dilation receive lanterns')
+}
+console.log('Lighting validated at',meta.spp,'spp and',meta.bounces,'bounces')
