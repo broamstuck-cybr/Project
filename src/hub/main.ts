@@ -71,6 +71,7 @@ function updateIBL(hour: number) {
   envCam.update(renderer, horizon)
   scene.environment = env.texture
   skyHour = hour
+  water.invalidate()
   renderer.shadowMap.needsUpdate = true
 }
 await coastDetail(settings['Terrain detail']).catch(async () => {
@@ -103,6 +104,7 @@ const resize = () => {
   composer.setSize(innerWidth, innerHeight)
 }
 game.apply = () => {
+  water.invalidate()
   coastDetail(settings['Terrain detail']).catch(() => game.note('Coastal texture set unavailable'))
   resize()
   renderer.toneMappingExposure = settings.Exposure
@@ -178,6 +180,7 @@ function audit() {
     regions,
     modelFiles: [...catalogue],
     terrain: coastStatus(),
+    mirror: water.stats(),
     landmarks,
     heroes: team.map(c=>({ name:c.root.name,source:c.source,state:c.motion.state,clips:c.motion.clips,rejected:c.rejected })),
 
@@ -241,7 +244,7 @@ function frame(t: number) {
   key.intensity = 0.61
   hud()
   renderer.info.reset()
-  water.beginFrame(camera)
+  water.beginFrame(camera,t)
   composer.render(1 / 60)
   completedFrames++
 }

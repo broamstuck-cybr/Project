@@ -45,6 +45,7 @@ export async function measureHub(page, ms = 6000) {
     const percentile = q => +intervals[Math.ceil(q * intervals.length) - 1].toFixed(3)
     return {
       device: after.device, width: canvas.width, height: canvas.height, preset: first.preset,
+      mirror: after.mirror ? { ...after.mirror, drawn: after.mirror.refreshes - before.mirror.refreshes } : null,
       startMode: before.mode, endMode: after.mode, elapsed, frames, peak, triangles, missed,
       fps: frames * 1000 / elapsed, frameMs: { p50: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99) },
       blocked, gl: before.gl || after.gl,
