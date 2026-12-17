@@ -93,7 +93,7 @@ export const islands = [
   [10.2, -8, 9.1],
   [-10, 6.4, 9.25],
 ]
-const headlandReview = new URLSearchParams(globalThis.location?.search).get('shoreDetail') === 'layers'
+const headlandReview = new URLSearchParams(globalThis.location?.search).get('shoreDetail') !== 'stock'
 function coast() {
   const k = new Kit()
   islands.forEach(([x = 0, z = 0, r = 1], i) => {

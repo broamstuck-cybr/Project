@@ -1,6 +1,6 @@
 import { T, pi, cos, sin, type Kit, rock } from './kit.ts'
 
-const showTerraces = new URLSearchParams(globalThis.location?.search).get('shoreProfile') === 'ridges'
+const showTerraces = new URLSearchParams(globalThis.location?.search).get('shoreProfile') !== 'stock'
 const bands = [
   [-.12, 1, 0], [.06, .91, .019], [.25, .86, .083], [.4, .72, .068],
   [.53, .76, .12], [.71, .59, .105], [.82, .44, .151], [.95, .22, .168], [1, .06, .15],

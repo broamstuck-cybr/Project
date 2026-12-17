@@ -51,7 +51,7 @@ export const clock = { value: 0 },
 const night = { value: 0 }
 const solar = { value: new T.Vector4(0.76, 0.343, -0.91, 0.2) }
 const skyTone = { value: new T.Vector2() }
-const nocturneOptIn = new URLSearchParams(globalThis.location?.search).get('lightProfile') === 'nocturne'
+const nocturneOptIn = new URLSearchParams(globalThis.location?.search).get('lightProfile') !== 'stock'
 const nocturne = { value: 0 }
 const probeGain = { value: new T.Vector3(1, 1, 1) }
 const lampPower={value:1}, cloudCover={value:.48}
