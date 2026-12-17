@@ -826,3 +826,44 @@ body {
     padding: 0.55em;
   }
 }
+
+.dial {
+  cursor: crosshair;
+  touch-action: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.show-ui,
+.combat-status {
+  position: fixed;
+  background: #07172dda;
+  color: var(--light);
+  border: 1px solid var(--line);
+  border-radius: 3em;
+  padding: .7em 1.25em;
+}
+.show-ui {
+  left: 1.5rem;
+  bottom: 1.5rem;
+  opacity: .6;
+}
+.show-ui:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.combat-status {
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 86vw;
+  text-align: center;
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  #play .dock { bottom: 19% }
+}

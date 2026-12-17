@@ -74,3 +74,15 @@ Xuất lại hai rig với viền áo, tà sau và nẹp giáp bằng Blender 5.
 Trang chơi nằm ở https://broamstuck-cybr.github.io/Project/play/ và lấy mã từ cùng kho Project. Mọi thay đổi nguồn tiếp tục vào main. Nhánh gh-pages chỉ chứa tệp trình duyệt và phim. Trình quét công khai phát hiện hai chuỗi giống mã truy cập trong bản Rapier mã hóa base64. Đã xác nhận cả hai chỉ xuất hiện bên trong WASM giống hệt tệp của gói 0.21.0. Vite kiểm tra tính đồng nhất trước khi thay phần khởi tạo bằng đường dẫn tới bản WASM gốc. JavaScript giảm từ 5,21 MB xuống 1,10 MB. Kiểm tra kho công khai và gitleaks đều đạt. Dữ liệu phụ thuộc được ghi tại play/NOTICE.txt.
 
 Ảnh 1920 × 1080 lấy từ canvas của gói trang chơi. Dùng `node scripts/press-hub.mjs http://127.0.0.1:5173/hub.html`. Ảnh chọn từ các giây 18,27, 10,92 và 5,42. Đối chiếu 16 góc và bảy ảnh ghép cho thấy cổng và hai mạch sao chổi đã tách rõ, hai vai anh hùng tách khỏi cầu thang trong menu. Mặt đá, tán hoa, tóc và dáng người vẫn còn đơn giản. Góc phố thiếu đám đông và chi tiết cửa hàng. Các khớp có thể hở khi vung vũ khí. Nên ưu tiên mẫu nhân vật, hoạt cảnh chiến đấu và đo trên GPU thật trước khi tăng mật độ.
+
+## 14 • Chốt luồng chơi và khôi phục tiến trình
+
+Bản dựng WebGL2 `3bbc81fb6c92` dùng đúng hai GLB trên main, không kèm bản thử tạo hình. Đo sau khi khung hình đã qua bộ kết xuất, kiểm tra đúng kích thước, chất lượng, thiết bị, lỗi GL và nguồn tải. Không làm tròn để vượt điều kiện 45 FPS. Trên Intel tích hợp, Chromium và ANGLE/Vulkan, ở High 1280 × 720:
+
+- 16 góc dựng đạt, tối đa 337 lệnh vẽ khi cập nhật bóng. Mẫu đứng yên 344 khung / 6,020 s, 57,14 FPS, p95 18,3 ms. Tham khảo [báo cáo khung hình](../qa/hub-audit.json).
+- [14 cửa sổ thời gian thực](../qa/hub-route.json) đạt: mở đầu 1.196 khung / 20,024 s, 59,73 FPS; đi bộ 345 khung / 6,029 s, 57,22 FPS. Đây không phải số đo khi ghi phim hay khi chiến đấu.
+- [12 mốc kiểm thử tương tác](../qa/hub-flow.json) trên hồ sơ trình duyệt riêng: điều hướng bằng Tab và Enter, sáu nhóm tùy chọn, lưu rồi tải lại, chọn tướng, nhảy, khôi phục điều khiển sau khi ẩn, tải PNG, rèn và trao đổi. Kiểm tra phục hồi dữ liệu cũ không hợp lệ. Cử chỉ chạm là mô phỏng trong trình duyệt, chưa thử trên điện thoại thật.
+
+J dẫn tới Cổng Khe Nứt. F hoặc phím tương tác đã chọn mở nhiệm vụ. Bốn đợt có 17 mục tiêu theo dữ liệu, kết thúc với 2204. Đã thử rút lui và thất bại không được thưởng; chiến thắng cộng đúng một lần 150 xu, 4 tinh thể và 250 XP. Hồi chiêu và đợt đánh tạm dừng khi mở menu. Bảng nhân vật dùng cùng tầm đánh và sát thương với phép tính khi chiến đấu. Khoá K là đánh thường, song song nhấp chuột. Tab dành cho điều hướng bàn phím.
+
+Phần chiến đấu vẫn là nguyên mẫu trong quảng trường, chưa có bản đồ 3034 độc lập, địch và trùm còn dùng chung tạo hình cơ bản. Chưa chốt chất liệu, khớp và hoạt cảnh nhân vật. Ảnh và phim cũ không thay thế bằng chứng cho gói chạy mới. Ảnh đối chiếu với tài liệu mẫu chỉ tạo trong bộ nhớ đệm cục bộ.

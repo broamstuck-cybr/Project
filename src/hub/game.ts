@@ -1,37 +1,12 @@
 import { T, scene, pi, tau, sin, cos, Kit, A, G, light, bronze } from './kit.ts'
 import { ground } from './world.ts'
 import { cinematic } from './cinema.ts'
-import { roster, mission, type Actor } from './cast.ts'
+import { mission, type Actor } from './cast.ts'
 import { day, sun, ambient } from './atmosphere.ts'
-import schema from '../data/settings_schema.json'
+import { moveFor, save, settings, store } from './state.ts'
 import stages from '../data/stages.json'
 import data from '../data/roster.json'
 export const zones = stages.zones
-export const defaults = Object.fromEntries(
-  Object.values(schema).flatMap((g) => Object.entries(g).map(([id, a]) => [id, a[0]])),
-)
-function load(key: string) {
-  try {
-    return JSON.parse(localStorage.getItem('sanctuary.' + key) || '{}')
-  } catch {
-    return {}
-  }
-}
-export const settings = { ...defaults, ...load('options') } as Record<string, any>
-export const save = {
-  coins: 0,
-  shards: 0,
-  upgrades: [0, 0],
-  clears: 0,
-  found: [] as number[],
-  xp: 0,
-  ...load('state'),
-} as { coins: number; shards: number; upgrades: number[]; clears: number; found: number[]; xp: number }
-export const store = () => {
-  localStorage.setItem('sanctuary.options', JSON.stringify(settings))
-  if (settings['Save progress']) localStorage.setItem('sanctuary.state', JSON.stringify(save))
-}
-export const level = () => 1 + data.progression.filter((x) => x <= save.xp).length
 let audio: AudioContext | undefined
 let bar = 0
 function tone(hz: number, gain: number, release: number) {
@@ -85,6 +60,7 @@ export class Game {
   elevation = 0
   vy = 0
   clock = 0
+  actionTime = 0
   last = 0
   introStart = 0
   chase = true
@@ -212,7 +188,7 @@ export class Game {
     store()
     this.note((settings.Language === 'Tiếng Việt' ? zones[i]!.vi : zones[i]!.name) + ' · +15 ◈')
   }
-  travel(i: number) {
+  travel(i: number, discover = true) {
     if (this.wave >= 0) {
       this.note(
         settings.Language === 'Tiếng Việt'
@@ -227,7 +203,7 @@ export class Game {
     this.elevation = this.vy = 0
     this.pitch = i === 0 ? -0.032 : 0.21
     this.go('play')
-    this.visit(i)
+    if (discover) this.visit(i)
     this.near = i
     this.chase = false
     this.paint()
@@ -250,6 +226,8 @@ export class Game {
     else this.go(['campaign', 'events', 'armory', 'map', 'forge', 'cafe'][this.near]!)
   }
   launch() {
+    if (this.mode !== 'campaign' || this.wave >= 0) return
+    if (this.near !== 0) { this.travel(0); return }
     this.go('play')
     this.player.set(0, 0, 4.89)
     this.yaw = 0
@@ -258,11 +236,13 @@ export class Game {
     this.near = -1
     this.elevation = this.vy = 0
     this.wave = 0
+    this.swing = this.stagger = 0
+    this.cd.forEach(slots => slots.fill(0))
     this.hostile.visible = true
     this.next()
   }
   next() {
-    this.strike = this.clock + 3
+    this.strike = this.actionTime + 3
     this.hits = 0
     const waves = mission.waves[this.wave]!.monsters
     this.foes.forEach((f, i) => {
@@ -277,6 +257,9 @@ export class Game {
     this.paint()
   }
   leave(won: boolean) {
+    if (this.wave < 0 || (won && this.wave !== mission.waves.length)) return
+    const lost = !won && this.endurance <= 0
+    this.swing = 0
     this.hostile.visible = false
     this.wave = -1
     if (won) {
@@ -286,60 +269,58 @@ export class Game {
       save.xp += data.progression[0]!
       store()
     }
-    this.travel(0)
-    this.note(
-      won ? (settings.Language === 'Tiếng Việt' ? 'Chiến thắng · +150 ◈' : 'Victory · +150 ◈') : 'Sanctuary',
-    )
+    this.travel(0, false)
+    const vi = settings.Language === 'Tiếng Việt'
+    if (won) this.note((vi ? 'Chiến thắng' : 'Victory') + ' · +150 ◈  +4 ✧  +' + data.progression[0] + ' XP')
+    else if (lost) this.note(vi ? 'Thất bại · Trở về Khe Nứt' : 'Defeated · Back at the Rift')
+    else this.note(vi ? 'Đã rút lui' : 'Retreated')
   }
   attack(slot: number) {
-    if (this.mode !== 'play') return
-    const record = roster[this.active]!,
-      move = slot ? record.skills[slot - 1]! : record.basic
-    if (this.cd[this.active]![slot] > this.clock || this.swing > this.clock + 0.32) return
-    this.cd[this.active]![slot] = this.clock + move.cd
+    if (this.mode !== 'play' || !Number.isInteger(slot) || slot < 0 || slot > 4) return
+    const move = moveFor(this.active, slot)
+    if (this.cd[this.active]![slot] > this.actionTime || this.swing > this.actionTime + 0.32) return
+    this.cd[this.active]![slot] = this.actionTime + move.cd
     this.skill = slot
-    this.swing = this.clock + 0.5
+    this.swing = this.actionTime + 0.5
     tone(213 + slot * 95, 0.13 * settings.Effects, 0.34)
     if (this.wave < 0) return
-    let any = false
     for (const f of this.foes) {
       if (!f.visible) continue
-      if (f.position.distanceTo(this.player) < (this.active ? 10 : slot ? 4.1 : 2.2)) {
-        f.userData.hp -=
-          (move.baseATK + (slot ? move.growth : 10) * save.upgrades[this.active]!) * (slot ? 1 : 10)
+      if (f.position.distanceTo(this.player) <= move.reach) {
+        f.userData.hp -= move.damage
         f.visible = f.userData.hp > 0
         if (!f.visible) {
           this.hits++
-          any = true
+          this.rings[this.foes.indexOf(f)]!.visible = false
         }
       }
     }
     if (this.foes.every((f) => !f.visible)) {
       if (++this.wave === mission.waves.length) this.leave(true)
       else this.next()
-    } else if (any) this.paint()
+    }
   }
   combat(dt: number) {
     if (this.wave < 0) return
-    const fire = this.clock >= this.strike
+    const fire = this.actionTime >= this.strike
     this.foes.forEach((f, i) => {
-      this.rings[i]!.visible = f.visible && this.strike - this.clock < 0.92
+      this.rings[i]!.visible = f.visible && this.strike - this.actionTime < 0.92
       if (!f.visible) return
       const dir = this.player.clone().sub(f.position)
       dir.y = 0
       const dist = dir.length()
-      if (this.strike - this.clock > 0.92 && dist > 1.33)
+      if (this.strike - this.actionTime > 0.92 && dist > 1.33)
         f.position.addScaledVector(dir.normalize(), 1.74 * dt)
       f.rotation.y = Math.atan2(dir.x, dir.z)
-      f.position.y = 0.18 + 0.06 * sin(this.clock * 3 + i)
+      f.position.y = 0.18 + 0.06 * sin(this.actionTime * 3 + i)
       this.rings[i]!.position.copy(f.position).setY(0)
-      if (fire && dist < 1.7 && this.elevation < 0.35 && this.stagger < this.clock) {
-        this.stagger = this.clock + 0.42
+      if (fire && dist < 1.7 && this.elevation < 0.35 && this.stagger < this.actionTime) {
+        this.stagger = this.actionTime + 0.42
         this.endurance--
       }
     })
     if (fire) {
-      this.strike = this.clock + Math.max(2, mission.skills[this.wave]!.cd * 0.34)
+      this.strike = this.actionTime + Math.max(2, mission.skills[this.wave]!.cd * 0.34)
       if (this.endurance <= 0) this.leave(false)
       this.paint()
     }
@@ -383,8 +364,8 @@ export class Game {
       if (code === 'Enter') this.snapshot()
       return
     }
-    if (['Digit1', 'Digit2', 'Tab'].includes(code)) {
-      this.swap(code === 'Tab' ? 1 - this.active : code === 'Digit1' ? 1 : 0)
+    if (['play', 'heroes', 'system', 'forge', 'armory'].includes(this.mode) && ['Digit1', 'Digit2'].includes(code)) {
+      this.swap(code === 'Digit1' ? 1 : 0)
       return
     }
     if (this.mode === 'title' && code === 'Enter') {
@@ -395,6 +376,10 @@ export class Game {
       { KeyC: 'heroes', KeyB: 'inventory', KeyJ: 'campaign', KeyM: 'map' } as Record<string, string>
     )[code]
     if (panel) {
+      if (this.wave >= 0 && (panel === 'campaign' || panel === 'map')) {
+        this.note(settings.Language === 'Tiếng Việt' ? 'Hãy rút lui trước' : 'Retreat from the mission first')
+        return
+      }
       if (this.mode === panel) this.close()
       else if ((this.mode === 'play' || this.mode === 'title') && !(this.wave >= 0 && panel === 'map'))
         this.go(panel)
@@ -403,6 +388,7 @@ export class Game {
     if (this.mode !== 'play') return
     this.keys.add(code)
     if (code === 'ShiftLeft' && settings.Sprint === 'Toggle') this.sprint = !this.sprint
+    if (code === 'KeyK') this.attack(0)
     if (code === 'Space' && this.elevation === 0) this.vy = 5.14
     if ((code === 'KeyF' || (code === 'KeyE' && settings.Interact === 'E')) && this.near >= 0) {
       this.interact()
@@ -483,8 +469,10 @@ export class Game {
     } else {
       const exhibit = m === 'system' || m === 'heroes',
         sit = m === 'sit' || (m === 'photo' && this.from === 'sit')
-      if (m === 'play') this.walk(dt)
-      else this.speed = 0
+      if (m === 'play' && !document.hidden) {
+        this.actionTime += dt
+        this.walk(dt)
+      } else this.speed = 0
       for (const c of this.actors) c.root.visible = c === actor
       if (exhibit) a.position.set(0, 9.298, 27.32)
       else a.position.copy(this.player)
@@ -521,7 +509,7 @@ export class Game {
       )
       cam.updateProjectionMatrix()
     }
-    const hit = this.swing > t ? sin((this.swing - t) * tau) : 0
+    const hit = m === 'play' && this.swing > this.actionTime ? sin((this.swing - this.actionTime) * tau) : 0
     this.actors.forEach((c, i) =>
       c.pose(
         t,

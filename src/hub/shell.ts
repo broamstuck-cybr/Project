@@ -1,4 +1,5 @@
-import { Game, store, sound, settings, save, zones, level, defaults } from './game.ts'
+import { Game, sound, zones } from './game.ts'
+import { defaults, moveFor, save, settings, store, level } from './state.ts'
 import { roster, mission } from './cast.ts'
 import schema from '../data/settings_schema.json'
 import './shell.css'
@@ -134,17 +135,21 @@ function biography(g: Game) {
   const tabs = ['Overview', 'Weapons', 'Skills', 'Outfits', 'Lore'],
     translated = ['Tổng quan', 'Vũ khí', 'Kỹ năng', 'Trang phục', 'Tiểu sử']
   const w = g.active ? 'Celestial Recurve' : 'Runic Katana'
+  const basic = moveFor(g.active, 0)
   const details = [
     row(tr('Level', 'Cấp'), level()) +
       row('EXP', save.xp) +
       row(tr('Weapon', 'Vũ khí'), w) +
-      row(tr('Basic ATK', 'Đánh thường'), hero.basic.baseATK) +
-      row(tr('Reach', 'Tầm đánh'), hero.basic.distance),
+      row(tr('Basic ATK', 'Đánh thường'), basic.damage) +
+      row(tr('Reach', 'Tầm đánh'), basic.reach.toFixed(1) + ' m'),
     row(w, '◆ ' + save.upgrades[g.active]) +
-      row('ATK', hero.basic.baseATK) +
-      row(tr('Growth', 'Tăng trưởng'), hero.basic.growth),
+      row('ATK', basic.damage) +
+      row(tr('Growth', 'Tăng trưởng'), hero.basic.growth * 10),
     hero.skills
-      .map((s, i) => row(s.id + ' · ' + ['Q', 'X', 'E', 'R'][i], s.baseATK + ' ATK   /   ' + s.cd + ' s'))
+      .map((s, i) => {
+        const move = moveFor(g.active, i + 1)
+        return row(s.id + ' · ' + ['Q', 'X', 'E', 'R'][i], move.damage + ' ATK · ' + move.reach.toFixed(1) + ' m · ' + s.cd + ' s')
+      })
       .join(''),
     row(g.active ? 'Celestial Tides' : 'Embersteel', tr('Equipped', 'Đang mặc')),
     g.active
@@ -209,7 +214,9 @@ function body(g: Game) {
         row('Boss', mission.boss) +
         row(tr('Waves', 'Số đợt'), mission.waves.length) +
         row(tr('Recommended level', 'Cấp đề xuất'), mission.level) +
-        action('launch', tr('Enter mission', 'Vào nhiệm vụ'))
+        (g.near === 0
+          ? action('launch', tr('Enter mission', 'Vào nhiệm vụ'))
+          : action('zone0', tr('Travel to Rift Gate', 'Đến Cổng Khe Nứt')))
       )
     case 'cafe':
       return ['Tides', 'Starlight', 'Silence']
@@ -238,10 +245,10 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     ui.id = m === 'heroes' ? 'CharacterShowcase' : m === 'system' ? 'SystemMenu' : m
     const ornament =
       '<svg class="corner" width="72" height="72" viewBox="0 0 84 84" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 80V1H80M6 70V6H70M2 33Q23 29 33 2M2 44Q9 20 44 2M4 4L24 24 19 34 16 16 34 19 24 24"/><path fill="#c0f6fc" d="M3 15 6 6 15 3 10 10Z"/><circle cx="24" cy="24" r="4"/></svg>'
-    const exit = btn('close', icon('close'), 'exit')
+    const exit = btn('close', icon('close') + '<span class="sr-only">' + tr('Back', 'Quay lại') + '</span>', 'exit')
     document.documentElement.lang = vi() ? 'vi' : 'en'
     if (g.hidden || m === 'probe') {
-      ui.innerHTML = ''
+      ui.innerHTML = g.hidden && m !== 'probe' ? btn('show', tr('Show controls', 'Hiện điều khiển'), 'show-ui') : ''
       return
     }
     if (m === 'intro') {
@@ -258,14 +265,37 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     }
     if (m === 'play') {
       ui.innerHTML = `<div class="mini">${zones.map((_, i) => btn('zone' + i, '◆')).join('')}<i>▲</i></div><div class="nav">${currencyHUD()}${list(['system', 'heroes', 'map', 'time', 'photo'])}</div>
- <div class="dock">${g.wave >= 0 ? btn('leave', mission.id + '  ·  ' + (g.wave + 1) + '/4  ·  ' + '♥'.repeat(g.endurance) + '  ·  ' + tr('Retreat', 'Rút lui')) : g.near >= 0 ? btn('use', '[' + settings.Interact + ']   ' + zone(g.near)) : ''}</div>
- <div class="skills">${btn('swap', roster[g.active]!.displayName)}${['Q', 'X', 'E', 'R'].map((s, i) => btn('act' + (i + 1), s)).join('')}</div>`
+ <div class="dock">${g.wave >= 0 ? btn('leave', mission.id + '  ·  ' + (g.wave + 1) + '/' + mission.waves.length + '  ·  ' + '♥'.repeat(g.endurance) + '  ·  ' + tr('Retreat', 'Rút lui')) : g.near >= 0 ? btn('use', '[' + settings.Interact + ']   ' + zone(g.near)) : ''}</div>
+ <div class="skills">${btn('swap', roster[g.active]!.displayName)}${btn('act0', 'K')}${['Q', 'X', 'E', 'R'].map((s, i) => btn('act' + (i + 1), s)).join('')}</div>`
+      const attack = ui.querySelector<HTMLButtonElement>('[data-action="act0"]')!
+      attack.title = tr('Basic attack · K or click', 'Đánh thường · K hoặc nhấp chuột')
+      attack.setAttribute('aria-label', attack.title)
+      if (g.wave >= 0) {
+        const status = document.createElement('div')
+        status.className = 'combat-status'
+        status.setAttribute('role', 'status')
+        ui.append(status)
+      }
       return
     }
     ui.innerHTML = `<section class="glass ${m}">${ornament}${ornament}${exit}<header>${icon(m)}${name(m)}</header>${body(g)}</section>`
   }
-  g.paint = draw
-  draw()
+  const paint = () => {
+    const focused = document.activeElement as HTMLElement | null
+    const previousMode = ui.id
+    const selected = focused && ui.contains(focused) ? focused.dataset.action || focused.dataset.key : ''
+    draw()
+    if (selected && ui.id === previousMode) {
+      for (const target of ui.querySelectorAll<HTMLElement>('[data-action],[data-key]')) {
+        if (target.dataset.action === selected || target.dataset.key === selected) {
+          target.focus({ preventScroll: true })
+          break
+        }
+      }
+    }
+  }
+  g.paint = paint
+  paint()
   const act = (id: string) => {
     sound()
     if (id === 'close') {
@@ -316,7 +346,7 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       g.snapshot()
       return
     }
-    if (id === 'hide') g.hidden = true
+    if (id === 'hide' || id === 'show') g.hidden = id === 'hide'
     else if (id === 'pose') g.pose = !g.pose
     else if (id.startsWith('page')) g.page = +id.slice(-1)
     else if (id.startsWith('tab')) g.tab = +id.slice(-1)
@@ -341,12 +371,29 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       g.go(id)
       return
     }
-    store()
-    draw()
+    if (!store()) g.note(tr('Local save unavailable', 'Không thể lưu trên máy'))
+    paint()
   }
   ui.addEventListener('click', (e) => {
     const id = (e.target as Element).closest('button')?.dataset.action
     if (id) act(id)
+  })
+  // Mirror the accessible range input when dragging the face of the 24-hour dial.
+  ui.addEventListener('pointerdown', (e) => {
+    const dial = (e.target as Element).closest<HTMLElement>('.dial')
+    if (!dial || e.button !== 0) return
+    const input = ui.querySelector<HTMLInputElement>('[data-hour]')!
+    const setTime = (p: PointerEvent) => {
+      const r = dial.getBoundingClientRect()
+      const x = p.clientX - r.left - r.width / 2, y = p.clientY - r.top - r.height / 2
+      if (Math.hypot(x, y) < r.width * 0.08) return
+      input.value = String(Math.round(Math.atan2(x, -y) * 24 / Math.PI + 48) % 48 / 2)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    dial.setPointerCapture(e.pointerId)
+    dial.onpointermove = setTime
+    dial.onlostpointercapture = () => { dial.onpointermove = null }
+    setTime(e)
   })
   ui.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement,
@@ -382,9 +429,9 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
         Bloom: low ? 0 : high ? defaults.Bloom : 0.34,
       })
     }
-    store()
+    if (!store()) g.note(tr('Local save unavailable', 'Không thể lưu trên máy'))
     g.apply()
-    if (el.type !== 'range') draw()
+    if (el.type !== 'range') paint()
   })
   let drag = false,
     startX = 0,
@@ -432,8 +479,9 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       e.target.matches('select,input')
     )
       return
-    if ((e.code === 'Tab' && ['play', 'heroes'].includes(g.mode)) || e.code === 'Space') e.preventDefault()
-    if (e.code === 'Tab' && !['play', 'heroes'].includes(g.mode)) return
+    if (e.code === 'Tab' || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return
+    if (e.code === 'Space') e.preventDefault()
     if (!e.repeat) g.key(e.code)
   }
   window.onkeyup = (e) => g.keys.delete(e.code)
@@ -457,6 +505,18 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     }
     toast.textContent = g.clock < g.textEnd && !g.hidden ? g.text : ''
     if (g.mode !== 'play') return
+    if (g.wave >= 0) {
+      const status = ui.querySelector<HTMLElement>('.combat-status')
+      const alive = g.foes.filter(foe => foe.visible)
+      const boss = alive.find(foe => foe.name === mission.boss)
+      const text = [
+        tr('Wave', 'Đợt') + ' ' + (g.wave + 1) + '/' + mission.waves.length,
+        tr('Enemies', 'Địch') + ' ' + alive.length,
+        boss ? 'Boss ' + boss.name + ' · ' + boss.userData.hp + ' HP' : '',
+        g.strike - g.actionTime < 0.92 ? tr('Dodge!', 'Né đòn!') : '',
+      ].filter(Boolean).join('  ·  ')
+      if (status && status.textContent !== text) status.textContent = text
+    }
     const map = ui.querySelector('.mini')
     map?.querySelectorAll('button').forEach((b, i) => {
       const z = zones[i]!.pos
@@ -466,12 +526,11 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     })
     const arrow = ui.querySelector<HTMLElement>('i')
     if (arrow) arrow.style.transform = 'rotate(' + -g.yaw + 'rad)'
-    ui.querySelectorAll<HTMLButtonElement>('.skills button').forEach((el, i) => {
-      if (i) {
-        const time = g.cd[g.active]![i] - g.clock
-        el.textContent = time > 0 ? time.toFixed(1) : 'QXER'[i - 1]!
-        el.disabled = time > 0
-      }
+    ui.querySelectorAll<HTMLButtonElement>('.skills button[data-action^="act"]').forEach((el, i) => {
+      const time = g.cd[g.active]![i] - g.actionTime
+      const label = time > 0 ? (Math.ceil(time * 10) / 10).toFixed(1) : 'KQXER'[i]!
+      if (el.textContent !== label) el.textContent = label
+      if (el.disabled !== (time > 0)) el.disabled = time > 0
     })
   }
 }

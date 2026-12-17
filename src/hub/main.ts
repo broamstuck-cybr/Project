@@ -3,7 +3,8 @@ import { scene, T, readKit, ticks, plan, regions } from './kit.ts'
 import { cameraArm } from './boom.ts'
 import { actor } from './cast.ts'
 import { takeIndex } from './cinema.ts'
-import { Game, settings } from './game.ts'
+import { Game } from './game.ts'
+import { settings } from './state.ts'
 import { shell } from './shell.ts'
 import kitURL from './kit/coastal.glb?url'
 import { buildWorld } from './world.ts'
@@ -177,7 +178,7 @@ function frame(t: number) {
   const cut = filming || game.mode === 'intro' ? takeIndex(t - game.introStart) : -1
   const mask = Number(team[0]!.root.visible) | (Number(team[1]!.root.visible) << 1)
   const active = team[game.active]!.root
-  const moving = game.speed > 0 || game.elevation > 0 || game.swing > t || game.wave >= 0
+  const moving = game.speed > 0 || game.elevation > 0 || game.swing > game.actionTime || game.wave >= 0
   const displaced = shadowPosition.distanceToSquared(active.position) > 0.4
   const change = game.mode !== lastMode || lastCast !== mask || lastCut !== cut ||
     displaced || (wasMoving && !moving) || t < lastShadow

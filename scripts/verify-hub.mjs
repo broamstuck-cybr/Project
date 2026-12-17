@@ -178,6 +178,10 @@ try {
     await p.keyboard.press('Escape')
   }
   await p.keyboard.press('j')
+  await p.click('[data-action="zone0"]')
+  await draw(31.25)
+  check(await p.evaluate(() => game.mode === 'play' && game.near === 0), 'Rift waypoint')
+  await p.keyboard.press('f')
   await p.click('[data-action="launch"]')
   check((await p.evaluate(() => game.wave)) === 0, 'Mission entry')
   await draw(32)
