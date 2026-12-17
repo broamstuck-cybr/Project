@@ -1,0 +1,581 @@
+{
+  "build": "29e4f44767fb4c1b9b6d4d6f61b0e396511a3794cec7d221a2808d64d8c1e720",
+  "backend": "software",
+  "width": 1280,
+  "height": 720,
+  "status": "passed",
+  "metadata": {
+    "version": 2,
+    "width": 512,
+    "height": 1024,
+    "spp": 96,
+    "bounces": 5,
+    "triangles": 498136,
+    "lamps": 89,
+    "samples": 147312,
+    "deck": 113441,
+    "grid": [
+      31,
+      11,
+      33
+    ],
+    "lobes": 6
+  },
+  "lenses": {
+    "basin": [
+      18.5,
+      [
+        0.8,
+        1.52,
+        13.56
+      ],
+      [
+        -0.4,
+        3.7,
+        -14
+      ],
+      60
+    ],
+    "cascade": [
+      17.7,
+      [
+        -4.65,
+        1.72,
+        -15.12
+      ],
+      [
+        -7.25,
+        2.44,
+        -20.45
+      ],
+      63
+    ],
+    "market": [
+      18.5,
+      [
+        -10.24,
+        1.58,
+        7.86
+      ],
+      [
+        -10.53,
+        2.15,
+        -11.98
+      ],
+      64
+    ],
+    "sun": [
+      16.5,
+      [
+        -5,
+        1.8,
+        8.4
+      ],
+      [
+        5.2,
+        3,
+        -12
+      ],
+      57
+    ],
+    "night": [
+      22,
+      [
+        -10.24,
+        1.58,
+        7.86
+      ],
+      [
+        -10.53,
+        2.15,
+        -11.98
+      ],
+      64
+    ],
+    "sea": [
+      16.5,
+      [
+        27,
+        3.7,
+        20
+      ],
+      [
+        10,
+        3,
+        10
+      ],
+      53
+    ],
+    "floor": [
+      18.5,
+      [
+        0.62,
+        0.83,
+        12.95
+      ],
+      [
+        -3.65,
+        0.22,
+        6.6
+      ],
+      63
+    ],
+    "gate": [
+      18.5,
+      [
+        1,
+        2,
+        -9
+      ],
+      [
+        0,
+        8,
+        -23
+      ],
+      57
+    ],
+    "coast": [
+      16.5,
+      [
+        -35,
+        1.8,
+        22
+      ],
+      [
+        -20,
+        -2,
+        1
+      ],
+      59
+    ]
+  },
+  "shots": {
+    "cascade": {
+      "lens": "cascade",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 17.7,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 1,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 208,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "flow": {
+      "lens": "cascade",
+      "time": 22.25,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 17.7,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 1,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 83,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "basin": {
+      "lens": "basin",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 2,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 348,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "sun": {
+      "lens": "sun",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 3,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 317,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "floor": {
+      "lens": "floor",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 4,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 369,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "market": {
+      "lens": "market",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 5,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 224,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "night": {
+      "lens": "night",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 22,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 6,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 349,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "gate": {
+      "lens": "gate",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 7,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 280,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "sea": {
+      "lens": "sea",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 8,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 380,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "coast": {
+      "lens": "coast",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 9,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 263,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noBounce": {
+      "lens": "market",
+      "time": 22,
+      "options": {
+        "Bounced light": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 0
+      },
+      "mirror": {
+        "refreshes": 10,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 345,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noShafts": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Bounced light": true,
+        "Light shafts": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": false,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 11,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 317,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noContact": {
+      "lens": "floor",
+      "time": 22,
+      "options": {
+        "Light shafts": true,
+        "Contact shadows": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": false,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 12,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 369,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "clear": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Contact shadows": true,
+        "Weather": "Clear"
+      },
+      "climate": {
+        "weather": "Clear",
+        "wet": 0,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0070680000000000005,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 13,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 316,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "mist": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Weather": "Sea mist"
+      },
+      "climate": {
+        "weather": "Sea mist",
+        "wet": 0.71,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.019722,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 14,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 317,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noShadows": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Weather": "After rain",
+        "Shadows": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": false,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "mirror": {
+        "refreshes": 15,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 234,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    }
+  },
+  "changes": {
+    "flow": {
+      "base": "cascade",
+      "meanMaxDelta": 7.777,
+      "percentOver3": 22.563
+    },
+    "clear": {
+      "base": "sun",
+      "meanMaxDelta": 11.477,
+      "percentOver3": 63.962
+    },
+    "mist": {
+      "base": "sun",
+      "meanMaxDelta": 15.14,
+      "percentOver3": 80.934
+    },
+    "noShafts": {
+      "base": "sun",
+      "meanMaxDelta": 5.012,
+      "percentOver3": 37.931
+    },
+    "noShadows": {
+      "base": "sun",
+      "meanMaxDelta": 13.579,
+      "percentOver3": 58.111
+    },
+    "noBounce": {
+      "base": "market",
+      "meanMaxDelta": 23.31,
+      "percentOver3": 84.224
+    },
+    "noContact": {
+      "base": "floor",
+      "meanMaxDelta": 2.061,
+      "percentOver3": 18.076
+    },
+    "night": {
+      "base": "market",
+      "meanMaxDelta": 24.289,
+      "percentOver3": 97.188
+    }
+  },
+  "errors": []
+}

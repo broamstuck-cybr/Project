@@ -30,3 +30,40 @@ python3 tools/hub/survey.py "$SILVER_ROOT" "$AFTERLIGHT_ROOT" > docs/environment
 - **Silver Palace** có 2.222 ô trong các bảng phân vùng tĩnh và 403 ô trong các bảng động được khảo sát. Bảng thời tiết có 16 dòng kết hợp 4 thời kỳ với 4 loại thời tiết. Bộ điều khiển của Project dùng nội suy liên tục qua nửa đêm và ba trạng thái thời tiết riêng. Những số liệu trên mô tả tệp có sẵn, không khẳng định cách máy chủ gốc thực thi.
 - **[Afterlight, bản 14e40ad](https://github.com/broamstuck-cybr/shoptify-winter-reverser-engine/tree/14e40ad5516f6f6954007a317b2ac6f50a56c78b/afterlight-piscine-des-ormes)** có hai danh mục bề mặt. Bản ở thư mục gốc liệt kê 30 gói. Bản có mã phiên bản liệt kê 35 gói. Các cặp kích thước và CRC32 của 293 ảnh đã giải nén khớp bản có mã phiên bản. Đã đối chiếu SHA-256 của hai tệp ánh sáng WebP. Danh mục còn khai báo ba tệp nén cho khối ánh sáng, sân vườn và vùng tiếp xúc nhưng chúng vắng mặt ở cả hai thư mục light.
 - **Dữ liệu cần tự tính** gồm ánh sáng phụ thuộc hướng, bóng quanh vật thể, vị trí đèn, hình học phản chiếu và độ ẩm theo mặt sàn. Chúng phụ thuộc hình học, quy mô và trục tọa độ cụ thể. Ánh sáng của bể bơi gốc không thể khớp với UV của quảng trường.
+
+## Cách áp dụng vào Sanctuary
+
+### Ánh sáng đi theo bề mặt
+
+Trong bản lưu Afterlight, hai tệp `render-BBV1enTJ.js` và `render-ZQjTj9vt.js` cho thấy cách xử lý ánh sáng phụ thuộc hướng, căn mẫu vào giữa texel và tách phần tối sát vật khỏi ánh sáng dội. Đây là những vấn đề rõ nhất khi nhìn dưới mái che và sát nền. Bộ kết xuất WebGL2 của Project giải chúng trên hình học thực của đảo.
+
+| Thành phần của Project | Đơn vị và cách kiểm tra |
+| --- | --- |
+| [Bộ tính ánh sáng C++](../tools/bake-lighting/sanctuary.hpp) | Truy vết tia qua BVH, lấy mẫu bán cầu theo cosine, kiểm tra tầm nhìn tới từng đèn lân cận ở các lần dội. Nguồn chính và bóng mặt trời di chuyển theo đồng hồ trong game. |
+| [Dữ liệu trực tiếp](../public/lighting/hub/direct.bin) | Atlas 512 × 1024, bốn kênh 8 bit. R là độ mở bầu trời, G là năng lượng đèn, BA chứa hai thành phần hướng bầu trời trên mặt tiếp tuyến. Nửa trên dùng UV phụ. Nửa dưới chiếu nền từ tọa độ XZ, mỗi texel ứng với 12,5 cm. |
+| [Ánh sáng dội](../public/lighting/hub/indirect.bin) | Atlas cùng kích thước. RGB lưu năng lượng trả về sau khi tia chạm bề mặt khác. Bật và tắt G ở một góc cố định để so màu dội dưới mái chợ. |
+| [Khối ánh sáng](../src/hub/transport.ts) | 31 × 11 × 33 điểm cách nhau 2 m. Mỗi hướng ±X, ±Y, ±Z có một trang gián tiếp và một trang trực tiếp. Giải mã năng lượng sang half float trước khi lọc. Kẹp tọa độ vào tâm texel biên và trộn ba hướng theo bình phương pháp tuyến thế giới. |
+| [Không khí và tiếp xúc](../src/hub/air-pass.ts) | Tích phân 24 bước dọc tia nhìn qua bản đồ bóng của đèn chính. Lấy 14 mẫu gần bề mặt cho vùng tiếp xúc. Dùng độ sâu khi phóng lớn lớp nửa độ phân giải để tránh lem qua cạnh lan can. |
+
+Có hai giới hạn quan trọng khi mở rộng cảnh. Dữ liệu dội là một nghiệm tĩnh được điều chỉnh theo đồng hồ. Thay đổi thời tiết không tính lại các đường đi của photon. Trên công trình mới, chạy lại bộ tính khi thay nền, hình học chắn sáng hoặc vị trí đèn. Cành lá nhỏ và bọt thác chuyển động chia sẻ môi trường sáng của vùng. Mặt gương và vũng nước quảng trường dùng chung camera phản chiếu vì cao độ chênh rất ít. Biển ở thấp hơn dùng mô hình riêng.
+
+### Từ bảng dữ liệu đến vùng chơi
+
+Một vùng trang trí không được sở hữu tiến độ người chơi. Lấy `site` để tra tọa độ từ bản thiết kế. Chọn một lớp chuyển động, hạt giống, bán kính và số lượng trong `sanctuary_environment.json`. [Bộ điều khiển](../src/hub/climate.ts) đưa hiệu ứng vào tầm nhìn ở bán kính vùng cộng 23 m và chỉ tắt sau khi vượt bán kính cộng 28 m. Khi quay lại, thời gian trong cảnh và hạt giống cho đúng vị trí hiện tại của hạt. Dữ liệu nhiệm vụ, đường đi và các mốc tương tác vẫn sẵn sàng.
+
+Khi nâng quy mô lên nhiều đảo, cần đo thời gian giải mã và bộ nhớ theo vùng trước khi đưa địa hình tĩnh vào hàng chờ tải. Có thể dùng một bộ giải quyết định vùng nào được nạp, một bộ kết xuất nhận danh sách vùng đã sẵn sàng và một lớp trạng thái giữ vật phẩm, nhiệm vụ cùng tiến độ ở ngoài hai bộ đó. Hiện tại Project chỉ bật tắt hiệu ứng theo vùng và giữ toàn bộ địa hình trong bộ nhớ.
+
+### Tạo lại từ mã nguồn
+
+Các bản đồ chi tiết dùng [hai nguồn Poly Haven của Project](../assets/textures/pbr/sanctuary_detail/PROVENANCE.json). RG lưu pháp tuyến XY, B lưu độ nhám, A lưu chênh lệch sắc tố cục bộ. Đây là dữ liệu tuyến tính. Đọc dưới dạng sRGB sẽ bẻ hướng pháp tuyến. Bản đồ gỗ và đá đều được lấy mẫu ở hai tỉ lệ. Đồng có lớp ôxy hóa và độ nhám riêng.
+
+```sh
+node tools/hub/packDetail.mjs
+OMP_NUM_THREADS=4 node tools/hub/bake.mjs --spp 96 --bounces 5
+npm run assets:verify
+npm run build
+npm run verify:environment
+node scripts/environment-sheets.mjs .cache/environment .cache/environment/review
+```
+
+Hai lệnh đầu chỉ cần khi thay đổi vật liệu hoặc hình học. Chúng ghi lại dữ liệu đã theo dõi trong kho. Với máy bận, dùng bản bake sẵn. Để tạo ảnh trước và sau, truyền thêm thư mục ảnh của bản `e8eae38` làm đối số cuối. Các ảnh `sun.png`, `market.png`, `basin.png` cần giữ nguyên góc nhìn, đồng hồ và độ phân giải. So sánh trực tiếp trên PNG, sau đó mới nén JPEG để xem nhanh.
