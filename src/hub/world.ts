@@ -110,7 +110,7 @@ function coast() {
     })
   })
   k.finish('headland')
-  const back = new Kit()
+  const farSectors = Array.from({length:6},()=>new Kit())
   // Match the stock RNG stride so this unbaked sea-stack pass cannot
   // unintentionally move town foliage, lights or downstream baked meshes.
   for (let i=0;i<1780;i++) rand()
@@ -130,12 +130,15 @@ function coast() {
       for(let j=0;j<3;j++) {
         const az=a+(j-1)*width/radius*.85
         const z=cos(az)*(radius+j*2.11), x=sin(az)*(radius+j*2.11)
-        sculptStack(back,x,z,width*(1.07-j*.145),height*(.65+.35*sample(n*3+j+17)),
+        // A draw bin spans just one azimuth sector. Frustum culling happens
+        // at mesh bounds in the main, mirror and sun passes; nothing is removed.
+        const sector=Math.floor(((az+2*pi)%(2*pi))/(2*pi/farSectors.length))
+        sculptStack(farSectors[sector]!,x,z,width*(1.07-j*.145),height*(.65+.35*sample(n*3+j+17)),
           width*(.62+.55*sample(n+j*5)),shades[(n+j)%shades.length]!,n+j)
       }
     }
   }
-  back.finish('sea stacks')
+  farSectors.forEach(sector=>sector.finish('sea stacks'))
 }
 function plaza() {
   const k = landmark('plaza'),

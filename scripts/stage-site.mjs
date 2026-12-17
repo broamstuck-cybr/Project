@@ -1,17 +1,17 @@
 import { hubManifest } from './hub-manifest.mjs'
 // Prepare a public Pages preview from an explicit file list. Publishing is a separate git action.
-import { copyFileSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync, mkdtempSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 const built = '.cache/hub-build'
-const out = '.cache/site'
+const finalPath = '.cache/site'
 const hashes = {}
 const manifest = hubManifest()
 const optional = Object.keys(manifest.files).filter(path => path.startsWith('models/') && path !== 'models/catalog.json')
 if (optional.length && process.env.SANCTUARY_PUBLIC_MODELS !== '1')
   throw Error('Private model slots present. Rebuild without them or approve reviewed public models.')
-rmSync(out + '/play/assets', { recursive: true, force: true })
-rmSync(out + '/play/models', { recursive: true, force: true })
+mkdirSync('.cache', {recursive:true})
+const out = mkdtempSync('.cache/site-next-')
 function stage(source, key) {
   const target = join(out, key)
   mkdirSync(join(target, '..'), { recursive: true })
@@ -21,7 +21,7 @@ function stage(source, key) {
 stage(join(built, 'hub.html'), 'play/index.html')
 for (const key of Object.keys(manifest.files).filter(path => path !== 'hub.html'))
   stage(join(built, key), 'play/' + key)
-const licenses = ['three/LICENSE', 'postprocessing/LICENSE.md', '@dimforge/rapier3d-compat/LICENSE']
+const licenses = ['three/LICENSE', 'postprocessing/LICENSE.md', '@dimforge/rapier3d-compat/LICENSE', '@pixiv/three-vrm/LICENSE']
   .map(
     (id) =>
       id +
@@ -47,4 +47,15 @@ if (!process.argv.includes('--game-only')) {
   stage('media/sanctuary-hub/Twilight.jpg', 'Twilight.jpg')
 }
 writeFileSync(out + '/files.json', JSON.stringify(hashes, null, 2) + '\n')
+// Expose only the complete checked package. An earlier movie or optional mesh
+// cannot survive in the new staging directory by accident.
+const prior = out + '-previous'
+const had = existsSync(finalPath)
+if (had) renameSync(finalPath,prior)
+try { renameSync(out,finalPath) }
+catch (error) {
+  if (had) renameSync(prior,finalPath)
+  throw error
+}
+if (had) rmSync(prior,{recursive:true,force:true})
 console.log('Staged', Object.keys(hashes).length, 'files for Pages')
