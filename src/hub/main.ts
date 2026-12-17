@@ -1,4 +1,8 @@
-import { createDistricts, weather } from './climate.ts'
+import { audioReport,updateSoundscape } from './soundscape.ts'
+import { residents,harborVisits } from './calendar.ts'
+import { hydrology,footsteps } from './tide.ts'
+import { clock24,createWeather } from './weather.ts'
+import { createDistricts } from './climate.ts'
 import { coastDetail, coastStatus } from './coast-pbr.ts'
 import { loadLandmarks, connectLandmarks } from './landmarkLoader.ts'
 import { createViewerStudio } from './studio.ts'
@@ -22,7 +26,7 @@ import {
   clock,
   setSkyHour,
   bounce,
-  rainPools,
+  rainPools,roomGain,
   wind,
   sun,
   activeFar,
@@ -66,15 +70,33 @@ const env = new T.WebGLCubeRenderTarget(128, {
 })
 const envCam = new T.CubeCamera(0.1, 530, env)
 envCam.position.set(0, 5, 0)
-let skyHour = -1, currentWeather = ''
-function updateIBL(hour: number) {
-  if (skyHour === hour) return
-  setSkyHour(hour,settings.Weather)
-  envCam.update(renderer, horizon)
-  scene.environment = env.texture
-  skyHour = hour
+const advanceWeather=createWeather()
+const footfalls=footsteps()
+let skyHour=-1, previousHour=-1, skyCover=-1, previousFrame=-1
+let weatherState=advanceWeather(camera.position,0,18.5,'After rain',true,false)
+function updateIBL(t:number) {
+  const dt=previousFrame<0?0:T.MathUtils.clamp(t-previousFrame,0,.25)
+  previousFrame=t
+  if(settings['Advance time']&&game.mode==='play'&&!document.hidden)
+    game.hour=clock24(game.hour+dt*settings['Speed of time']/60)
+  const hour=game.hour
+  weatherState=advanceWeather(camera.position,t,hour,settings.Weather,manual,settings['Reduced motion'])
+  setSkyHour(hour,weatherState)
+  rainPools.value=+settings['Rain pools']*weatherState.wet
+  water.wet.visible=settings.Reflections&&rainPools.value>.001
+  medium.density=settings.Atmosphere*weatherState.mist
+  ;(scene.fog as T.FogExp2).density=medium.density
+  if(Math.abs(hour-previousHour)>.008){
+    renderer.shadowMap.needsUpdate=true
+    previousHour=hour
+  }
+  // Regenerate distant IBL only when the sky has visibly changed.
+  if(Math.abs(skyHour-hour)<.19&&Math.abs(skyCover-weatherState.cloud)<.08)return
+  envCam.update(renderer,horizon)
+  scene.environment=env.texture
+  skyHour=hour
+  skyCover=weatherState.cloud
   water.invalidate()
-  renderer.shadowMap.needsUpdate = true
 }
 await coastDetail(settings['Terrain detail']).catch(async () => {
   settings['Terrain detail'] = '2K'
@@ -82,6 +104,9 @@ await coastDetail(settings['Terrain detail']).catch(async () => {
 })
 const connect = await gi()
 connectLandmarks(connect)
+const promenade=residents()
+const visits=harborVisits()
+let eventId='',residentCount=0
 const water = mirror(air.sea)
 const leaves = foliageLOD()
 // An invalid installed hero is not silently replaced or an endless spinner.
@@ -118,9 +143,9 @@ game.apply = () => {
   aa.enabled = settings.SMAA
   sharp.uniforms.get('amount')!.value = settings.Sharpness
   bounce.value = +settings['Bounced light']
-  const climate=weather(settings.Weather)
-  if (currentWeather!==settings.Weather) { skyHour=-1; currentWeather=settings.Weather }
-  rainPools.value = +settings['Rain pools']*climate.wet
+  roomGain.value=+(settings.Reflections&&settings['Local reflections'])
+  hydrology.refractGain.value=+settings['Water refraction']
+  hydrology.transmission.value=+settings['Water caustics']
   wind.value = +settings.Wind
   water.ocean.visible = settings.Reflections
   water.wet.visible = settings.Reflections && rainPools.value>0
@@ -135,7 +160,7 @@ game.apply = () => {
   medium.contact=settings['Contact shadows']
   medium.shafts=settings['Light shafts']&&settings.Shadows
   medium.enabled=medium.shafts||medium.contact
-  medium.density=settings.Atmosphere*climate.mist
+  medium.density=settings.Atmosphere*weatherState.mist
   ;(scene.fog as T.FogExp2).density = medium.density
   camera.far = activeFar.value = settings['View distance']
   camera.updateProjectionMatrix()
@@ -192,6 +217,10 @@ function audit() {
     regions,
     climate: { weather:settings.Weather, wet:rainPools.value, shafts:medium.shafts,
       contact:medium.contact, mist:medium.density, hour:game.hour, bounce:bounce.value },
+    port:{residentCount,eventId,audio:audioReport()},
+    tide:{rain:weatherState.rain,storm:weatherState.storm,sun:sun.position.toArray(),
+      localReflections:roomGain.value,caustics:hydrology.transmission.value,refraction:hydrology.refractGain.value,
+      impulses:hydrology.impacts.value.filter(v=>clock.value>=v.z&&clock.value-v.z<1.55 && v.w>0).length},
     modelFiles: [...catalogue],
     terrain: coastStatus(),
     mirror: water.stats(),
@@ -227,7 +256,13 @@ function frame(t: number) {
   const filming = game.mode === 'probe' && movie
   if (game.mode !== 'probe' || filming) game.update(t, manual, filming)
   clock.value = t
-  updateIBL(game.hour)
+  updateIBL(t)
+  const step=footfalls(game.player,game.mode==='play',game.elevation,rainPools.value,t)
+  const town=promenade(game.hour,weatherState.rain,t)
+  if(town.change&&settings.Shadows)renderer.shadowMap.needsUpdate=true
+  residentCount=town.count
+  eventId=visits(game,settings['Reduced motion']?0:t)
+  updateSoundscape(camera,game.player,step,t,weatherState.rain,weatherState.flash)
   ticks.forEach((fn) => fn(t))
   if (game.mode === 'probe' && !filming) team.forEach((c) => c.pose(t, 0, false, 0, 0, false))
   // Cached static lighting must not leave a phantom on the terrace or lose a landing shadow.

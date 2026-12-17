@@ -1,3 +1,4 @@
+import { enableSoundscape } from './soundscape.ts'
 import { BowVfx, roxieLead } from './projectile.ts'
 import { T, plan, scene, pi, tau, sin, cos, Kit, A, G, light, bronze } from './kit.ts'
 import { ground } from './world.ts'
@@ -38,6 +39,7 @@ export function sound() {
       if (bar % 4 === 1) tone(f / 2, 0.059 * settings.Music, 3.4)
     }, 720)
   }
+  enableSoundscape(audio)
   tone(763, 0.066 * settings.Effects, 0.24)
 }
 export class Game {

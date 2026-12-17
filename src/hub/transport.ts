@@ -7,7 +7,7 @@ export async function lightFields() {
   const gridSize=[31,11,33] as const
   const pageBytes=4*gridSize[0]*gridSize[1]*gridSize[2]
   const read=async (id:string, length:number) => {
-    const response=await fetch('./lighting/hub/'+id+'.bin?v=2')
+    const response=await fetch('./lighting/hub/'+id+'.bin?v=3')
     if(!response.ok) throw new Error('Missing lighting field '+id)
     const raw=new Uint8Array(await response.arrayBuffer())
     if(raw.length!==length*4) throw new Error('Incompatible lighting field '+id)
@@ -28,8 +28,8 @@ export async function lightFields() {
     return data
   }
   const [nx,ny,nz]=gridSize
-  const [d,b,p]=await Promise.all([read('direct',atlas*atlas*2),read('indirect',atlas*atlas*2),
-    read('probes',nx*ny*nz*12)])
+  const [d,b,p,r]=await Promise.all([read('direct',atlas*atlas*2),read('indirect',atlas*atlas*2),
+    read('probes',nx*ny*nz*12),read('rooms',96*96*48)])
   const direct=new T.DataTexture(d,atlas,atlas*2)
   const indirect=new T.DataTexture(b,atlas,atlas*2)
   const probes=new T.Data3DTexture(p,nx,ny,nz*12)
@@ -38,7 +38,13 @@ export async function lightFields() {
     map.magFilter=map.minFilter=T.LinearFilter
     map.needsUpdate=true
   }
-  return {directAtlas:{value:direct},indirectAtlas:{value:indirect},grid:{value:probes}}
+  const rooms=new T.DataArrayTexture(r,96,96,48)
+  rooms.type=T.HalfFloatType
+  rooms.generateMipmaps=true
+  rooms.magFilter=T.LinearFilter
+  rooms.minFilter=T.LinearMipmapLinearFilter
+  rooms.needsUpdate=true
+  return {rooms:{value:rooms},directAtlas:{value:direct},indirectAtlas:{value:indirect},grid:{value:probes}}
 }
 
 export const fieldGLSL=/* glsl */`

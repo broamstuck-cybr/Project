@@ -161,6 +161,7 @@ void save(string name,const vector<V>& pixels){
 }
 #ifdef HUB
 #include "sanctuary.hpp"
+#include "reflections.hpp"
 #endif
 int main(int argc,char**argv){
  for(int i=1;i<argc;i+=2){
@@ -176,6 +177,9 @@ int main(int argc,char**argv){
  f.read((char*)lamps.data(),lamps.size()*sizeof(Light));
  f.read((char*)triangles.data(),triangles.size()*sizeof(Tri));if(!f)return 1;
  build(0,triangles.size());
+#ifdef HUB
+ if(specular::capture())return 1;
+ #endif
  vector<Surface> surfaces(W*H);
  for(const auto&t:triangles){
   if(t.fire)continue;

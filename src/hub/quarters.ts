@@ -1,3 +1,4 @@
+import { carve } from './ornament.ts'
 import {
   Kit,
   landmark,
@@ -84,6 +85,7 @@ export function pavilion() {
   k.arch(0, 11.58, 4.37, 0.36, 0.115, 0.16, G, bronze, -pi, pi, 16)
   k.at(9.34, 0, 5.28, 0, () => k.stairs(1.88, 8.31, g))
   k.box(8.82, g - 0.2, -3.75, 3.5, 0.4, 1.56, I)
+  carve(k)
   k.finish('pavilion')
 }
 export function garden() {
@@ -128,6 +130,7 @@ export function garden() {
     },
     (g, t) => (g.rotation.y = t),
   )
+  carve(k)
   k.finish('garden')
 }
 function stall(k: Kit, x: number, z: number, a: number) {
@@ -186,6 +189,7 @@ export function forge() {
         k.beam([x - 0.4, 0.4 + 0.37 * s, z + 0.47], [x + 0.4, 0.4 - 0.37 * s, z + 0.47], 0.09, 0.066, B)
     }
   }
+  carve(k)
   k.finish('forge')
 }
 export function cafe() {
@@ -230,6 +234,7 @@ export function cafe() {
         k.cyl(x + 0.78 * s, y + 0.22, 1.56, 0.07, 0.44, B, wood, 6)
       }
     }
+  carve(k)
   k.finish('cafe')
 }
 export function pergola() {
@@ -276,5 +281,6 @@ export function pergola() {
     -1.43,
     1.43,
   )
+  carve(k)
   k.finish('pergola')
 }

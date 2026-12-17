@@ -2,9 +2,11 @@
   "version": 1,
   "coordinates": { "unit": "m", "up": "+Y", "north": "-Z" },
   "weather": {
-    "After rain": { "wet": 1, "mist": 1, "cloud": 0.48, "sun": 1 },
-    "Clear": { "wet": 0, "mist": 0.62, "cloud": 0.22, "sun": 1.12 },
-    "Sea mist": { "wet": 0.71, "mist": 1.73, "cloud": 0.83, "sun": 0.69 }
+    "After rain": { "wet": 1, "mist": 1, "cloud": 0.48, "sun": 1, "rain": 0, "storm": 0 },
+    "Clear": { "wet": 0, "mist": 0.62, "cloud": 0.22, "sun": 1.12, "rain": 0, "storm": 0 },
+    "Sea mist": { "wet": 0.71, "mist": 1.73, "cloud": 0.83, "sun": 0.69, "rain": 0, "storm": 0 },
+    "Rain": { "wet": 1, "mist": 1.32, "cloud": 0.91, "sun": 0.63, "rain": 0.58, "storm": 0 },
+    "Storm": { "wet": 1, "mist": 1.76, "cloud": 1.26, "sun": 0.32, "rain": 1, "storm": 1 }
   },
   "clock": [
     { "hour": 0, "lanterns": 1.22 },

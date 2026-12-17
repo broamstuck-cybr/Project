@@ -1,3 +1,4 @@
+import { carve } from './ornament.ts'
 import {
   Kit,
   landmark,
@@ -151,6 +152,7 @@ export function rift() {
   }
   crystal(k, 'CrystalCrown', 3.18)
   astrolabe(k, 'Rings', 7.22, (u.inclination * pi) / 180)
+  carve(k)
   k.finish('rift')
 }
 function glazing(k: Kit, r: number, y: number, h: number, w: number) {
@@ -263,6 +265,7 @@ export function spire() {
     )
   })
   route.finish('causeway')
+  carve(k)
   k.finish('spire')
 }
 export function lamp(k: Kit, x: number, y: number, z: number, post = false) {

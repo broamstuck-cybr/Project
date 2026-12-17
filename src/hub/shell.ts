@@ -1,3 +1,4 @@
+import { visitAt,stamps } from './calendar.ts'
 import { Game, sound, zones } from './game.ts'
 import { defaults, moveFor, save, settings, store, level } from './state.ts'
 import { roster, mission } from './cast.ts'
@@ -85,6 +86,9 @@ const language: Record<string, string> = {
   Petals: 'Cánh hoa',
   Wind: 'Gió',
   'Contact shadows': 'Bóng tiếp xúc', 'Light shafts': 'Tia sáng',
+  'Advance time': 'Thời gian tự trôi', 'Speed of time':'Tốc độ thời gian', 'Local reflections':'Phản chiếu kiến trúc',
+  'Water refraction':'Khúc xạ nước', 'Water caustics':'Vân sáng dưới nước', Ambience:'Âm thanh môi trường',
+  Rain:'Mưa', Storm:'Giông', 'Coastal cycle':'Chu kỳ ven biển',
   Weather: 'Thời tiết', 'After rain': 'Sau mưa', Clear: 'Trời quang', 'Sea mist': 'Sương biển',
   Atmosphere: 'Sương',
   'View distance': 'Tầm nhìn',
@@ -182,15 +186,21 @@ function body(g: Game) {
     case 'heroes':
       return biography(g)
     case 'time':
-      return `<div class="dial" style="--a:${g.hour * 15}deg">${compass}<b>${String(Math.floor(g.hour)).padStart(2, '0')}:${g.hour % 1 ? '30' : '00'}</b></div><input aria-label="Time" data-hour type="range" min="0" max="23.5" step=".5" value="${g.hour}"><div class="switch">${btn('day', tr('Golden Hour', 'Nắng chiều'))}${btn('night', tr('Twilight Comet', 'Sao chổi'))}</div>`
+      return `<div class="dial" style="--a:${g.hour * 15}deg">${compass}<b>${String(Math.floor(g.hour)).padStart(2, '0')}:${String(Math.floor((g.hour%1)*60)).padStart(2,'0')}</b></div><input aria-label="Time" data-hour type="range" min="0" max="23.5" step=".5" value="${g.hour}"><div class="switch">${btn('day', tr('Golden Hour', 'Nắng chiều'))}${btn('night', tr('Twilight Comet', 'Sao chổi'))}</div>`
     case 'map':
       return zones.map((_, i) => btn('zone' + i, icon('events') + zone(i))).join('')
-    case 'events':
+    case 'events': {
+      const visit=visitAt(g.hour), i=zones.findIndex(z=>z.id===visit.place)
       return (
+        row(tr('Tide journal','Nhật ký thủy triều'),stamps.size+' / 4')+
+        row(vi()?visit.vi:visit.en,visit.start+'h – '+visit.end+'h')+
+        btn('zone'+i,(stamps.has(visit.id)?'✓  ':tr('Travel to ','Đến '))+zone(i))+
+
         row(tr('Places visited', 'Địa điểm đã đến'), save.found.length + ' / 7') +
         row(tr('Victories', 'Chiến thắng'), save.clears) +
         list(['map', 'campaign'])
       )
+    }
     case 'inventory':
       return (
         currency +

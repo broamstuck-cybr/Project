@@ -2,7 +2,12 @@
   "Graphics": {
     "Preset": ["High", "Medium", "Low"],
     "Render scale": [1, 0.5, 1.5, 0.05],
-    "Weather": ["After rain", "Clear", "Sea mist"],
+    "Weather": ["After rain", "Clear", "Sea mist", "Rain", "Storm", "Coastal cycle"],
+    "Advance time": [false],
+    "Speed of time": [1, 0.5, 6, 0.5],
+    "Local reflections": [true],
+    "Water refraction": [true],
+    "Water caustics": [true],
     "Exposure": [1, 0.45, 1.65, 0.05],
     "Terrain detail": ["2K", "4K"],
     "Sharpness": [0.07, 0, 0.18, 0.01],
@@ -22,6 +27,7 @@
   },
   "Controls": { "Sprint": ["Hold", "Toggle"], "Invert Y": [false], "Interact": ["F", "E"] },
   "Audio": {
+    "Ambience": [0.65, 0, 1, 0.01],
     "Master": [0.65, 0, 1, 0.01],
     "Music": [0.35, 0, 1, 0.01],
     "Effects": [0.56, 0, 1, 0.01],

@@ -8,7 +8,7 @@ const layout=json('src/data/hub_layout.json')
 const options=json('src/data/settings_schema.json')
 for(const [key,value] of Object.entries(env.coordinates))assert.equal(value,layout[key])
 assert.deepEqual(env.cells.map(x=>x.site).sort(),['plaza',...sites].sort())
-assert.deepEqual(options.Graphics.Weather,Object.keys(env.weather))
+assert.deepEqual(options.Graphics.Weather,[...Object.keys(env.weather),"Coastal cycle"])
 for(const cell of env.cells){
   assert(['spray','dust','ember','petal'].includes(cell.layer))
   assert(cell.radius>0 && cell.count>0 && Number.isInteger(cell.seed))

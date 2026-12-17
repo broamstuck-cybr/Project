@@ -1,7 +1,9 @@
+import { hydrology,waveGLSL } from './tide.ts'
+import { roomGLSL,specularGLSL } from './reflection-fields.ts'
 import { CoastalAirPass } from './air-pass.ts'
 import { lightFields, fieldGLSL, receiveGLSL } from './transport.ts'
 import { loadFinishes, finishGLSL } from './finishes.ts'
-import { lanternSchedule, weather } from './climate.ts'
+import { lanternSchedule, type weather } from './climate.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { wetMask, wetBounds, shoreDistance, coastBounds } from './wet-mask.ts'
 import { islands } from './world.ts'
@@ -40,13 +42,15 @@ export const clock = { value: 0 },
   bounce = { value: 1 },
   rainPools = { value: 1 },
   wind = { value: 1 },
+  roomGain = {value:1},
   glint = { value: 1 }
 const night = { value: 0 }
-const solar = { value: new T.Vector4(0.76, 0.04, -0.91, 0.2) }
+const solar = { value: new T.Vector4(0.76, 0.343, -0.91, 0.2) }
 const skyTone = { value: new T.Vector2() }
 const probeGain = { value: new T.Vector3(1, 1, 1) }
 const lampPower={value:1}, cloudCover={value:.48}
-const uniforms = { tm: clock, day, night, wind, solar, skyTone, cloudCover, lampPower }
+const flash={value:0}
+const uniforms = { flash, tm: clock, day, night, wind, solar, skyTone, cloudCover, lampPower }
 const noise = `float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float clouds(vec2 p){return noise(p)*.5+noise(p*2.34)*.26+noise(p*5.24)*.14+noise(p*11.1)*.065+noise(p*21.)*.035;}
@@ -65,7 +69,7 @@ function surface(
     side,
     vertexShader: `varying vec3 wp; varying vec2 coord;uniform float tm;void main(){
  vec3 p=position;coord=uv;${vert}wp=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-    fragmentShader: `varying vec3 wp; varying vec2 coord; uniform float tm,day,night,cloudCover; uniform vec4 solar; uniform vec2 skyTone; uniform sampler2D shore;${noise}void main(){${frag}
+    fragmentShader: `varying vec3 wp; varying vec2 coord; uniform float tm,day,night,cloudCover,flash; uniform vec4 solar; uniform vec2 skyTone; uniform sampler2D shore;${noise}void main(){${frag}
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,
@@ -101,29 +105,41 @@ export function atmosphere() {
  horizon=mix(horizon,vec3(.79,.92,1.04),.66*skyTone.x);
  vec3 col=mix(horizon,mix(vec3(.063,.102,.319),vec3(.115,.345,.74),day),smoothstep(.0,.25,h));
  col=mix(col,mix(vec3(.008,.016,.085),vec3(.025,.19,.66),day),smoothstep(.11,.43,h));
- float rim=0., envelope=smoothstep(.02,.10,h)*(1.-smoothstep(.34,.74,h));
+ float rim=0., envelope=smoothstep(.024,.102,h)*(1.-smoothstep(.43,.93,h));
+ float solarArc=pow(max(0.,dot(d,sun)),7.);
+ col=mix(col,vec3(.70,.19,.18),.47*exp(-pow(abs(h-.122)*7.,2.))*(1.-day));
+ col+=vec3(1.13,.57,.21)*solarArc*(.47-.18*day);
+ float glow=pow(max(dot(normalize(sun.xz),normalize(d.xz)),.0),5.);
+ col+=vec3(.73,.24,.104)*glow*exp(-6.*h)*(1.-day*.7);
  if(envelope>0.){
    // Intersect two moving cloud decks in direction space, shared with the IBL capture.
    vec2 st=d.xz/(h+.061)*vec2(1.03,1.26)+vec2(tm*.003,-tm*.002);
    float humidity=(cloudCover-.48)*.4;
-   float n=clouds(st)+.121*noise(st*2.3)+humidity;
+   st+=.168*vec2(clouds(st*1.3+.75),clouds(st*1.55+2.67));
+   float n=clouds(st)+.132*noise(st*2.3)+humidity+.045*clouds(st*18.1);
    float sheet=smoothstep(.601,.774,n);
    float soft=clouds(st*vec2(.68,1.34)+vec2(.23,-.34)+tm*.001);
    float back=smoothstep(.556,.715,soft+humidity);
    float rimLight=clamp((n-clouds(st+normalize(sun.xz)*.129)-humidity)*3.6,0.,1.);
-   vec3 underside=mix(vec3(.062,.049,.138),vec3(.27,.39,.65),day);
+   vec3 underside=mix(vec3(.058,.032,.115),vec3(.172,.248,.475),day);
    vec3 silver=mix(vec3(.73,.252,.21),mix(vec3(1.32,.779,.436),vec3(1.23,1.08,.94),skyTone.x),day);
    vec3 puff=mix(underside,silver,.14+.55*rimLight+.28*(1.-sheet));
    col=mix(col,silver,.22*back*envelope);
    rim=sheet*envelope;
-   col=mix(col,puff,rim*.65);
+   float contour=pow(1.-abs(2.*sheet-1.),2.);
+   puff+=vec3(1.16,.61,.28)*(.16+solarArc*1.03)*contour*rimLight;
+   col=mix(col,puff,rim*.84);
+   col+=vec3(.72,.31,.12)*solarArc*(1.-sheet)*.43;
  }
  col=mix(col,mix(vec3(.095,.126,.226),vec3(.008,.015,.057),smoothstep(.01,.3,h))+.035*rim,night);
  float moonAngle=distance(d,moon);
  col+=night*vec3(.61,.78,1.)*(.35*exp(-moonAngle*7.)+1.32*(1.-smoothstep(.023,.025,moonAngle)));
- col+=(1.-night)*mix(vec3(1.4,.59,.19),vec3(1.21,1.01,.86),skyTone.x)*(.83*exp(-a*6.)+3.2*exp(-a*21.)+2.*(1.-smoothstep(.017,.02,a)));
+ col+=(1.-night)*mix(vec3(1.4,.59,.19),vec3(1.21,1.01,.86),skyTone.x)*(1.-.79*rim)*(.83*exp(-a*6.)+1.38*exp(-a*19.)+5.4*(1.-smoothstep(.019,.021,a)));
  vec2 stars=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*451.;float f=hash(floor(stars));
  col+=smoothstep(.992,1.,f)*(1.-smoothstep(.0,.5,length(fract(stars)-.5)))*smoothstep(.055,.22,h)*(1.-day);
+ float overcast=smoothstep(.57,1.25,cloudCover);
+ col=mix(col,vec3(.27,.36,.52)*(.08+.54*day+.23*(1.-night))*(.39+.69*rim+.29*clouds(d.xz*9.)),overcast*.83);
+ col+=vec3(.43,.58,.96)*flash*(.35+rim);
  gl_FragColor=vec4(col,1.);`,
     0,
     0,
@@ -174,7 +190,14 @@ export function atmosphere() {
    foam*=smoothstep(.49,.79,noise(p*1.11+tm*.13)*.55+.3+.22*sin(5.3*coast-1.1*tm+b));
  }
  color+=foam*vec3(.20,.30,.31)*(1.-night*.63);
- float haze=1.-exp(-length(cameraPosition-wp)*.0055);
+ float dist=length(cameraPosition-wp);
+ color=mix(color,depth, .22*(1.-smoothstep(24.,96.,dist)));
+ float shallows=exp(-max(0.,coast)*.28);
+ float ghost=noise(p*.19+vec2(.06*tm,0.));
+ color+=vec3(.015,.16,.14)*shallows*ghost*day;
+ float curling=pow(.5+.5*cos(coast*3.3+tm*1.8+ghost*6.),5.);
+ color+=vec3(.36,.53,.52)*curling*shallows*smoothstep(.32,.68,rough)*(.33+.65*day);
+ float haze=1.-exp(-dist*.0055);
  color=mix(color,horizon,haze*.56);
  gl_FragColor=vec4(color,1.);`,
     0, -11.4, 0,
@@ -373,12 +396,14 @@ export function atmosphere() {
   })
   return { petals, comet, sky, sea }
 }
+let bedSky:T.Texture
 export function mirror(sea: T.Mesh) {
   const g = new T.CircleGeometry(8.25, 96)
   const ocean = new Reflector(g, { textureWidth: 1280, textureHeight: 720, clipBias: 0.001, multisample: 0 })
   ocean.rotation.x = -pi / 2
   ocean.position.y = 0.018
   const m = ocean.material as T.ShaderMaterial
+  Object.assign(m.uniforms,hydrology,{bedSky:{value:bedSky}})
   m.uniforms.tm = clock
   m.uniforms.glint = glint
   m.uniforms.day=day
@@ -392,6 +417,7 @@ export function mirror(sea: T.Mesh) {
   m.vertexShader = `uniform mat4 textureMatrix; varying vec4 coord; varying vec3 wp;
  void main(){coord=textureMatrix*vec4(position,1.);wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`
   const mirrorFragment = (puddle: boolean) => `uniform sampler2D tDiffuse, wetMask;uniform float tm,glint,day,night,rainPools,wind;varying vec4 coord;varying vec3 wp;${noise}
+ ${waveGLSL}
  void main(){vec2 p=wp.xz;float r=length(p);
  ${puddle ? `float pool = texture2D(wetMask,p/${wetBounds.toFixed(1)}+.5).r; if(pool<.514 || r<8.55)discard; float edge=smoothstep(.514,.620,pool);` : 'float edge=1.;'}
  vec3 V=normalize(cameraPosition-wp);
@@ -404,19 +430,23 @@ export function mirror(sea: T.Mesh) {
  vec2 slope=vec2(cos(wave)+.37*cos(crossWave),sin(crossWave)+.48*sin(wave));
  slope+=.45*vec2(noise(p*21.-flow),noise(p.yx*27.+flow))-.225;
  float strength=${puddle ? '.004*edge' : '.010'};
+ vec3 ripple=drops(p,tm)*fade;
+ slope+=ripple.xy*6.;
  vec3 N=normalize(vec3(strength*slope.x,1.,strength*slope.y));
  vec2 uv=coord.xy/coord.w+vec2(slope.x,slope.y*1.73)*strength*(.072+.071*fade);
  float fresnel=.022+.978*pow(1.-max(0.,dot(V,N)),5.);
  float lod=${puddle ? '.24+1.8*(1.-edge)+.5*swell' : '.11+.33*swell'};
  vec3 refl=textureLod(tDiffuse,clamp(uv,.002,.998),lod).rgb;
- vec3 lake=mix(vec3(.005,.033,.071),vec3(.011,.126,.146),day)*(1.-.72*night);
- vec2 grout=abs(fract(p*2.25)-.5);
- float caustic=pow(max(0.,1.-abs(sin(wave)+sin(crossWave+2.*swell))),8.);
- lake*=.84+.32*swell+.59*caustic*day-.29*smoothstep(.46,.50,max(grout.x,grout.y));
+ float spec=pow(max(0.,dot(reflect(-V,N),sunRay)),620.);
+ vec3 c;float coverage;
+ ${puddle ? 'c=refl; coverage=edge*rainPools*mix(.129,.97,fresnel);' : `
+ vec3 lake=tessera(p,V,N,t,day,night,swell);
  float rim=smoothstep(8.01,8.26,r);
- vec3 c=mix(lake,refl,mix(.29,.98,fresnel)*glint);
- c+=rim*lake*.39;
- ${puddle ? 'c=refl; float coverage=edge*rainPools*mix(.129,.97,fresnel);' : 'float coverage=1.;'}
+ float mixLight=mix(.12,.985,fresnel)*glint;
+ c=mix(lake,refl,mixLight)+rim*lake*.42;
+ coverage=1.;`}
+ c+=mix(vec3(1.23,.55,.24),vec3(.24,.33,.54),night)*spec*waterPower*1.8;
+ c+=ripple.z*vec3(.24,.31,.36)*(.37+day);
  gl_FragColor=vec4(c,coverage); }`
   m.fragmentShader = mirrorFragment(false)
   scene.add(ocean)
@@ -496,8 +526,8 @@ export const sun = new T.DirectionalLight(0xffd5a2, 1.62),
 // lightmaps stay baked; scale and cool them at night instead of claiming a rebake.
 const noon = new T.Color(0xfff5df), moon = new T.Color(0xa0bcf7)
 const nightFog = new T.Color(0x121d3a), noonFog = new T.Color(0x96abc1)
-export function setSkyHour(hour: number, preset:string) {
-  const climate=weather(preset)
+export function setSkyHour(hour: number, climate:ReturnType<typeof weather> & {flash:number}) {
+  flash.value=climate.flash
   cloudCover.value=climate.cloud
   lampPower.value=lanternSchedule(hour)
   const c = skyClock(hour)
@@ -506,16 +536,20 @@ export function setSkyHour(hour: number, preset:string) {
   solar.value.set(c.sunX, c.sunY, c.moonX, c.moonY)
   skyTone.value.set(c.midday, c.dawn)
   probeGain.value.set(1 - .66 * c.night, 1 - .56 * c.night, 1 - .32 * c.night)
-  // Use the same azimuth as the sky. Keep a small elevation after sunset
-  // so the last warm light still catches the relief above the horizon.
+  // Same azimuth and altitude as the sky and specular lobe.
   const x=T.MathUtils.lerp(c.sunX,c.moonX,c.night)
-  const y=T.MathUtils.lerp(Math.max(.315,c.sunY),c.moonY,c.night)
+  const y=T.MathUtils.lerp(c.sunY,c.moonY,c.night)
   sun.position.set(x, y, -1).normalize().multiplyScalar(62)
+  hydrology.sunRay.value.copy(sun.position).normalize()
+  hydrology.waterPower.value=climate.sun
   sun.color.setHex(0xffbf80).lerp(noon, c.midday).lerp(moon, c.night)
   sun.intensity = c.keyPower*climate.sun*(1.08+.35*c.daylight)
-  ambient.intensity = c.skyPower*(.57-.16*c.night)
+  sun.intensity+=climate.flash*1.2
+  sun.color.lerp(moon,climate.flash)
+  ambient.intensity = c.skyPower*(.57-.16*c.night)+climate.flash*.67
   const fog = scene.fog as T.FogExp2
   fog.color.setHex(0x71678b).lerp(noonFog, c.midday).lerp(nightFog, c.night)
+  fog.color.lerp(noonFog,climate.rain*.29)
   scene.environmentIntensity = c.environment
   ambient.color.setHex(0x849fff).lerp(noon,c.midday*.28)
   ambient.groundColor.setHex(0x635676)
@@ -547,11 +581,12 @@ export function lighting() {
 }
 export async function gi() {
   const [fields,detail] = await Promise.all([lightFields(),loadFinishes()])
+  bedSky=fields.directAtlas.value
   function connect(m: T.MeshStandardMaterial, k: number) {
     m.customProgramCacheKey = () => String(k)
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, {
-        ...fields, relief:detail(k), lampPower, day, night,
+        ...fields,roomGain, relief:detail(k), lampPower, day, night,
         probeGain,
         bounce,
         rainPools,
@@ -574,7 +609,7 @@ ${k >= 0 ? '#ifdef USE_UV1\n chart=uv1;\n #endif' : ''}
  #include <project_vertex>`,
         )
       s.fragmentShader =
-        `varying vec3 wp;varying vec2 chart;uniform float rainPools;uniform sampler2D wetMask, relief;\n${fieldGLSL}\n${noise}\n` +
+        `varying vec3 wp;varying vec2 chart;uniform float rainPools;uniform sampler2D wetMask, relief;\n${fieldGLSL}\n${roomGLSL}\n${noise}\n` +
         s.fragmentShader
       if (k === 7) {
         s.fragmentShader = cliffPbr + '\n' + s.fragmentShader
@@ -625,6 +660,7 @@ normal = normalize(mat3(viewMatrix)*cliff.normal);`)
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
  ${receiveGLSL(k===tiles)}
+ ${[0,1,2,4,6].includes(k)?specularGLSL:""}
  ${k===green ? `float transmission=clamp(.5-.5*nWorld.y,0.,1.);
  reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.078,.049,.056)+
    transmission*vec3(.19,.082,.052))*(1.-.61*night);` : ''}`,

@@ -278,8 +278,7 @@ function street() {
   }
   k.finish('streets')
   for (let i = 0; i < 8; i++) {
-    const a = 0.39 + (i * pi) / 4
-    animate(
+    const walker=animate(
       k,
       [0, 0, 0],
       (b) => {
@@ -305,12 +304,9 @@ function street() {
           b.beam([s * 0.18, 1.23, 0], [s * 0.27, 0.72, 0.09], 0.146, 0.14, cloth, 0, true)
         }
       },
-      (g, t) => {
-        const f = a + 0.065 * sin(t * 0.61 + i)
-        g.position.set(11.92 * sin(f), 0.024 * Math.abs(sin(t * 3)), 11.92 * cos(f))
-        g.rotation.y = pi / 2 + f + (cos(t * 0.27 + i) < 0 ? pi : 0)
-      },
+      ()=>{},
     )
+    walker.userData.walker=true
   }
 }
 export function buildWorld() {

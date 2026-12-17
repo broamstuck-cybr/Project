@@ -1,0 +1,23 @@
+{
+  "weatherCycle": [
+    {"at":0, "preset":"Sea mist"}, {"at":5, "preset":"Sea mist"},
+    {"at":8, "preset":"Clear"}, {"at":12, "preset":"Clear"},
+    {"at":14, "preset":"Rain"}, {"at":15, "preset":"Storm"},
+    {"at":16.5, "preset":"After rain"}, {"at":20, "preset":"Clear"},
+    {"at":24, "preset":"Sea mist"}
+  ],
+  "visits": [
+    {"id":"gardens","place":"garden","start":5,"end":12,"en":"Dew on marble","vi":"Sương trên đá","color":5892540},
+    {"id":"couriers","place":"cafe","start":12,"end":17,"en":"The tea boats","vi":"Thuyền trà","color":16759643},
+    {"id":"lanterns","place":"pergola","start":17,"end":21,"en":"Lantern tide","vi":"Triều hoa đăng","color":16753506},
+    {"id":"stars","place":"spire","start":21,"end":5,"en":"Starwatch","vi":"Đêm ngắm sao","color":10608127}
+  ],
+  "audio": [
+    {"kind":"falls","point":[-7,1,-19.8],"reach":24},
+    {"kind":"falls","point":[7,1,-19.8],"reach":24},
+    {"kind":"surf","point":[16,-2,19],"reach":25},
+    {"kind":"surf","point":[-27,-3,-6],"reach":24},
+    {"kind":"fire","point":[-18,1.6,15],"reach":13},
+    {"kind":"wind","point":[20,16,-26],"reach":30}
+  ]
+}
