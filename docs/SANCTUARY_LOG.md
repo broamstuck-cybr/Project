@@ -38,3 +38,9 @@ Bản đầu menu bị NPC và chậu cây chắn nhân vật. Chuyển nhân v�
 Màn hình 1280 × 720, SwiftShader. Dịch 3 m thay đổi 63,19% điểm ảnh, kéo ngang 250 px thay đổi 19,60%. Các ảnh kiến trúc dùng 93–313 lệnh vẽ. Bộ kiểm tra bắt lỗi nút bản đồ chồng nhau do dùng chung lớp CSS với bản đồ nhỏ. Đã tách hai giao diện. Đổi phép dò URL trong màn cũ sang so khớp thành phần đường dẫn để tránh chính mã kiểm tra chứa chuỗi đường dẫn cấm.
 
 Phim đầu có 480 khung hình thật. Kiểm tra mỗi giây phát hiện một cột chắn Gus ở đầu cảnh và tán cây che máy quay khi đổi hướng. Đã chuyển đường máy vào trong hàng cột, dịch hai chân dây đèn, mở góc cuối và đưa máy qua khoảng trống giữa hai nhân vật. Phải chạy lại kiểm định sau thay đổi.
+
+## 08 • Kiểm tra WebGL2 ở 1280 × 720
+
+Đã chạy bản dựng chính và bộ kiểm tra của hub ở commit 1de9250. Kết quả chi tiết trong qa/hub-audit.json. Không có lỗi console hoặc WebGL, giao diện sử dụng mô hình có xương thật. Cả bảy tương tác, chuyển cảnh nhiệm vụ, kiểm tra tài nguyên và phép đo khác biệt điểm ảnh đều đạt. Lệnh vẽ cao nhất trong bốn ảnh toàn cảnh là 313. Máy kiểm tra chỉ có SwiftShader, đo 0,37 FPS trong khi ghi phim. Điều kiện 45 FPS chưa đạt. Chưa gắn nhãn hoàn tất, chưa hợp nhất vào main.
+
+So với ảnh mẫu, đầu tháp cần thêm khoảng trống, đường chân trời thiếu lớp địa hình, lối phía tây bị cây lấn, mái quán còn tối và lan can thiếu đổ bóng. Bệ xem nhân vật đã đủ khoảng trống, nhưng tỷ lệ cơ thể và vật liệu vải còn cách mẫu. Cột trước ghế ngồi và ánh sáng cổng quá mạnh cần sửa tiếp. Nguồn ảnh tách biệt. Chỉ các ảnh ghép QA được phép mang phần đối chiếu theo yêu cầu.
