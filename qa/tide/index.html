@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10151d">
+<title>Hải Vân · Ánh sáng và mặt nước</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f0cb90;--line:#343d48;--ink:#f6f2ea;--dim:#b7c3cc}
+body{min-height:100vh;background:radial-gradient(ellipse at 30% -30%,#253446 0,transparent 64%),#10151d;margin:0;font:15px/1.5 system-ui,sans-serif;color:var(--ink)}
+main{width:min(1180px,92%,calc(132vh - 245px));min-width:min(92%,765px);margin:auto;padding:26px 0}
+header,nav,footer,.brand,a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:17px;border-bottom:1px solid var(--line)}
+.brand{font:600 13px system-ui;letter-spacing:3.4px;color:var(--gold)}
+a{color:var(--gold);font-weight:550;text-decoration:none}
+a:hover,a:focus-visible{color:white;text-decoration:underline}
+h1{font:normal clamp(1.8rem,3.2vw,2.65rem)/1.22 Georgia,serif;letter-spacing:-.5px;margin:22px 0 15px}
+nav{justify-content:flex-start;gap:clamp(16px,3vw,36px);overflow-x:auto;scrollbar-width:thin}
+button{border:0;border-bottom:2px solid transparent;color:var(--dim);background:transparent;cursor:pointer;font:inherit;font-weight:550;padding:8px 0;white-space:nowrap}
+button:hover{color:white}
+button[aria-pressed="true"]{color:var(--gold);border-color:currentColor}
+figure{position:relative;aspect-ratio:16/9;margin:12px 0 15px;overflow:hidden;background:#1d2732;--split:50%;user-select:none}
+figure img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#first{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#split{position:absolute;inset:0;margin:0;width:100%;height:100%;cursor:ew-resize;opacity:0;touch-action:pan-y}
+figure:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#rule{position:absolute;top:0;bottom:0;left:var(--split);width:2px;transform:translateX(-50%);background:#ffedca;box-shadow:0 0 12px #0007;pointer-events:none}
+#rule svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+figcaption{position:absolute;left:0;right:0;top:0;padding:14px;display:flex;justify-content:space-between;gap:5px;pointer-events:none}
+figcaption span{font-size:13px;font-weight:550;background:#0b101bd9;color:#fff4dd;padding:5px 12px;border:1px solid #fff3;border-radius:3px}
+p{margin:0;max-width:75ch;text-wrap:pretty}
+footer{align-items:baseline;color:var(--dim)}
+small{font-size:12px;letter-spacing:1px;white-space:nowrap;color:#9faeb9}
+@media(max-width:700px){
+main{padding-top:16px}header{padding-bottom:12px}.brand{font-size:11px;letter-spacing:2px}
+body{font-size:14px}nav{flex-wrap:wrap;gap:0 21px}figcaption{padding:6px}figcaption span{font-size:11px;padding:3px 6px}
+footer{align-items:flex-start;flex-direction:column}#rule svg{width:32px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand">
+<svg height="32" width="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true">
+<circle cx="16" cy="16" r="11"/><path d="M16 1 19 13 31 16 19 19 16 31 13 19 1 16 13 13Z" fill="#161f29"/>
+<circle cx="16" cy="16" r="2" fill="currentColor"/></svg>PROJECT</div>
+<a id="play" href="https://broamstuck-cybr.github.io/Project/play/?v=bcd1fc6566fc">Vào Hải Vân <svg aria-hidden="true" viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15 15 3M4 3h11v11"/></svg></a>
+</header>
+<h1>Ánh sáng và mặt nước</h1>
+<nav aria-label="Góc so sánh"></nav>
+<figure>
+<img id="second" src="sun.jpg" alt="Hồ gương sau nâng cấp">
+<img id="first" src="previous.jpg" alt="Hồ gương bản trước">
+<figcaption><span id="left"></span><span id="right"></span></figcaption>
+<div id="rule"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="20" stroke="#ffe8c1" stroke-width="1.5" fill="#111b28ed"/><path d="m17 17-5 5 5 5m10-10 5 5-5 5" stroke="#ffe8c1" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+<input type="range" id="split" aria-label="Tỷ lệ ảnh bên trái, kéo hoặc dùng phím mũi tên" value="50" min="0" max="100">
+</figure>
+<footer><p id="info" aria-live="polite"></p><small>WEBGL2　·　1280 × 720</small></footer>
+</main>
+<script>
+const views=[
+ ['Hồ gương','previous','sun','Bản trước','Bản mới','Kéo đường phân cách để xem cùng góc máy lúc 16 giờ 30. Nhìn vào họa tiết dưới mặt nước, các ô cửa tháp và hướng phản chiếu mặt trời.'],
+ ['Chợ đêm','noBounce','market','Tắt ánh sáng dội','Bật ánh sáng dội','So sánh mặt dưới mái vải, nền đá cạnh cột đèn và ghế gỗ ở tiền cảnh. Phím G trong game bật tắt phần ánh sáng dội này.'],
+ ['Đáy hồ','noCaustics','water','Tắt vân sáng','Bật vân sáng','Ở cùng một pha sóng, quan sát các vệt nắng hội tụ trên lớp khảm xanh. Bóng công trình trên mặt hồ vẫn ở nguyên vị trí.'],
+ ['Thời tiết','clear','storm','Trời quang','Giông','Cùng một vị trí và giờ trong game. Mây chắn nắng, mưa tạo gợn trên hồ và nước đọng trên các lối đi.'],
+ ['Đèn lồng','market','night','18 giờ 30','22 giờ','Dõi theo ánh sáng từ cửa sổ đến mép đá ướt khi hoàng hôn nhường chỗ cho ánh trăng.']
+]
+const q=id=>document.getElementById(id)
+const slider=q('split')
+function split(){
+  document.querySelector('figure').style.setProperty('--split',slider.value+'%')
+  q('left').hidden=slider.value<15
+  q('right').hidden=slider.value>85
+  slider.setAttribute('aria-valuetext',slider.value+'% '+q('left').textContent)
+}
+slider.oninput=split
+let token=0
+async function pick(i){
+  const [id,a,b,l,r,hint]=views[i],turn=++token
+  const pair=[a,b].map(name=>{const img=new Image();img.src=name+'.jpg';return img})
+  try{await Promise.all(pair.map(img=>img.decode()))}
+  catch{if(turn===token)q('info').textContent='Không tải được ảnh. Hãy chọn lại góc này.';return}
+  if(turn!==token)return
+  document.querySelectorAll('nav button').forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
+  q('first').src=pair[0].src;q('first').alt=id+' · '+l;q('left').textContent=l
+  q('second').src=pair[1].src;q('second').alt=id+' · '+r;q('right').textContent=r
+  q('info').textContent=hint;slider.value=50;split()
+}
+views.forEach(([label],i)=>{
+  const el=document.createElement('button')
+  el.textContent=label;el.onclick=()=>pick(i)
+  document.querySelector('nav').append(el)
+})
+pick(0)
+</script>
+</body>
+</html>

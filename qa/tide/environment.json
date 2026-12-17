@@ -1,0 +1,2282 @@
+{
+  "build": "bcd1fc6566fca5f62de092b3b84f758ae95f6f9f5ab54c2094968c6b3333f2a4",
+  "backend": "software",
+  "width": 1280,
+  "height": 720,
+  "status": "passed",
+  "metadata": {
+    "version": 2,
+    "width": 512,
+    "height": 1024,
+    "spp": 96,
+    "bounces": 5,
+    "triangles": 533332,
+    "lamps": 89,
+    "samples": 147312,
+    "deck": 113441,
+    "grid": [
+      31,
+      11,
+      33
+    ],
+    "lobes": 6
+  },
+  "lenses": {
+    "water": [
+      16.5,
+      [
+        1.1,
+        1.03,
+        5.55
+      ],
+      [
+        0,
+        -0.1,
+        3.57
+      ],
+      61
+    ],
+    "strand": [
+      17.3,
+      [
+        26,
+        3,
+        -11
+      ],
+      [
+        49,
+        -6,
+        -34
+      ],
+      65
+    ],
+    "dawn": [
+      6.3,
+      [
+        -4,
+        1.42,
+        9.4
+      ],
+      [
+        -8,
+        3,
+        -14
+      ],
+      63
+    ],
+    "tea": [
+      18.5,
+      [
+        17.69,
+        1.43,
+        -2.426
+      ],
+      [
+        18.56,
+        1.12,
+        -3.61
+      ],
+      57
+    ],
+    "stall": [
+      18.5,
+      [
+        -10.82,
+        1.8,
+        12.72
+      ],
+      [
+        -12.77,
+        1.38,
+        11.11
+      ],
+      60
+    ],
+    "basin": [
+      18.5,
+      [
+        0.8,
+        1.52,
+        13.56
+      ],
+      [
+        -0.4,
+        3.7,
+        -14
+      ],
+      60
+    ],
+    "cascade": [
+      17.7,
+      [
+        -4.65,
+        1.72,
+        -15.12
+      ],
+      [
+        -7.25,
+        2.44,
+        -20.45
+      ],
+      63
+    ],
+    "market": [
+      18.5,
+      [
+        -10.24,
+        1.58,
+        7.86
+      ],
+      [
+        -10.53,
+        2.15,
+        -11.98
+      ],
+      64
+    ],
+    "sun": [
+      16.5,
+      [
+        -5,
+        1.8,
+        8.4
+      ],
+      [
+        5.2,
+        3,
+        -12
+      ],
+      57
+    ],
+    "night": [
+      22,
+      [
+        -10.24,
+        1.58,
+        7.86
+      ],
+      [
+        -10.53,
+        2.15,
+        -11.98
+      ],
+      64
+    ],
+    "sea": [
+      16.5,
+      [
+        27,
+        3.7,
+        20
+      ],
+      [
+        10,
+        3,
+        10
+      ],
+      53
+    ],
+    "floor": [
+      18.5,
+      [
+        0.62,
+        0.83,
+        12.95
+      ],
+      [
+        -3.65,
+        0.22,
+        6.6
+      ],
+      63
+    ],
+    "gate": [
+      18.5,
+      [
+        1,
+        2,
+        -9
+      ],
+      [
+        0,
+        8,
+        -23
+      ],
+      57
+    ],
+    "coast": [
+      16.5,
+      [
+        -35,
+        1.8,
+        22
+      ],
+      [
+        -20,
+        -2,
+        1
+      ],
+      59
+    ]
+  },
+  "shots": {
+    "cascade": {
+      "lens": "cascade",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 17.7,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "rift",
+          "garden",
+          "pavilion",
+          "cafe",
+          "pergola"
+        ],
+        "read": 6,
+        "released": 0,
+        "errors": 0,
+        "hidden": 4,
+        "depthReads": 1
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          35.847831746196015,
+          18.932852271199106,
+          -46.909274818242196
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 1,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 187,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "flow": {
+      "lens": "cascade",
+      "time": 22.25,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 17.7,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "rift",
+          "garden",
+          "pavilion",
+          "cafe",
+          "pergola"
+        ],
+        "read": 6,
+        "released": 0,
+        "errors": 0,
+        "hidden": 4,
+        "depthReads": 1
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          35.847831746196015,
+          18.932852271199106,
+          -46.909274818242196
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 1,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 88,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "basin": {
+      "lens": "basin",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 7,
+        "released": 2,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 1
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 2,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 316,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "sun": {
+      "lens": "sun",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 8,
+        "released": 2,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 1
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 3,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 293,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "floor": {
+      "lens": "floor",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 8,
+        "released": 2,
+        "errors": 0,
+        "hidden": 2,
+        "depthReads": 1
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 4,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 335,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "market": {
+      "lens": "market",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 8,
+        "released": 2,
+        "errors": 0,
+        "hidden": 2,
+        "depthReads": 1
+      },
+      "port": {
+        "residentCount": 7,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 5,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 280,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "night": {
+      "lens": "night",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 22,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 8,
+        "released": 2,
+        "errors": 0,
+        "hidden": 2,
+        "depthReads": 1
+      },
+      "port": {
+        "residentCount": 3,
+        "eventId": "stars",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          -21.568496868725212,
+          32.51739263541438,
+          -48.18110749057238
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 6,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 320,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "gate": {
+      "lens": "gate",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "rift",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 9,
+        "released": 2,
+        "errors": 0,
+        "hidden": 5,
+        "depthReads": 2
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 7,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 269,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "sea": {
+      "lens": "sea",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "cafe",
+          "pergola"
+        ],
+        "read": 9,
+        "released": 6,
+        "errors": 0,
+        "hidden": 0,
+        "depthReads": 2
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 8,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 329,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "coast": {
+      "lens": "coast",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge"
+        ],
+        "read": 11,
+        "released": 8,
+        "errors": 0,
+        "hidden": 0,
+        "depthReads": 2
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 9,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 235,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "water": {
+      "lens": "water",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 13,
+        "released": 8,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 2
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 10,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 183,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noRefraction": {
+      "lens": "water",
+      "time": 22,
+      "options": {
+        "Water refraction": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 13,
+        "released": 8,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 2
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 0,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 11,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 240,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noCaustics": {
+      "lens": "water",
+      "time": 22,
+      "options": {
+        "Water refraction": true,
+        "Water caustics": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 13,
+        "released": 8,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 2
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 0,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 12,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 240,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "causticFlow": {
+      "lens": "water",
+      "time": 22.5,
+      "options": {
+        "Water caustics": true
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 13,
+        "released": 8,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 2
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 13,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 241,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "floorLit": {
+      "lens": "floor",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 13,
+        "released": 8,
+        "errors": 0,
+        "hidden": 2,
+        "depthReads": 3
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 14,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 334,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noLocal": {
+      "lens": "floor",
+      "time": 22,
+      "options": {
+        "Local reflections": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 13,
+        "released": 8,
+        "errors": 0,
+        "hidden": 2,
+        "depthReads": 3
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 0,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 15,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 291,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "stall": {
+      "lens": "stall",
+      "time": 22,
+      "options": {
+        "Local reflections": true
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge",
+          "pergola"
+        ],
+        "read": 13,
+        "released": 9,
+        "errors": 0,
+        "hidden": 1,
+        "depthReads": 3
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 16,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 218,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "tea": {
+      "lens": "tea",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "rift",
+          "cafe",
+          "pergola"
+        ],
+        "read": 15,
+        "released": 11,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 3
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 16,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 70,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "dawn": {
+      "lens": "dawn",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 6.3,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "rift",
+          "garden",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 17,
+        "released": 11,
+        "errors": 0,
+        "hidden": 2,
+        "depthReads": 3
+      },
+      "port": {
+        "residentCount": 3,
+        "eventId": "gardens",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          -35.847831746196015,
+          18.932852271199106,
+          -46.909274818242196
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 17,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 312,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "strand": {
+      "lens": "strand",
+      "time": 22,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 17.3,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "rift",
+          "spire",
+          "cafe",
+          "pergola"
+        ],
+        "read": 18,
+        "released": 13,
+        "errors": 0,
+        "hidden": 4,
+        "depthReads": 3
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          35.26279168024345,
+          20.290645540569507,
+          -46.784882456438005
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 17,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 151,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noBounce": {
+      "lens": "market",
+      "time": 22,
+      "options": {
+        "Bounced light": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 0
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "rift",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 14,
+        "errors": 0,
+        "hidden": 2,
+        "depthReads": 3
+      },
+      "port": {
+        "residentCount": 7,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 18,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 328,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noShafts": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Bounced light": true,
+        "Light shafts": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": false,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "rift",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 14,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 4
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 19,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 300,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noContact": {
+      "lens": "floor",
+      "time": 22,
+      "options": {
+        "Light shafts": true,
+        "Contact shadows": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": false,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 15,
+        "errors": 0,
+        "hidden": 2,
+        "depthReads": 4
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 20,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 335,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "clear": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Contact shadows": true,
+        "Weather": "Clear"
+      },
+      "climate": {
+        "weather": "Clear",
+        "wet": 0,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0070680000000000005,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 15,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 4
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 21,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 292,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "mist": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Weather": "Sea mist"
+      },
+      "climate": {
+        "weather": "Sea mist",
+        "wet": 0.71,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.019722,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 15,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 4
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 22,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 293,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "noShadows": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Weather": "After rain",
+        "Shadows": false
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": false,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 15,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 4
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 23,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 236,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "rain": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Shadows": true,
+        "Weather": "Rain"
+      },
+      "climate": {
+        "weather": "Rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.015048,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 15,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 4
+      },
+      "port": {
+        "residentCount": 3,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0.58,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 24,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 295,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "storm": {
+      "lens": "sun",
+      "time": 22,
+      "options": {
+        "Weather": "Storm"
+      },
+      "climate": {
+        "weather": "Storm",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.020064000000000002,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 15,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 4
+      },
+      "port": {
+        "residentCount": 0,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 1,
+        "storm": 1,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 25,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 286,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "lightning": {
+      "lens": "sun",
+      "time": 22.6,
+      "options": {},
+      "climate": {
+        "weather": "Storm",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.020064000000000002,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 15,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 5
+      },
+      "port": {
+        "residentCount": 0,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 1,
+        "storm": 1,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 26,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 191,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "introSea": {
+      "lens": "sea",
+      "time": 3,
+      "options": {
+        "Weather": "After rain"
+      },
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "cafe",
+          "pergola"
+        ],
+        "read": 21,
+        "released": 18,
+        "errors": 0,
+        "hidden": 1,
+        "depthReads": 5
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 27,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 244,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "introMirror": {
+      "lens": "water",
+      "time": 9.6,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 16.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "pavilion",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 24,
+        "released": 18,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 5
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "couriers",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          33.25421381129426,
+          23.094152382057423,
+          -46.95548306158758
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 28,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 210,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "introPlaza": {
+      "lens": "basin",
+      "time": 18,
+      "options": {},
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "districts": {
+        "sites": [
+          "plaza",
+          "garden",
+          "forge",
+          "cafe",
+          "pergola"
+        ],
+        "read": 24,
+        "released": 19,
+        "errors": 0,
+        "hidden": 3,
+        "depthReads": 5
+      },
+      "port": {
+        "residentCount": 8,
+        "eventId": "lanterns",
+        "audio": {
+          "covered": false,
+          "nearby": 0,
+          "state": "locked",
+          "level": 0
+        }
+      },
+      "tide": {
+        "rain": 0,
+        "storm": 0,
+        "sun": [
+          36.1899958532997,
+          16.333116549581312,
+          -47.618415596446965
+        ],
+        "localReflections": 1,
+        "caustics": 1,
+        "refraction": 1,
+        "impulses": 0
+      },
+      "mirror": {
+        "refreshes": 29,
+        "width": 1280,
+        "height": 720
+      },
+      "gl": 0,
+      "drawCalls": 320,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    }
+  },
+  "changes": {
+    "flow": {
+      "base": "cascade",
+      "meanMaxDelta": 7.243,
+      "percentOver3": 21.905
+    },
+    "noRefraction": {
+      "base": "water",
+      "meanMaxDelta": 6.355,
+      "percentOver3": 43.77
+    },
+    "noCaustics": {
+      "base": "water",
+      "meanMaxDelta": 12.606,
+      "percentOver3": 72.225
+    },
+    "causticFlow": {
+      "base": "water",
+      "meanMaxDelta": 8.152,
+      "percentOver3": 51.796
+    },
+    "noLocal": {
+      "base": "floorLit",
+      "meanMaxDelta": 3.604,
+      "percentOver3": 17.869
+    },
+    "clear": {
+      "base": "sun",
+      "meanMaxDelta": 7.56,
+      "percentOver3": 60.398
+    },
+    "mist": {
+      "base": "sun",
+      "meanMaxDelta": 11.24,
+      "percentOver3": 80.65
+    },
+    "noShafts": {
+      "base": "sun",
+      "meanMaxDelta": 5.499,
+      "percentOver3": 38.449
+    },
+    "noShadows": {
+      "base": "sun",
+      "meanMaxDelta": 13.865,
+      "percentOver3": 56.104
+    },
+    "noBounce": {
+      "base": "market",
+      "meanMaxDelta": 21.314,
+      "percentOver3": 82.554
+    },
+    "noContact": {
+      "base": "floor",
+      "meanMaxDelta": 2.125,
+      "percentOver3": 18.499
+    },
+    "night": {
+      "base": "market",
+      "meanMaxDelta": 25.009,
+      "percentOver3": 96.779
+    },
+    "rain": {
+      "base": "sun",
+      "meanMaxDelta": 10.914,
+      "percentOver3": 77.766
+    },
+    "storm": {
+      "base": "rain",
+      "meanMaxDelta": 16.483,
+      "percentOver3": 91.163
+    },
+    "lightning": {
+      "base": "storm",
+      "meanMaxDelta": 18.268,
+      "percentOver3": 85.952
+    }
+  },
+  "errors": [],
+  "walk": {
+    "audio": {
+      "covered": false,
+      "nearby": 1,
+      "state": "running",
+      "level": 0
+    },
+    "stamps": [
+      "lanterns"
+    ],
+    "impulses": 1,
+    "drawCalls": 192
+  }
+}

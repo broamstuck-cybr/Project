@@ -40,6 +40,16 @@ writeFileSync(out + '/play/NOTICE.txt', licenses + '\n')
 hashes['play/NOTICE.txt'] = createHash('sha256')
   .update(licenses + '\n')
   .digest('hex')
+// Optional review gallery. Never imported or requested by the game.
+if(process.argv.includes('--review')){
+  const proof=JSON.parse(readFileSync('qa/tide/environment.json','utf8'))
+  if(proof.status!=='passed'||proof.errors.length||proof.build!==manifest.digest)
+    throw Error('Review does not match this build')
+  for(const key of ['index.html','previous.jpg','sun.jpg','market.jpg','night.jpg','noBounce.jpg',
+    'noCaustics.jpg','water.jpg','clear.jpg','storm.jpg']){
+    stage('qa/tide/'+key,'play/review/'+key)
+  }
+}
 if (!process.argv.includes('--game-only')) {
   const film = 'media/sanctuary-hub/Sanctuary-Intro-20s.mp4'
   stage(film, 'Sanctuary-Intro-20s.mp4')

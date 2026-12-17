@@ -1,4 +1,4 @@
-// node scripts/environment-sheets.mjs CURRENT_DIR OUTPUT_DIR [E8EAE38_DIR]
+// node scripts/environment-sheets.mjs CURRENT_DIR OUTPUT_DIR [D4F394E_DIR]
 // Build proof sheets without re-lighting, painting over or cropping the WebGL frames.
 import sharp from 'sharp'
 import { join } from 'node:path'
@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, copyFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const [src='.cache/environment',out='.cache/environment/review',before]=process.argv.slice(2)
+sharp.concurrency(2)
 const report=JSON.parse(readFileSync(join(src,'environment.json')))
 assert.equal(report.status,'passed')
 assert.deepEqual(report.errors,[])
@@ -32,10 +33,26 @@ async function sheet(name,labels,rows,width=928) {
   await encode(sharp({create:{width:w,height:bar+rows.length*(h+gap)-gap,channels:3,background:'#111b2b'}})
     .composite(parts),name)
 }
-for(const name of ['sun','basin','cascade','gate','sea','coast'])await encode(sharp(frame(name)),name)
-if(before)await sheet('compare',['TRƯỚC    /    e8eae38','SAU    /    '+report.metadata.spp+' MẪU    ·    '+report.metadata.bounces+' LẦN DỘI'],
+for(const name of ['sun','basin','cascade','gate','sea','coast','market','night','water',
+  'noCaustics','noBounce','storm','clear','introMirror','tea','stall','dawn','introSea','introPlaza'])
+  await encode(sharp(frame(name)),name)
+if(before){
+  const prior=JSON.parse(readFileSync(join(before,'environment.json')))
+  assert.equal(prior.status,'passed')
+  assert.equal(prior.build.slice(0,12),'29e4f44767fb')
+  for(const shot of ['sun','market','basin']){
+    assert.deepEqual(prior.lenses[shot],report.lenses[shot])
+    assert.equal(prior.shots[shot].time,report.shots[shot].time)
+  }
+  await encode(sharp(frame('sun',before)),'previous')
+}
+if(before)await sheet('compare',['TRƯỚC    /    d4f394e','SAU    /    '+report.build.slice(0,12)],
   ['sun','market','basin'].map(key=>[frame(key,before),frame(key)]))
 await sheet('bounce',['TẮT ÁNH SÁNG DỘI','BẬT ÁNH SÁNG DỘI'],[[frame('noBounce'),frame('market')]])
-await sheet('weather',['TRỜI QUANG','SAU MƯA','SƯƠNG BIỂN'],[[frame('clear'),frame('sun'),frame('mist')]],688)
+await sheet('weather',['TRỜI QUANG','SAU MƯA','SƯƠNG BIỂN'],[[frame('clear'),frame('sun'),frame('mist')]],624)
+await sheet('squall',['MƯA','GIÔNG','CHỚP'],[[frame('rain'),frame('storm'),frame('lightning')]],624)
+await sheet('optics',['TẮT VÂN SÁNG','BẬT VÂN SÁNG'],[[frame('noCaustics'),frame('water')]])
+await sheet('cinema',['03,0 s   /   VỌNG LÂU','09,6 s   /   HỒ GƯƠNG','18,0 s   /   QUẢNG TRƯỜNG'],
+  [[frame('introSea'),frame('introMirror'),frame('introPlaza')]],624)
 copyFileSync(join(src,'environment.json'),join(out,'environment.json'))
 console.log('Stored WebGL inspection sheets in',out)
