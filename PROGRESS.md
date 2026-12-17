@@ -47,3 +47,7 @@ The platform gate is not an art sign-off. Boots reached the measured support pla
 ## 2026-12-17 · Sanctuary lighting and coastal water
 
 The production package begins `29e4f44767fb`. See the [engine notes](docs/ENVIRONMENT_DESIGN.md), [handoff](docs/SANCTUARY_LOG.md), [in-engine comparisons](qa/environment/compare.jpg) and [16-frame report](qa/environment/environment.json). Recreate the environment check with `npm run verify:environment`. It uses the shipping WebGL2 renderer. This pass used Chromium software rendering for image checks only. Keep prior GPU speed and mission measurements attached to their own builds. Character assets and game progression are unchanged.
+
+## 2026-12-17 · Coastal lighting and district streaming
+
+Build `bcd1fc6566fc` adds separate room reflection captures, shallow-water refraction and caustics, detailed facades, eight streamed sets of props, weather, a four-entry tide journal, scheduled pedestrians and positional ambience. [Handoff](docs/SANCTUARY_LOG.md) · [32-frame report](qa/tide/environment.json) · [Image comparison](https://broamstuck-cybr.github.io/Project/play/review/). The report uses software WebGL2. The original playable character files are unchanged. The [character study](docs/CHARACTER_PLAN.md) is proposed work.
