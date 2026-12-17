@@ -1,3 +1,4 @@
+import { cutStone, planter } from './masonry.ts'
 import { sculptStack } from './geology.ts'
 import {
   Kit,
@@ -162,8 +163,7 @@ function plaza() {
     k.band(0, 0.26, 0, r + 0.637, 0.066, 0.061, L, light, a, b, 17)
     for (const u of [a, b])
       k.at(0, 0, 0, u, () => {
-        k.box(0, 0.38, r + 0.82, 1.69, 0.81, 1.82, C)
-        k.box(0, 0.85, r + 0.82, 1.82, 0.18, 1.95, I)
+        planter(k,0,r+.82,1.76,1.89,.94)
         for (let j = 0; j < 31; j++)
           k.ball(
             1.4 * (rand() - 0.5),
@@ -180,7 +180,7 @@ function plaza() {
       })
     k.at(0, 0, 0, t + pi / 4, () => {
       for (let j = 0; j < 5; j++)
-        k.box(0.23 * (j % 2), 0.088, 3.74 + j * 0.984, 1.25, 0.17, 0.817, pick([I, C, 0xad9a86]))
+        cutStone(k,[.23*(j%2),.088,3.74+j*.984],[1.25,.17,.817],pick([I,C,0xad9a86]),.042)
     })
     k.at(0, 0, 0, t + 0.37, () => lamp(k, 0, 0, 11.73, true))
   })
@@ -210,8 +210,7 @@ function plaza() {
     [-4.85, -11.7],
     [17, 6],
   ] as const) {
-    k.box(x, 0.21, z, 2.71, 0.44, 1.16, C)
-    k.box(x, 0.43, z, 2.82, 0.11, 1.26, I)
+    planter(k,x,z,2.76,1.2,.48)
     for (let i = 0; i < 85; i++)
       k.ball(
         x + (rand() - 0.5) * 2.44,

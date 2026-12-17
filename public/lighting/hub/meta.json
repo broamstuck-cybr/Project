@@ -1,1 +1,1 @@
-{"width":512,"height":512,"spp":64,"bounces":4,"triangles":478040,"samples":147312,"grid":[15,7,39]}
+{"version":2,"width":512,"height":1024,"spp":96,"bounces":5,"triangles":498136,"lamps":89,"samples":147312,"deck":113441,"grid":[31,11,33],"lobes":6}

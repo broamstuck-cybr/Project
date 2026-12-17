@@ -34,7 +34,7 @@ const licenses = ['three/LICENSE', 'postprocessing/LICENSE.md', '@dimforge/rapie
         'utf8',
       ).trimEnd(),
   )
-  .concat('Mossy Rock · Rob Tuytel (Poly Haven) · CC0-1.0\nhttps://polyhaven.com/a/mossy_rock\nhttps://polyhaven.com/license')
+  .concat('Monastery Stone Floor · https://polyhaven.com/a/monastery_stone_floor\nWeathered Planks · https://polyhaven.com/a/weathered_planks\nMossy Rock · Rob Tuytel (Poly Haven) · CC0-1.0\nhttps://polyhaven.com/a/mossy_rock\nhttps://polyhaven.com/license')
   .join('\n\n')
 writeFileSync(out + '/play/NOTICE.txt', licenses + '\n')
 hashes['play/NOTICE.txt'] = createHash('sha256')

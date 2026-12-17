@@ -19,6 +19,7 @@ export function hubManifest() {
   for (const file of readdirSync(join(base,'assets'))) {
     if (!/^(hub|Roxie|Gus|coastal|rapier_wasm3d_bg)-[A-Za-z0-9_-]+\.(js|css|glb|wasm)$/.test(file) &&
         !/^three(?:-vrm)?\.module-[A-Za-z0-9_-]+\.js$/.test(file) &&
+        !/^detail_(stone|wood)-[A-Za-z0-9_-]+\.webp$/.test(file) &&
         !/^coast_(2k|4k)_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(file))
       throw Error('Unreviewed game asset')
     list.push('assets/' + file)
