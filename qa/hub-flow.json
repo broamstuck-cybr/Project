@@ -1,5 +1,5 @@
 {
-  "build": "3bbc81fb6c92f39c57e5095d4e2c7bb5f080e7f9032d7b9ed504b0d8e3212c77",
+  "build": "81db29941333099737c065e8b158de578b78940f35e9c33c2471c4f0e08e79a9",
   "backend": "native-vulkan",
   "viewport": [
     1280,
@@ -21,7 +21,11 @@
     "recover-incompatible-save"
   ],
   "samples": {
-    "options": 31,
+    "options": 32,
+    "weaponEffects": [
+      "Roxie arrows without blade trail",
+      "Gus blade trail"
+    ],
     "defeated": [
       [
         "1016+",

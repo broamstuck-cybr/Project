@@ -24,3 +24,15 @@
 Rebaked 478,040 static triangles, 147,312 chart samples and 4,095 probes with 64 paths per sample and up to four bounces. Scanned all three half-float outputs for finite nonnegative RGB; expected sizes and the static geometry packing held. The renderer continues to distinguish the baked lightmaps from the moving sun/moon.
 
 The coast now uses spatial draw sectors, a dense near-shore grid and coarser distant water, a sampled shoreline distance, and one shared rain-coverage field for the wet stone and planar water. Preserve the actual water surface and camera. On a stationary or sub-pixel lens change the same 768 × 432 mirror updates at roughly 30 Hz; visible camera motion forces a fresh render. Neither render scale nor native measurement settings are changed. The transparent comet volumes are batched without reducing their coverage. The heaviest checked aerial view remains 337 calls. These changes do not alter walkway collision or the runtime model selection. Full release gates remain separate from the component checks and a single hardware sample.
+
+### Verified platform handoff
+
+Build `81db29941333` passed the native desktop gate at High, 1280 × 720, on Intel ANGLE/Vulkan:
+
+- [16 scene checks](qa/hub-audit.json), peak 337 submitted draws. 52.475% of pixels changed with 3 m parallax and 12.811% changed on the 250 px hero drag. Warm plaza: 343 completed frames in 6.023 s (56.94 FPS, p95 20.0 ms).
+- [14 real-time windows](qa/hub-route.json) passed at 48.90–60.18 FPS. Opening: 1,047 frames in 20.025 s (52.29 FPS); walking: 319 frames in 6.020 s (52.99 FPS); forge 57.94 FPS; seated pergola 60.18 FPS. Earlier iterations and an interrupted Desktop measurement are not presented as passes. This is not a universal performance guarantee.
+- [12 browser input checks](qa/hub-flow.json) passed, including distinct arrow/blade feedback, all four encounter waves, win/loss/retreat and persisted rewards.
+- [Clock/light test](qa/hub-lighting.json) passed all 48 half-hour values in a fixed WebGL2 shot. Midnight vs noon changed 98.123% of pixels beyond the threshold. Returning to midnight had no measurable pixel drift. At a locked exposure and lens, the displayed mean luma rose from 85.016 to 95.475 with bounced light enabled.
+- [Eight same-build render checks](qa/hub-craft.json) passed. The report includes viewer checks; only the new environment frames are published with this milestone. The 4096² color/normal pair loads on demand and returns to the 2048² pair. All captured views reported neither reference textures nor video textures. The private Gus comparison could not be generated without the exact turnaround; published frames are in-engine only.
+
+The platform gate is not an art sign-off. Boots reached the measured support plane and the terrace is quiet enough for character review, but the stock sculpt, costume and profile still differ materially from the supplied motion and reference plates. The drop-in slots intentionally ship empty rather than filling them with a substitute design.

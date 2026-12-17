@@ -1,25 +1,31 @@
 {
-  "build": "3bbc81fb6c92f39c57e5095d4e2c7bb5f080e7f9032d7b9ed504b0d8e3212c77",
+  "build": "81db29941333099737c065e8b158de578b78940f35e9c33c2471c4f0e08e79a9",
   "metrics": {
-    "parallaxPercent": 55.915,
-    "dragPercent": 12.901,
-    "idlePercent": 9.131,
+    "parallaxPercent": 52.475,
+    "dragPercent": 12.811,
+    "idlePercent": 8.2,
     "device": "ANGLE (Intel, Vulkan 1.4.348 (Intel(R) Graphics (RPL-U) (0x0000A7AC)), Intel open-source Mesa driver)",
     "width": 1280,
     "height": 720,
     "preset": "High",
+    "mirror": {
+      "refreshes": 274,
+      "width": 768,
+      "height": 432,
+      "drawn": 172
+    },
     "startMode": "play",
     "endMode": "play",
-    "elapsed": 6020.4000000003725,
-    "frames": 344,
-    "peak": 192,
-    "triangles": 814755,
+    "elapsed": 6023.4000000003725,
+    "frames": 343,
+    "peak": 185,
+    "triangles": 784053,
     "missed": 0,
-    "fps": 57.13906052753616,
+    "fps": 56.94458279376744,
     "frameMs": {
-      "p50": 17.5,
-      "p95": 18.3,
-      "p99": 19.2
+      "p50": 17.7,
+      "p95": 20,
+      "p99": 23.1
     },
     "blocked": false,
     "gl": 0,
@@ -39,11 +45,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 2,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "probe",
       "hero": "Roxie",
       "skinnedBones": 19,
       "drawCalls": 337,
-      "triangles": 1263335,
+      "triangles": 1257632,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -60,11 +147,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 4,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "probe",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 143,
-      "triangles": 682267,
+      "drawCalls": 135,
+      "triangles": 650461,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -81,11 +249,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 5,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "probe",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 127,
-      "triangles": 670491,
+      "drawCalls": 120,
+      "triangles": 638765,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -102,11 +351,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 6,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "probe",
       "hero": "Roxie",
       "skinnedBones": 19,
       "drawCalls": 144,
-      "triangles": 652751,
+      "triangles": 632839,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -123,11 +453,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 7,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "probe",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 223,
-      "triangles": 1076175,
+      "drawCalls": 232,
+      "triangles": 1044408,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -144,11 +555,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 8,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "probe",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 220,
-      "triangles": 1001091,
+      "drawCalls": 216,
+      "triangles": 969108,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -165,11 +657,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 9,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "probe",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 295,
-      "triangles": 1258151,
+      "drawCalls": 297,
+      "triangles": 1241200,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -186,11 +759,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 10,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "probe",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 239,
-      "triangles": 1082299,
+      "drawCalls": 238,
+      "triangles": 1050396,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -207,11 +861,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 11,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "title",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 291,
-      "triangles": 1251515,
+      "drawCalls": 293,
+      "triangles": 1234044,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -228,11 +963,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 11,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "settings",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 291,
-      "triangles": 1251515,
+      "drawCalls": 200,
+      "triangles": 835785,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -249,11 +1065,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 12,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "play",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 266,
-      "triangles": 1196547,
+      "drawCalls": 262,
+      "triangles": 1167912,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -270,11 +1167,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 12,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "system",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 109,
-      "triangles": 471727,
+      "drawCalls": 49,
+      "triangles": 112101,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -291,11 +1269,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 12,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "heroes",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 109,
-      "triangles": 471727,
+      "drawCalls": 49,
+      "triangles": 112101,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -312,11 +1371,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 12,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "heroes",
       "hero": "Gus",
       "skinnedBones": 19,
-      "drawCalls": 106,
-      "triangles": 458143,
+      "drawCalls": 47,
+      "triangles": 93477,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -333,11 +1473,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 12,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Idle",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "play",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 61,
-      "triangles": 291431,
+      "drawCalls": 56,
+      "triangles": 228024,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
@@ -354,11 +1575,92 @@
         "cafe",
         "pergola"
       ],
+      "modelFiles": [],
+      "terrain": {
+        "detail": "2K",
+        "requested": "2K",
+        "albedo": 2048,
+        "normal": 2048
+      },
+      "mirror": {
+        "refreshes": 14,
+        "width": 768,
+        "height": 432
+      },
+      "landmarks": [
+        {
+          "id": "portal",
+          "site": "rift",
+          "height": 18.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "observatory",
+          "site": "spire",
+          "height": 34.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "hero_pavilion",
+          "site": "pavilion",
+          "height": 12.5,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "ruins",
+          "site": "garden",
+          "height": 5.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "forge",
+          "site": "forge",
+          "height": 7.4,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "cafe",
+          "site": "cafe",
+          "height": 7,
+          "status": "absent",
+          "sockets": []
+        },
+        {
+          "id": "pergola",
+          "site": "pergola",
+          "height": 4.8,
+          "status": "absent",
+          "sockets": []
+        }
+      ],
+      "heroes": [
+        {
+          "name": "Gus",
+          "source": "kit/Gus.glb",
+          "state": "Sit",
+          "clips": [],
+          "rejected": []
+        },
+        {
+          "name": "Roxie",
+          "source": "kit/Roxie.glb",
+          "state": "Sit",
+          "clips": [],
+          "rejected": []
+        }
+      ],
+      "bladeTrail": false,
+      "arrows": 0,
       "mode": "sit",
       "hero": "Roxie",
       "skinnedBones": 19,
-      "drawCalls": 115,
-      "triangles": 516151,
+      "drawCalls": 119,
+      "triangles": 444751,
       "gl": 0,
       "noVideoTextures": true,
       "noRefsLoadedAsTextures": true,
