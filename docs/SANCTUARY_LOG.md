@@ -8,3 +8,7 @@ Nhánh tích hợp `work/coastal-sanctuary` tách từ `233c7c0` để bảo to�
 - Bộ phận kiến trúc hai mức chi tiết được xuất bằng Blender. Chạy `blender -b --factory-startup --python "$PWD/tools/hub/build_kit.py"`. Đã kiểm tra đọc lại đủ 10 mesh.
 - Dữ liệu công khai chỉ gồm các trường số, mã nhiệm vụ và tên trình bày cần thiết. Archer 1005 dùng tên Roxie theo chỉ đạo, không thay đổi ID, số sao gốc hoặc chỉ số. Các cột chưa có trong bảng như HP và tỷ lệ chí mạng phải để trống.
 - Mốc tiếp theo là lắp 7 công trình, kiểm tra đường đi, chiếu sáng và chụp phối cảnh. Chưa có bản chơi hoàn chỉnh ở commit này.
+
+## 02 • Hình học
+
+Hai mô-đun north.ts và quarters.ts chứa bảy công trình, cửa vòm, bàn ghế, mái vòm, hai kính thiên văn, năm tinh thể, cơ cấu thiên văn và các vùng đi bộ. Đã chạy kiểm tra kiểu. Cần lắp cảnh, bổ sung địa hình và kiểm tra từ camera trước khi đánh giá tỷ lệ.
