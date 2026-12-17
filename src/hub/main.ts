@@ -6,7 +6,19 @@ import { Game, settings } from './game.ts'
 import { shell } from './shell.ts'
 import kitURL from './kit/coastal.glb?url'
 import { buildWorld } from './world.ts'
-import { atmosphere, lighting, gi, mirror, post, clock, bounce, wind, sun } from './atmosphere.ts'
+import {
+  atmosphere,
+  lighting,
+  gi,
+  mirror,
+  post,
+  clock,
+  day,
+  bounce,
+  wind,
+  sun,
+  activeFar,
+} from './atmosphere.ts'
 const canvas = document.querySelector('canvas')!
 const renderer = new T.WebGLRenderer({
   canvas,
@@ -23,6 +35,25 @@ readKit(await (await fetch(kitURL)).arrayBuffer())
 buildWorld()
 const air = atmosphere()
 lighting()
+// Capture the real procedural sky and ocean once per light preset, outside the per-frame mirror pass.
+const horizon = new T.Scene()
+horizon.add(air.sky.clone(), air.sea.clone())
+const env = new T.WebGLCubeRenderTarget(128, {
+  type: T.HalfFloatType,
+  generateMipmaps: true,
+  minFilter: T.LinearMipmapLinearFilter,
+})
+const envCam = new T.CubeCamera(0.1, 530, env)
+envCam.position.set(0, 5, 0)
+let brightSky: boolean | undefined
+function updateIBL(isDay: boolean) {
+  if (brightSky === isDay) return
+  envCam.update(renderer, horizon)
+  scene.environment = env.texture
+  scene.environmentIntensity = isDay ? 0.42 : 0.29
+  brightSky = isDay
+  renderer.shadowMap.needsUpdate = true
+}
 const connect = await gi()
 const water = mirror()
 const team = await Promise.all([actor(0, connect), actor(1, connect)])
@@ -58,7 +89,7 @@ game.apply = () => {
   }
   renderer.shadowMap.needsUpdate = true
   ;(scene.fog as T.FogExp2).density = settings.Atmosphere
-  camera.far = settings['View distance']
+  camera.far = activeFar.value = settings['View distance']
   camera.updateProjectionMatrix()
   game.dist = settings['Follow distance']
 }
@@ -103,7 +134,8 @@ function audit() {
     if (o instanceof T.Mesh)
       for (const m of [o.material].flat()) {
         Object.values(m).forEach(inspect)
-        if (m.uniforms) Object.values(m.uniforms as Record<string, T.Uniform>).forEach((u) => inspect(u.value))
+        if (m.uniforms)
+          Object.values(m.uniforms as Record<string, T.Uniform>).forEach((u) => inspect(u.value))
       }
   })
   inspect(scene.background)
@@ -141,6 +173,7 @@ function frame(t: number) {
     renderer.shadowMap.needsUpdate = true
     lastShadow = t
   }
+  updateIBL(day.value > 0.52)
   hud()
   renderer.info.reset()
   composer.render(1 / 60)

@@ -5,7 +5,7 @@
     "Exposure": [1, 0.45, 1.65, 0.05],
     "Sharpness": [0.07, 0, 0.18, 0.01],
     "SMAA": [true],
-    "Bloom": [0.39, 0, 1, 0.01],
+    "Bloom": [0.49, 0, 1, 0.01],
     "Bounced light": [true],
     "Reflections": [true],
     "Rain pools": [true],
@@ -13,7 +13,7 @@
     "Shadow atlas": ["2048", "1024", "4096"],
     "Petals": [true],
     "Wind": [true],
-    "Atmosphere": [0.0067, 0.002, 0.02, 0.0001],
+    "Atmosphere": [0.0114, 0.002, 0.02, 0.0001],
     "View distance": [550, 125, 650, 25]
   },
   "Controls": { "Sprint": ["Hold", "Toggle"], "Invert Y": [false], "Interact": ["F", "E"] },

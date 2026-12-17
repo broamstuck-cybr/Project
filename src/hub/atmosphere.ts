@@ -1,4 +1,19 @@
-import { T, scene, ticks, materials, plan, pi, cos, sin, atlas, light, tiles, green, rand } from './kit.ts'
+import {
+  T,
+  scene,
+  ticks,
+  materials,
+  plan,
+  pi,
+  cos,
+  sin,
+  atlas,
+  light,
+  lights,
+  tiles,
+  green,
+  rand,
+} from './kit.ts'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import {
   EffectComposer,
@@ -10,6 +25,7 @@ import {
   SMAAEffect,
   Effect,
 } from 'postprocessing'
+export const activeFar = { value: 550 }
 export const clock = { value: 0 },
   day = { value: 0 },
   bounce = { value: 1 },
@@ -51,17 +67,17 @@ export function atmosphere() {
  vec3 d=normalize(wp-cameraPosition);float h=max(.001,d.y+.017);
  vec3 sun=normalize(vec3(.76,.04+day*.19,-1.));
  float a=distance(d,sun);
- vec3 horizon=mix(vec3(.64,.228,.24),vec3(1.18,.81,.47),day);
- vec3 col=mix(horizon,mix(vec3(.068,.098,.276),vec3(.13,.48,.94),day),smoothstep(.0,.149,h));
- col=mix(col,mix(vec3(.019,.039,.118),vec3(.025,.19,.66),day),smoothstep(.08,.31,h));
+ vec3 horizon=mix(vec3(.91,.36,.26),vec3(1.18,.81,.47),day);
+ vec3 col=mix(horizon,mix(vec3(.068,.098,.276),vec3(.13,.48,.94),day),smoothstep(.0,.25,h));
+ col=mix(col,mix(vec3(.014,.027,.096),vec3(.025,.19,.66),day),smoothstep(.11,.43,h));
  vec2 st=d.xz/(h+.09)*vec2(1.18,1.39);
  float n=clouds(st+tm*.003)+.14*noise(st*2.);
  float rim=smoothstep(.54,.66,n)*smoothstep(.02,.10,h)*(1.-smoothstep(.34,.74,h));
  vec3 puff=mix(vec3(1.,.52,.36),vec3(.038,.036,.104),smoothstep(.56,.78,n));
- col=mix(col,mix(puff,puff*.57+.64,day),rim*.27);
+ col=mix(col,mix(puff,puff*.57+.64,day),rim*.34);
  col+=vec3(1.4,.59,.19)*(.83*exp(-a*6.)+3.2*exp(-a*21.)+2.*(1.-smoothstep(.017,.02,a)));
  vec2 stars=d.xy*650.;float f=hash(floor(stars));
- col+=smoothstep(.985,1.,f)*(1.-smoothstep(.0,.5,length(fract(stars)-.5)))*smoothstep(.055,.22,h)*(1.-day);
+ col+=smoothstep(.992,1.,f)*(1.-smoothstep(.0,.5,length(fract(stars)-.5)))*smoothstep(.055,.22,h)*(1.-day);
  gl_FragColor=vec4(col,1.);`,
     0,
     0,
@@ -70,6 +86,11 @@ export function atmosphere() {
     T.BackSide,
   )
   sky.material.depthWrite = false
+  sky.renderOrder = 20
+  sky.frustumCulled = false
+  ticks.push(() => {
+    sky.scale.setScalar(Math.min(1, (activeFar.value - 0.5) / 390))
+  })
   const sea = surface(
     new T.PlaneGeometry(590, 590, 168, 168),
     `
@@ -91,10 +112,11 @@ export function atmosphere() {
     new T.CircleGeometry(4.12, 80),
     `vec2 p=coord*2.-1.;float r=length(p);
  float a=atan(p.y,p.x)+tm*.61+r*4.7+noise(p*8.)*.31;
- float s=clouds(vec2(cos(a),sin(a))*3.+r*1.7);
- vec3 c=mix(vec3(.001,.008,.047),vec3(.005,.62,1.68),smoothstep(.39,.76,s));
- c+=vec3(1.,1.,.82)*pow(.5+.5*sin(a*5.+12.*s+r*6.),11.)*.41;
- c+=vec3(2.8,1.48,.19)*exp(-r*6.9)+vec3(.2,1.3,2.1)*smoothstep(.89,.994,r);
+ float s=clouds(vec2(cos(a),sin(a))*2.1+r*2.);
+ s+=.047*sin(18.*a+6.*s+r*11.);
+ vec3 c=mix(vec3(.001,.008,.047),vec3(.007,.44,.81),smoothstep(.39,.76,s));
+ c+=vec3(1.,1.,.82)*pow(.5+.5*sin(a*5.+12.*s+r*6.),17.)*.14;
+ c+=vec3(.8,2.,2.8)*exp(-r*10.)+vec3(.2,1.3,2.1)*smoothstep(.89,.994,r);
  gl_FragColor=vec4(c,1.);`,
     0,
     11,
@@ -119,20 +141,20 @@ export function atmosphere() {
   const comet = new T.Group()
   for (const sign of [1, -1]) {
     const curve = new T.CatmullRomCurve3([
-      new T.Vector3(-29, 33, -103),
-      new T.Vector3(5, 49 + sign * 2, -111),
-      new T.Vector3(39, 53 + sign * 5, -131),
-      new T.Vector3(87, 62 + sign * 9, -156),
+      new T.Vector3(-31, 56, -103),
+      new T.Vector3(3, 87 + sign * 4, -111),
+      new T.Vector3(39, 115 + sign * 11, -131),
+      new T.Vector3(87, 146 + sign * 13, -156),
     ])
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < 4; j++) {
       const tail = new T.Mesh(
-        new T.TubeGeometry(curve, 48, 0.126 + j * j * 0.29, 6, false),
+        new T.TubeGeometry(curve, 48, 0.12 + j * j * 0.32, 6, false),
         new T.MeshBasicMaterial({
           color: sign > 0 ? 0x21e2ff : 0xb577ff,
           transparent: true,
           blending: T.AdditiveBlending,
           depthWrite: false,
-          opacity: [0.98, 0.44, 0.12][j],
+          opacity: [0.99, 0.45, 0.14, 0.048][j],
           fog: false,
         }),
       )
@@ -144,6 +166,28 @@ export function atmosphere() {
     )
     head.position.copy(curve.getPoint(0))
     comet.add(head)
+    const sparks = []
+    for (let j = 0; j < 300; j++) {
+      const u = rand() ** 2 * 0.58,
+        v = curve.getPoint(u)
+      sparks.push(v.x + (rand() - 0.5) * (1.6 + u * 15), v.y + (rand() - 0.5) * (1.8 + u * 12), v.z + rand())
+    }
+    const trail = new T.BufferGeometry()
+    trail.setAttribute('position', new T.Float32BufferAttribute(sparks, 3))
+    comet.add(
+      new T.Points(
+        trail,
+        new T.PointsMaterial({
+          color: sign === 1 ? 0xa9fcff : 0xffbcfc,
+          size: 0.31,
+          depthWrite: false,
+          transparent: true,
+          opacity: 0.82,
+          blending: T.AdditiveBlending,
+          fog: false,
+        }),
+      ),
+    )
   }
   scene.add(comet)
   const particles = new T.BufferGeometry(),
@@ -154,15 +198,44 @@ export function atmosphere() {
     p[i + 2] = rand() * 36 - 20
   }
   particles.setAttribute('position', new T.BufferAttribute(p, 3))
-  const petals = new T.Points(particles, new T.PointsMaterial({ color: 0xffc193, size: 0.063 }))
+  const petals = new T.Points(particles, new T.PointsMaterial({ color: 0xffc193, size: 0.036 }))
+  petals.material.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `vec2 leaf=gl_PointCoord-.5;
+      if(dot(leaf,leaf*vec2(1.,2.4))>.22)discard;
+      #include <opaque_fragment>`,
+    )
+  }
   scene.add(petals)
+  // Integrate the radial scattering profile on the near shell of each lantern.
+  const halo = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1.35, 1),
+    new T.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `varying vec3 offset; varying vec3 eye;
+    void main(){vec4 pos=modelViewMatrix*instanceMatrix*vec4(position,1.);
+    eye=-pos.xyz;offset=mat3(modelViewMatrix)*position;
+    gl_Position=projectionMatrix*pos;}`,
+      fragmentShader: `uniform float day; varying vec3 offset;varying vec3 eye;
+    void main(){float r=length(cross(normalize(eye),offset));
+    float falloff=exp(-5.3*r)*(1.-smoothstep(.8,1.25,r));
+    gl_FragColor=vec4(1.7,.57,.084,falloff*(1.-day*.72));}`,
+    }),
+    lights.length,
+  )
+  lights.forEach(([x, y, z], i) => halo.setMatrixAt(i, new T.Matrix4().makeTranslation(x, y, z)))
+  scene.add(halo)
   ticks.push((t) => {
     comet.position.set(1.4 * cos(t * 0.11), sin(t * 0.16), 0)
     comet.visible = day.value < 0.52
     petals.position.x = 1.9 * sin(t * 0.53)
     petals.position.y = -1.8 + 1.76 * sin(t * 0.36)
   })
-  return { petals, comet }
+  return { petals, comet, sky, sea }
 }
 export function mirror() {
   const g = new T.CircleGeometry(8.25, 96)
@@ -228,7 +301,7 @@ export function lighting() {
   sun.shadow.normalBias = 0.034
   sun.shadow.radius = 2
   scene.add(sun, ambient)
-  scene.fog = new T.FogExp2(0x544e7c, 0.0067)
+  scene.fog = new T.FogExp2(0x967f95, 0.0114)
   for (const [x, y, z, c, power] of [
     [0, 8, -22, 0x12dbff, 19],
     [-18, 2, 12, 0xff803a, 18],
@@ -295,7 +368,7 @@ export async function gi() {
       s.fragmentShader = s.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
- ${k === light ? 'totalEmissiveRadiance=diffuseColor.rgb*1.35;' : ''}
+ ${k === light ? 'totalEmissiveRadiance=diffuseColor.rgb*vec3(2.85,1.9,1.64)*(.73+.27*noise(wp.xy*1.4+wp.z));' : ''}
  ${
    k === tiles
      ? `vec2 xy=wp.xz*vec2(.78,1.24);xy.x+=.5*mod(floor(xy.y),2.);
@@ -305,7 +378,13 @@ export async function gi() {
      : ''
  }
  ${k === 7 ? 'diffuseColor.rgb*=.41+clouds(wp.xz*1.45+wp.y*.067)+.19*noise(wp.xz*11.+wp.y);' : ''}
- ${k === 5 ? 'diffuseColor.rgb*=.42+.74*noise(wp.xz*9.+wp.y*3.);' : ''}
+ ${
+   k === 5
+     ? `float petal=noise((wp.xz+wp.y*.61)*18.);
+ diffuseColor.rgb*=.61+.38*noise(wp.xz*8.+wp.y*3.)+.23*smoothstep(.52,.66,petal);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.64,.39),.18*smoothstep(.67,.76,petal));`
+     : ''
+ }
  ${[0, 2, 6, 7].includes(k) ? 'diffuseColor.rgb*=.69+.27*noise((wp.xy+wp.z*.71)*4.)+.16*noise((wp.xz+wp.y)*51.);' : ''}`,
       )
       if (k === -1)
@@ -352,12 +431,17 @@ export function post(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
     'Detail',
     `uniform float amount;void mainImage(const in vec4 c,const in vec2 uv,out vec4 dst){
  vec3 blur=texture2D(inputBuffer,uv+vec2(texelSize.x,0.)).rgb+texture2D(inputBuffer,uv-vec2(texelSize.x,0.)).rgb+texture2D(inputBuffer,uv+vec2(0.,texelSize.y)).rgb+texture2D(inputBuffer,uv-vec2(0.,texelSize.y)).rgb;
- dst=vec4(max(vec3(0.),c.rgb+(4.*c.rgb-blur)*amount),c.a);}`,
+ vec3 rgb=max(vec3(0.),c.rgb+(4.*c.rgb-blur)*amount);
+ vec2 p=uv-.5;
+ rgb*=1.-.26*smoothstep(.14,.54,dot(p,p));
+ dst=vec4(rgb,c.a);}`,
     { uniforms: new Map([['amount', new T.Uniform(0.08)]]) },
   )
   const aa = new EffectPass(camera, new SMAAEffect())
   composer.addPass(new RenderPass(scene, camera))
-  composer.addPass(new EffectPass(camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
+  composer.addPass(
+    new EffectPass(camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })),
+  )
   composer.addPass(new EffectPass(camera, sharp))
   composer.addPass(aa)
   return { composer, bloom, sharp, aa }

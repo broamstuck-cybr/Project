@@ -84,6 +84,17 @@ export function rift() {
     k.stairs(u.width, run, h)
     k.beam([0, -0.7, 0], [0, h - 0.72, -run], u.width, 1.36, C, 0)
   })
+  for (const sign of [-1, 1]) {
+    for (let j = 0; j < 4; j++) {
+      const z = 5.22 + (run * j) / 3,
+        y = h * (1 - j / 3)
+      const x = sign * (u.width * 0.5 + 0.45)
+      k.box(x, y - 0.35, z, 0.82, 1.72, 0.8, C)
+      k.box(x, y + 0.42, z, 0.98, 0.16, 0.94, I)
+      k.box(x, y + 0.53, z, 0.94, 0.08, 0.89, G, bronze)
+      lamp(k, x, y + 0.6, z)
+    }
+  }
   k.path(0, h, 4.92, 7.5, 0.77)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 32; i++) {
@@ -237,14 +248,20 @@ export function spire() {
       full = Math.hypot(nx - x, nz - z),
       len = full - 2.52,
       slope = ny - y
-    route.at(x + ((nx - x) * 1.26) / full, y, z + ((nz - z) * 1.26) / full, Math.atan2(x - nx, z - nz), () => {
-      route.stairs(3.04, len, slope)
-      route.beam([0, -0.4, 0], [0, slope - 0.4, -len], 3.48, 0.62, C, 0)
-      for (const t of [0.3, 0.79]) {
-        const top = y + slope * t - 0.43
-        route.box(0, top / 2 - y, -len * t, 3.02, top, 0.88, C)
-      }
-    })
+    route.at(
+      x + ((nx - x) * 1.26) / full,
+      y,
+      z + ((nz - z) * 1.26) / full,
+      Math.atan2(x - nx, z - nz),
+      () => {
+        route.stairs(3.04, len, slope)
+        route.beam([0, -0.4, 0], [0, slope - 0.4, -len], 3.48, 0.62, C, 0)
+        for (const t of [0.3, 0.79]) {
+          const top = y + slope * t - 0.43
+          route.box(0, top / 2 - y, -len * t, 3.02, top, 0.88, C)
+        }
+      },
+    )
   })
   route.finish('causeway')
   k.finish('spire')
@@ -257,6 +274,22 @@ export function lamp(k: Kit, x: number, y: number, z: number, post = false) {
   }
   k.mod('Lantern', x, y, z, 0.48, 0.73, L, light, 1)
   for (const dy of [0.085, 0.56]) k.cyl(x, y + dy, z, 0.26, 0.086, G, bronze, 6, 0.72)
+  for (let i = 0; i < 6; i++) {
+    const dx = sin((i * pi) / 3) * 0.203,
+      dz = cos((i * pi) / 3) * 0.203
+    k.beam(
+      [x + dx * 0.88, y + 0.08, z + dz * 0.88],
+      [x + dx * 1.19, y + 0.56, z + dz * 1.19],
+      0.018,
+      0.018,
+      B,
+      bronze,
+    )
+  }
+  if (!post) {
+    k.cyl(x, y - 0.045, z, 0.025, 0.24, G, bronze, 6)
+    k.cyl(x, y - 0.181, z, 0.048, 0.155, 0xb33624, 0, 7, 0.31)
+  }
   k.cyl(x, y + 0.696, z, 0.25, 0.23, B, bronze, 6, 0.14)
   lights.push(k.point(x, y + 0.27, z))
 }

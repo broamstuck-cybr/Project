@@ -32,16 +32,24 @@ import { cafe, forge, garden, pavilion, pergola } from './quarters.ts'
 const leaves = [0x425934, 0x587743, 0x798d44, 0x9d9b4c]
 export function tree(k: Kit, x: number, y: number, z: number, size: number, tone = 0) {
   const colors =
-    tone === 1 ? [0xdf7e98, 0xfcb1be, 0xf48eae, 0xf6cacc] : tone === 2 ? [0xffb241, 0xe66b39, 0xff9837] : leaves
-  const p = (a: number, h: number, r: number): P => [x + size * r * sin(a), y + size * h, z + size * r * cos(a)]
-  k.beam([x, y, z], p(1, 0.65, 0.096), 0.13 * size, 0.12 * size, B, wood, true)
+    tone === 1
+      ? [0xdf7e98, 0xfcb1be, 0xf48eae, 0xf6cacc]
+      : tone === 2
+        ? [0xffb241, 0xe66b39, 0xff9837]
+        : leaves
+  const p = (a: number, h: number, r: number): P => [
+    x + size * r * sin(a),
+    y + size * h,
+    z + size * r * cos(a),
+  ]
+  k.beam([x, y, z], p(1, 0.65, 0.096), 0.082 * size, 0.078 * size, B, wood, true)
   circle(8, (a) => {
     const h = 0.62 + rand() * 0.43,
       r = (1.35 - h) * 0.64,
       q = p(a, h, r)
-    k.beam(p(1, 0.44 + rand() * 0.16, 0.064), q, 0.055 * size, 0.055 * size, B, wood, true)
+    k.beam(p(1, 0.44 + rand() * 0.16, 0.064), q, 0.034 * size, 0.032 * size, B, wood, true)
     for (let j = 0; j < 23; j++) {
-      const w = (0.046 + 0.124 * rand()) * size
+      const w = (0.051 + 0.109 * rand()) * size
       k.ball(
         q[0] + (rand() - 0.5) * size * 0.36,
         q[1] + (rand() - 0.4) * 0.26 * size,
@@ -81,11 +89,22 @@ function coast() {
       if (islands.some(([u = 0, v = 0, h = 1], j) => j !== i && Math.hypot(X - u, Z - v) < h - 0.04)) return
       const w = rand() * 2.2 + 1.61
       k.at(X, -7.8, Z, a, () => {
-        k.cyl(0, 0, -1.22, w, 12.28 - rand() * 2, pick([0x8c7d72, 0x73645c, 0x776764, 0x4d4654]), rock, 5, 0.59)
+        k.cyl(
+          0,
+          0,
+          -1.22,
+          w,
+          12.28 - rand() * 2,
+          pick([0x8c7d72, 0x73645c, 0x776764, 0x4d4654]),
+          rock,
+          5,
+          0.59,
+        )
         k.ball(0, -2.86, 0.6, w, 4 + rand() * 2.7, 2.99, 0x514e55, rock)
         k.ball(0, 6.3, -0.04, w * 0.7, 0.76, 1.74, 0x8e8073, rock)
         k.ball(0, 6.96, 0, w * 0.67, 0.34, 1.46, pick(leaves), green)
-        for (let j = 0; j < 4; j++) k.ball(rand(), 6.4 - j * 0.35, 1.04, 0.46, 0.61, 0.41, pick(leaves), green)
+        for (let j = 0; j < 4; j++)
+          k.ball(rand(), 6.4 - j * 0.35, 1.04, 0.46, 0.61, 0.41, pick(leaves), green)
       })
     })
   })
@@ -109,6 +128,18 @@ function coast() {
     const r = 31 + rand() * 24
     back.ball(r * sin(a), -12, r * cos(a), 1.91, rand() * 6.2, 2.7, 0x6b6270, rock)
   })
+  for (let i = 0; i < 42; i++) {
+    const a = i * 2.39996,
+      r = 110 + 47 * sin(i * 0.19) ** 2,
+      h = 17 + 19 * sin(a * 4.6) ** 4
+    if (cos(a - 2.28) > 0.89) continue
+    for (let j = 0; j < 6; j++) {
+      const az = a + 0.052 * (j - 3),
+        w = 8 + 4 * cos(j * 1.93)
+      const peak = h * (0.41 + 0.54 * sin(j * 0.91 + i) ** 2)
+      back.cyl(r * sin(az), peak / 2 - 12, r * cos(az), w, peak, 0x605c7c, rock, 7, 0.21 + 0.22 * cos(j) ** 2)
+    }
+  }
   back.finish('sea stacks')
 }
 function plaza() {
@@ -201,6 +232,14 @@ function plaza() {
 function street() {
   const k = new Kit()
   for (const [a, b] of [
+    [
+      [-12.7, 8.05, 6.1],
+      [-3.92, 6.35, -10.7],
+    ],
+    [
+      [12.7, 8.05, 6.1],
+      [3.92, 6.35, -10.7],
+    ],
     [
       [-15, 7, 8],
       [-10, 6, -9],

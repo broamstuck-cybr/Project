@@ -32,10 +32,51 @@ export const stone = 0,
 const cube = new T.BoxGeometry(),
   round = new T.IcosahedronGeometry(1, 0),
   up = new T.Vector3(0, 1, 0)
-const foliageGeometry = round.clone()
-const baseCount = foliageGeometry.getAttribute('position').count
-foliageGeometry.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(baseCount * 3).fill(1), 3))
-foliageGeometry.setAttribute('uv1', new T.Float32BufferAttribute(new Float32Array(baseCount * 2).fill(-1), 2))
+// A tuft is one closed crown with 18 folded leaves breaking its outline.
+// Keep it non-indexed so the same surface can be sampled by the native baker.
+function makeCrown() {
+  const p: number[] = [],
+    normals: number[] = [],
+    rgb: number[] = []
+  function vertex(v: T.Vector3, shade: number) {
+    p.push(...v.toArray())
+    normals.push(...v.clone().normalize().toArray())
+    rgb.push(shade, shade, shade)
+  }
+  const src = round.getAttribute('position')
+  for (let j = 0; j < src.count; j++) {
+    const pt = new T.Vector3().fromBufferAttribute(src, j)
+    vertex(pt.multiplyScalar(0.72 + 0.11 * sin(pt.x * 17 + pt.z * 6)), 0.68 + pt.y * 0.18)
+  }
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.399963,
+      h = (i + 0.5) / 9 - 1,
+      r = Math.sqrt(1 - h * h)
+    const n = new T.Vector3(r * cos(a), h, r * sin(a))
+    const s = new T.Vector3(-sin(a), 0, cos(a))
+    const t = new T.Vector3().crossVectors(n, s)
+    const root = n.clone().multiplyScalar(0.46).addScaledVector(t, 0.14)
+    const tip = n
+      .clone()
+      .multiplyScalar(0.97 + 0.17 * sin(7 * i))
+      .addScaledVector(t, -0.31)
+    const left = n.clone().multiplyScalar(0.87).addScaledVector(s, 0.28)
+    const right = n.clone().multiplyScalar(0.81).addScaledVector(s, -0.23)
+    vertex(root, 0.51)
+    vertex(left, 0.97)
+    vertex(tip, 1.1)
+    vertex(root, 0.51)
+    vertex(tip, 1.1)
+    vertex(right, 0.85)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+  g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
+  g.setAttribute('uv1', new T.Float32BufferAttribute(new Float32Array((p.length / 3) * 2).fill(-1), 2))
+  return g
+}
+const foliageGeometry = makeCrown()
 const cylinders = new Map<string, T.BufferGeometry>()
 export const modules = new Map<string, T.BufferGeometry>()
 // Read only static geometry. The kit is also a stand-alone, textured glTF for other engines.
@@ -168,7 +209,11 @@ export class Kit {
   }
   ball(x: number, y: number, z: number, w: number, h: number, d: number, c: number, k = 0) {
     if (k === green) {
-      const m = new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z).premultiply(this.frame)
+      const m = new T.Matrix4()
+        .makeScale(w, h, d)
+        .multiply(new T.Matrix4().makeRotationY(x * 37 + z * 19))
+        .setPosition(x, y, z)
+        .premultiply(this.frame)
       this.foliage.push({ m, c })
       return
     }
@@ -280,15 +325,25 @@ export class Kit {
     const out = new T.Group()
     out.name = name
     if (this.foliage.length) {
-      const leaves = new T.InstancedMesh(foliageGeometry, materials[green]!, this.foliage.length)
-      this.foliage.forEach(({ m, c }, i) => {
-        leaves.setMatrixAt(i, m)
-        leaves.setColorAt(i, col.setHex(c))
-      })
-      leaves.name = name + ' foliage'
-      leaves.castShadow = leaves.receiveShadow = true
-      leaves.userData.kind = green
-      out.add(leaves)
+      // Disjoint sectors keep the far side of the island out of the main and reflected frusta.
+      const buckets = new Map<number, typeof this.foliage>()
+      for (const leaf of this.foliage) {
+        const e = leaf.m.elements
+        const sector = name === 'plaza' ? Math.floor(4 + (4 * Math.atan2(e[12], e[14])) / pi) : 0
+        if (!buckets.has(sector)) buckets.set(sector, [])
+        buckets.get(sector)!.push(leaf)
+      }
+      for (const group of buckets.values()) {
+        const leaves = new T.InstancedMesh(foliageGeometry, materials[green]!, group.length)
+        group.forEach(({ m, c }, i) => {
+          leaves.setMatrixAt(i, m)
+          leaves.setColorAt(i, col.setHex(c))
+        })
+        leaves.name = name + ' foliage'
+        leaves.castShadow = leaves.receiveShadow = true
+        leaves.userData.kind = green
+        out.add(leaves)
+      }
       this.foliage = []
     }
     for (const [k, b] of this.bins) {
@@ -316,6 +371,7 @@ export const materials = Array.from(
       vertexColors: true,
       roughness: [0.78, 0.32, 0.59, 0.4, 0.14, 0.83, 0.68, 0.92][k]!,
       metalness: k === bronze ? 0.74 : 0,
+      ...(k === green ? { side: T.DoubleSide } : {}),
       ...(k === glass ? { transparent: true, opacity: 0.58, side: T.DoubleSide, depthWrite: false } : {}),
     }),
 )

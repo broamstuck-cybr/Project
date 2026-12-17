@@ -56,3 +56,9 @@ Camera dùng Rapier quét hình cầu dọc tay đòn. Đã tách bệ trưng b�
 Theo yêu cầu, chuyển cả chín mốc trước vào main cùng hồ sơ QA. Đã gỡ thư viện ảnh cũ khỏi trang đầu, giữ lại màn Moonlit và các tài nguyên lịch sử để tái hiện bản cũ. Bản dựng thành công. Bộ đo trên Chromium 1280 × 720 ở ac9692f kiểm tra 16 góc, cao nhất 308 lệnh vẽ, không có lỗi WebGL hoặc console. Thay đổi điểm ảnh khi dịch máy 3 m, kéo 250 px và để yên một giây lần lượt là 60,359%, 19,366% và 24,705%. Phép đo cuối bao gồm chuyển động nền.
 
 Máy không có thiết bị /dev/dri. SwiftShader đạt 0,33 FPS khi có tiến trình quay và 0,64 FPS khi chạy riêng. Điều kiện 45 FPS vẫn trượt và bộ kiểm tra trả về mã 1. Đây là bản đang phát triển. Cần đo lại trên GPU thực trước khi kết luận tốc độ. Đối chiếu ảnh mới cho thấy tán cây còn góc cạnh, viền tóc và tay áo còn cứng, sáng tối các mặt đá thiếu phân lớp và đèn lồng chưa nổi trên bầu trời. Chưa đạt mức ảnh mẫu.
+
+## 11 • Lượt chỉnh hình sau khi tích hợp
+
+Các ảnh đầu cho thấy hình đa diện lớn ở tán cây, thiếu tương phản trong kim loại, đốm sáng hình vuông trên trời, sao chổi trùng cổng và cảnh lia qua quán đổi hướng quá gắt. Thay tán bằng cụm lá gấp nếp có pháp tuyến hướng ra ngoài. Mở thêm các lớp đảo xa, dây đèn, đèn chân thang và quầng tán xạ. Capture bầu trời và biển vào cubemap HDR theo chế độ ánh sáng. Tách ba đoạn Catmull–Rom ở giây 7 và 14, giữ máy ổn định ở cảnh rút cuối.
+
+Xuất lại hai rig với viền áo, tà sau và nẹp giáp bằng Blender 5.3. Đã chạy lại bản bake 32 mẫu, 3 lần dội, 478.040 tam giác cùng 4.095 điểm dò. Kiểm tra các điểm máy giây 0, 6,95, 7–14, 16, 18 và 20. Bản dựng và bài kiểm tra di chuyển qua bậc đều đạt. Bộ ảnh trong qa sẽ được cập nhật sau lượt đo tiếp.
