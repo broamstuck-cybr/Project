@@ -1,6 +1,7 @@
 import { carve } from './ornament.ts'
 import {
   Kit,
+  T,
   landmark,
   plan,
   animate,
@@ -25,6 +26,42 @@ import {
   pick,
 } from './kit.ts'
 import { crystal, lamp, glazing } from './north.ts'
+
+// Recesses are probe-lit additions. Do not allocate new static atlas charts:
+// the solid wall and all downstream chart addresses still match the shipped bake.
+type WindowCorner = [number, number, number]
+const rectangle = (w: number, h: number, z: number): WindowCorner[] =>
+  [[-w, -h, z], [w, -h, z], [w, h, z], [-w, h, z]]
+function windowRing(outer: WindowCorner[], inner: WindowCorner[]) {
+  const positions = [], indices = []
+  for (let i=0; i<4; i++) {
+    const next = (i+1)%4, first = i*4
+    positions.push(...outer[i]!, ...outer[next]!, ...inner[next]!, ...inner[i]!)
+    indices.push(first,first+1,first+2,first,first+2,first+3)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  g.setIndex(indices)
+  g.computeVertexNormals()
+  return g
+}
+const frontAperture = rectangle(1.25,1.78,.32)
+const deepReturns = windowRing(frontAperture, rectangle(1.196,1.727,.006))
+const dressedCasing = windowRing(rectangle(1.36,1.89,.327),frontAperture)
+const sillStone = new T.BoxGeometry()
+function pavilionRecess(k: Kit, x: number, y: number) {
+  // The pane backs up to z=2.09, leaving an air gap to the backing at 2.075.
+  k.box(x,y,2.105,2.403,3.470,.030,L,light)
+  k.add(deepReturns,x,y,2.1,1,1,1,0xad967f)
+  k.add(dressedCasing,x,y,2.1,1,1,1,0xd9c2a5)
+  k.add(sillStone,x,y-1.826,2.33,2.78,.095,.335,0xcbaf8b)
+  k.add(sillStone,x,y-1.885,2.285,2.65,.055,.225,0xb49676)
+  // Sash depth is visible on a grazing view, but the pane still carries the
+  // original lamp schedule; this is not a second emitter or a darker grade.
+  for (const side of [-1,0,1]) k.box(x+side*1.243,y,2.375,.073,3.58,.105,B,bronze)
+  k.box(x,y+.86,2.374,2.52,.08,.103,B,bronze)
+}
+
 export function pavilion() {
   const k = landmark('pavilion'),
     { floor: y, gallery: g, height: h, width: w, depth: d } = plan.pavilion
@@ -43,9 +80,12 @@ export function pavilion() {
       for (const j of [3.34, 6.21]) {
         const x = j * s
         k.box(x, level + 2, 1.92, 2.85, 4, 0.31, 0x996e52)
-        k.box(x, level + 2, 2.1, 2.45, 3.52, 0.12, level === g ? 0x90aec2 : L, level === g ? glass : light)
-        for (const o of [-1.19, 0, 1.19]) k.box(x + o, level + 2, 2.22, 0.085, 3.74, 0.14, B, bronze)
-        k.box(x, level + 2.86, 2.21, 2.54, 0.105, 0.12, B, bronze)
+        if(level===y) pavilionRecess(k,x,level+2)
+        else {
+          k.box(x, level + 2, 2.1, 2.45, 3.52, 0.12, 0x90aec2, glass)
+          for (const o of [-1.19, 0, 1.19]) k.box(x + o, level + 2, 2.22, 0.085, 3.74, 0.14, B, bronze)
+          k.box(x, level + 2.86, 2.21, 2.54, 0.105, 0.12, B, bronze)
+        }
       }
     k.rail([1.72 * s, g, 4], [8 * s, g, 4])
     k.rail([8 * s, g, 4], [8 * s, g, -3.96])
