@@ -8,7 +8,7 @@
     "dev:hub": "vite --open /hub.html",
     "build:hub": "tsc --noEmit -p tsconfig.hub.json && vite build --config vite.hub.config.ts",
     "route:hub": "npm run build:hub && node scripts/route-hub.mjs",
-    "verify:hub": "node scripts/test-hub-timing.mjs && node scripts/test-hub-state.mjs && node scripts/test-model-policy.mjs && node scripts/test-hero-loader.mjs && node scripts/test-landmarks.mjs && node scripts/test-viewer-studio.mjs && node scripts/test-rift.mjs && node scripts/test-sanctuary.mjs && npm run build:hub && node scripts/verify-hub.mjs",
+    "verify:hub": "node scripts/test-hub-timing.mjs && node scripts/test-hub-state.mjs && node scripts/test-roxie-frost.mjs && node scripts/test-model-policy.mjs && node scripts/test-hero-loader.mjs && node scripts/test-landmarks.mjs && node scripts/test-viewer-studio.mjs && node scripts/test-rift.mjs && node scripts/test-sanctuary.mjs && npm run build:hub && node scripts/verify-hub.mjs",
     "flow:hub": "npm run build:hub && node scripts/flow-hub.mjs",
     "gate:hub": "npm run verify:hub && node scripts/route-hub.mjs && node scripts/flow-hub.mjs && node scripts/light-check.mjs",
     "craft:hub": "npm run build:hub && node scripts/capture-craft.mjs",

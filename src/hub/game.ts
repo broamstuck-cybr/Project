@@ -1,4 +1,4 @@
-import { BowVfx } from './projectile.ts'
+import { BowVfx, roxieLead } from './projectile.ts'
 import { T, plan, scene, pi, tau, sin, cos, Kit, A, G, light, bronze } from './kit.ts'
 import { ground } from './world.ts'
 import { cinematic } from './cinema.ts'
@@ -199,6 +199,7 @@ export class Game {
       return
     }
     const z = zones[i]!
+    this.bow.clear()
     this.player.fromArray(z.pos)
     this.yaw = z.yaw
     this.elevation = this.vy = 0
@@ -216,6 +217,7 @@ export class Game {
     this.pitch = 0.17
   }
   swap(i: number) {
+    if (this.active !== i) this.bow.clear()
     this.actors[i]!.root.rotation.y = this.actors[this.active]!.root.rotation.y
     this.active = i
     this.paint()
@@ -288,7 +290,7 @@ export class Game {
     tone(213 + slot * 95, 0.13 * settings.Effects, 0.34)
     const targets = this.wave < 0 ? [] :
       this.foes.filter(f => f.visible && f.position.distanceTo(this.player) <= move.reach)
-    if (this.active === 1) this.bow.release(this.actors[1]!, this.camera, targets.map(f => {
+    if (this.active === 1) this.bow.release(this.actors[1]!, this.camera, roxieLead(targets,slot,mission.boss).map(f => {
       const at = f.position.clone()
       at.y += f.scale.y * 1.04
       return at
@@ -530,7 +532,7 @@ export class Game {
         m === 'intro' || m === 'title',
       ),
     )
-    this.bow.update(this.actionTime, m === 'play')
+    this.bow.update(this.actionTime, m === 'play', settings['Reduced motion'])
     this.slash.visible = this.active === 0 && hit > 0 && m === 'play'
     if (this.slash.visible) {
       this.slash.position.copy(a.position)

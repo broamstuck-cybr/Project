@@ -36,3 +36,10 @@ Build `81db29941333` passed the native desktop gate at High, 1280 × 720, on Int
 - [Eight same-build render checks](qa/hub-craft.json) passed. The report includes viewer checks; only the new environment frames are published with this milestone. The 4096² color/normal pair loads on demand and returns to the 2048² pair. All captured views reported neither reference textures nor video textures. The private Gus comparison could not be generated without the exact turnaround; published frames are in-engine only.
 
 The platform gate is not an art sign-off. Boots reached the measured support plane and the terrace is quiet enough for character review, but the stock sculpt, costume and profile still differ materially from the supplied motion and reference plates. The drop-in slots intentionally ship empty rather than filling them with a substitute design.
+
+## 2026-12-17 · Verified Roxie R feedback checkpoint
+
+- The first cyan shaft starts at the bow when R is accepted. When the boss is already one of the accepted targets, that shaft points to the boss; other shots unfold behind it. The original damage order, reach, cooldown and save rules are unchanged.
+- Real browser input on the Rift encounter verified the first submitted shot with the boss health moving from 420 to 206, matching the live control. Nonboss priority is unchanged. Reduced Motion keeps the arrows without the added wake, and pause cancels active effects without replaying them.
+- Build 20fbf480bf11 passed CPU checks, 16 native Vulkan views (337 peak draws) and the unchanged steady-play gate at High, 1280 × 720: 280 frames in 6.016 s (46.54 FPS; p95 31.9 ms). A stock control in the agreed quiet window measured 60.07 FPS. Two earlier candidate runs during concurrent Blender work fell below the gate; this pass is not a performance-parity or sustained-combat claim.
+- This is a skill-feedback checkpoint: no new hero models, replacement clips, MAX graphics, reference images, or character footage. Reproduce with npm run verify:hub and only on pass run node scripts/stage-site.mjs --game-only.

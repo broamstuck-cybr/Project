@@ -95,7 +95,10 @@ const studio = createViewerStudio(scene, {
   anchor: new T.Vector3(0,9.2,27.32), facing: -2.73,
   subjects: team.map(c=>c.root), pedestal: game.pedestal, backdrop: [],
 })
-if (import.meta.hot) import.meta.hot.dispose(() => studio.dispose())
+if (import.meta.hot) import.meta.hot.dispose(() => {
+  studio.dispose()
+  game.bow.dispose()
+})
 const resize = () => {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
