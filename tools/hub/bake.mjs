@@ -15,7 +15,7 @@ const slender = testSlender ? slenderAutumnTuft() : null
 let changedCrowns = 0
 
 readKit(fs.readFileSync('src/hub/kit/coastal.glb').buffer)
-buildWorld()
+buildWorld({ copperCanopy: testSlender })
 const inventory = new Set(listModelFiles())
 const swaps = await loadLandmarks(inventory, async key => readLocalModel(key), {
   headless: true,
@@ -71,7 +71,12 @@ scene.traverse((o) => {
       const replace = slender && o.userData.kind === green && isAutumnPigment(color)
       const pp = replace ? slender.attributes.position : p
       const tint = replace ? slender.attributes.color : null
-      if (replace) changedCrowns++
+      if (replace) {
+        const previewHex = o.userData.previewColors?.[instance]
+        if (previewHex === undefined) throw Error('Missing canonical copper palette for autumn crown')
+        color.setHex(previewHex)
+        changedCrowns++
+      }
       for (let j = 0; j < pp.count; j += 3) {
         let shade = 0
         for (let n = j; n < j + 3; n++) {
@@ -101,7 +106,7 @@ fs.mkdirSync(dir + '/.cache', { recursive: true })
 fs.writeFileSync(dir + '/.cache/pass.bin', new Float32Array(out))
 console.log('Packed', out[2], 'triangles,', lights.length, 'lanterns and',
   swaps.filter(row => row.status === 'loaded').length, 'drop-in landmarks')
-if (testSlender) console.log('Preview shadow geometry for',changedCrowns,'autumn crowns (stock base pigment)')
+if (testSlender) console.log('Preview shadow geometry for',changedCrowns,'autumn crowns (matched copper pigment)')
 if (packOnly) process.exit(0)
 fs.mkdirSync('public/lighting/hub', { recursive: true })
 fs.mkdirSync(dir + '/public/lighting', { recursive: true })
