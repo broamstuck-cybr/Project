@@ -1,0 +1,195 @@
+"""Build the two portable skinned Sanctuary characters. Y is up in the model tables."""
+import bpy, math, random
+from mathutils import Vector
+from math import sin, cos, pi
+from pathlib import Path
+out=Path(__file__).resolve().parents[2]/'src/hub/kit'
+def xyz(p): return (p[0],-p[2],p[1])
+def build(f):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    random.seed(13)
+    arm=bpy.data.armatures.new('Skeleton')
+    rig=bpy.data.objects.new('Roxie' if f else 'Gus',arm)
+    bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active=rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    def bone(name,a,b,parent=None):
+        b1=arm.edit_bones.new(name)
+        b1.head,b1.tail=xyz(a),xyz(b)
+        if parent:b1.parent=arm.edit_bones[parent]
+    bone('Root',(0,0,0),(0,.25,0))
+    bone('Hips',(0,.898,0),(0,1.033,0),'Root')
+    bone('Spine',(0,1.033,0),(0,1.39,0),'Hips')
+    bone('Head',(0,1.39,0),(0,1.67,0),'Spine')
+    bone('Eyes',(0,1.54,.102),(0,1.56,.102),'Head')
+    for s in (-1,1):
+        side='L' if s>0 else 'R'
+        def pt(x,y,z=0): return (s*x,y,z)
+        bone('Thigh'+side,pt(.09,.893),pt(.104,.48,.015),'Hips')
+        bone('Calf'+side,pt(.104,.48,.015),pt(.123,.088),'Thigh'+side)
+        bone('Arm'+side,pt(.178,1.334),pt(.247,1.084),'Spine')
+        bone('Elbow'+side,pt(.247,1.084),pt(.249,.859,.047),'Arm'+side)
+        bone('Ribbon'+side,pt(.07,1.31,-.069),pt(.17,.99,-.14),'Spine')
+        bone('Silk'+side,pt(.17,.99,-.14),pt(.238,.566,-.22),'Ribbon'+side)
+        bone('Lock'+side,pt(.101,1.605),pt(.117,1.42),'Head')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    skin='f3c7ac' if f else 'd19e83'
+    ink='21192f';iris='187da8' if f else '1c848b'
+    hair='efb656' if f else '202539'
+    dark='bc7439' if f else '101421'
+    shine='ffe29b' if f else '354058'
+    white='e0e6ef';navy='17274c';gold='eeb956';azure='35cff7';steel='425170';red='af1535'
+    vert=[];faces=[];ids=[];groups={};colors=[]
+    def vertex(p,b):
+        idx=len(vert);vert.append(xyz(p));groups.setdefault(b,[]).append(idx);return idx
+    def loft(b,c,rows,n=16,span=(-pi,pi),caps=True):
+        if c not in colors:colors.append(c)
+        start=len(vert)
+        for j,(y,w,d,*offset) in enumerate(rows):
+            x,z=(offset+[0,0])[:2]
+            for i in range(n+1):
+                a=span[0]+(span[1]-span[0])*i/n
+                k=vertex((x+w*sin(a),y,z+d*cos(a)),b)
+                if j*i:faces.append((k-n-2,k-n-1,k,k-1));ids.append(colors.index(c))
+        if caps and span==(-pi,pi):
+            faces.append(tuple(range(start+n-1,start-1,-1)));ids.append(colors.index(c))
+            faces.append(tuple(range(len(vert)-n-1,len(vert)-1)));ids.append(colors.index(c))
+    def orb(b,c,x,y,z,w,h,d,n=14):
+        loft(b,c,[(y-h*cos(j*pi/10),w*max(.001,sin(j*pi/10)),d*max(.001,sin(j*pi/10)),x,z) for j in range(11)],n)
+    def line(b,c,points,r=.004,n=6):
+        start=len(vert)
+        if c not in colors:colors.append(c)
+        for j,p in enumerate(points):
+            tangent=(Vector(points[min(j+1,len(points)-1)])-Vector(points[max(0,j-1)])).normalized()
+            side=tangent.cross(Vector((0,0,1)))
+            if side.length<.01:side=tangent.cross(Vector((1,0,0)))
+            side.normalize();other=tangent.cross(side)
+            for i in range(n+1):
+                a=i*2*pi/n
+                k=vertex(Vector(p)+(side*cos(a)+other*sin(a))*r,b)
+                if j*i:faces.append((k-n-2,k-n-1,k,k-1));ids.append(colors.index(c))
+    def band(b,c,x,y,z,w,d,h):loft(b,c,[(y-h/2,w,d,x,z),(y+h/2,w,d,x,z)])
+    H='Head';S='Spine';P='Hips'
+    loft(H,skin,[(1.396,.05,.051),(1.48,.058,.054),(1.503,.066,.063)])
+    loft(H,skin,[(1.428,.021,.029,0,.064),(1.445,.055,.068,0,.036),(1.481,.091,.092,0,.019),(1.515,.108,.104,0,.009),(1.558,.115,.111,0,.004),(1.608,.116,.115),(1.668,.097,.092),(1.695,.032,.031)],32)
+    loft(H,skin,[(1.486,.011,.009,0,.108),(1.497,.012,.013,0,.112),(1.54,.009,.004,0,.108)],10)
+    line(H,'a05353',[(-.024,1.47,.108),(0,1.465,.112),(.024,1.47,.108)],.00195)
+    orb(H,dark,0,1.596,-.034,.132,.138,.124,26)
+    orb(H,hair,0,1.658,-.017,.133,.093,.13,26)
+    orb(H,hair,0,1.742,-.101,.079,.068,.071)
+    band(H,gold,0,1.71,-.085,.056,.063,.022)
+    if not f:
+        loft(H,hair,[(1.265,.004,.005,.04,-.215),(1.395,.043,.047,.03,-.18),(1.535,.061,.06,0,-.188),(1.69,.063,.054,0,-.169),(1.76,.033,.029,0,-.12)])
+    for s in [-1,1]:
+        side='L' if s>0 else 'R'
+        x=s*.047
+        orb(H,skin,s*.109,1.508,0,.019,.034,.017)
+        eye='Eyes'
+        orb(eye,white,x,1.54,.104,.032,.018 if f else .014,.009)
+        orb(eye,iris,x,1.541,.112,.014,.018 if f else .014,.004)
+        orb(eye,ink,x,1.544,.115,.008,.013,.002)
+        orb(eye,white,x-.004,1.55,.118,.004,.004,.003,8)
+        line(eye,ink,[(s*.019,1.545,.113),(s*.036,1.558,.114),(s*.059,1.56,.11),(s*.077,1.555,.095),(s*.092,1.562,.086)],.0039)
+        line(H,dark,[(s*.027,1.575,.116),(s*.06,1.584,.108),(s*.084,1.579,.088)],.0038)
+        orb(H,gold,s*.108,1.479,.021,.007,.023,.008)
+        # Locked roots with tapered, swaying tips.
+        for j in range(18):
+            a=j*.126+1.02
+            x,z=s*.128*sin(a),.137*cos(a)-.018
+            t=1.386+random.random()*.101 if f else 1.45+random.random()*.086
+            loft('Lock'+side,random.choice([hair,dark,hair,shine]),[(t,.002,.002,x*.94,z+.016),(t+.042,.019,.022,x*1.06,z+.01),(1.562,.027,.023,x,z),(1.655,.031,.031,x*.93,z-.018),(1.719,.017,.02,x*.49,z*.46)],8)
+        if f:
+            orb(H,white,.091*s,1.741,-.087,.061,.033,.054)
+            line(H,navy,[(.057*s,1.741,-.04),(.112*s,1.736,-.035),(.131*s,1.736,-.061)],.004)
+            line(H,gold,[(.102*s,1.627,.087),(.091*s,1.601,.111)],.004)
+            line(H,white,[(.087*s,1.622,.104),(.111*s,1.605,.098)],.004)
+            loft(H,white,[(1.528,.004,.01,.151*s,-.062),(1.602,.021,.03,.138*s,-.103),(1.75,.038,.026,.064*s,-.085)])
+    for j in range(-5,6):
+        x=j*.018
+        t=1.569+.014*sin(j*1.13)+random.random()*.035
+        z=.132-.041*(j/5)**2
+        loft(H,random.choice([hair,hair,shine]),[(t,.001,.001,x+(.028 if j>0 else -.019),z),(t+.049,.02,.012,x+.005,z+.008),(1.675,.027,.021,x-.01,z-.019),(1.726,.021,.017,x*.68,.052),(1.745,.012,.008,x*.38,.013)],10)
+    if f:
+        loft(S,skin,[(.93,.128,.082),(.986,.117,.076),(1.064,.091,.071),(1.19,.116,.083),(1.34,.15,.084),(1.417,.045,.048)])
+        loft(S,white,[(1.124,.116,.086),(1.194,.136,.115,0,.022),(1.244,.145,.114,0,.022),(1.294,.14,.103,0,.011),(1.359,.124,.073)])
+        band(S,navy,0,1.138,0,.12,.094,.037)
+        band(S,gold,0,1.127,0,.123,.096,.008)
+        for s in (-1,1):
+            line(S,navy,[(.12*s,1.35,.065),(.066*s,1.277,.123),(0,1.248,.141)],.013)
+            line(S,gold,[(.12*s,1.35,.078),(.066*s,1.277,.138),(0,1.248,.153)],.003)
+            line(S,navy,[(.066*s,1.391,.062),(.115*s,1.337,.109),(.137*s,1.251,.116),(.128*s,1.126,.101),(.143*s,1.089,.095)],.018)
+            line(S,gold,[(.066*s,1.391,.079),(.115*s,1.337,.128),(.137*s,1.251,.135),(.128*s,1.126,.119),(.143*s,1.089,.113)],.0045)
+            line(S,navy,[(.062*s,1.393,.039),(.19*s,1.356,.047),(.235*s,1.288,.054)],.018)
+            line(S,gold,[(.062*s,1.399,.05),(.19*s,1.368,.059),(.235*s,1.288,.069)],.005)
+            line(S,'3892ce',[(0,1.224,.142),(.077*s,1.206,.12),(.095*s,1.174,.089)],.007)
+        band(H,navy,0,1.403,0,.061,.059,.016)
+        orb(S,gold,0,1.243,.149,.023,.027,.008)
+        orb(S,azure,0,1.244,.156,.017,.021,.005)
+        loft(S,white,[(1.082,.169,.124),(1.128,.166,.119),(1.266,.183,.134),(1.351,.205,.119),(1.407,.088,.084)],24,(.849,2*pi-.849))
+    else:
+        loft(S,'222536',[(.94,.145,.101),(1.063,.126,.103),(1.264,.183,.126),(1.349,.211,.104),(1.413,.093,.069)])
+        for j in range(4):
+            y=1.042+.077*j
+            loft(S,steel,[(y,.135+j*.012,.115),(y+.043,.144+j*.016,.123),(y+.096,.155+j*.017,.131)],12)
+            band(S,'79849b',0,y+.046,0,.149+j*.016,.126,.008)
+        line(S,'492f2a',[(-.132,1.07,.073),(.017,1.208,.15),(.157,1.36,.063)],.023)
+        for j in range(4):band(S,red,.018*sin(j),1.349+.028*j,.015,.176-.016*j,.13-j*.009,.046)
+    loft(P,navy if f else ink,[(.82,.152,.108),(.894,.165,.111),(.962,.136,.093),(1.009,.113,.082)])
+    for y,c,h in [(.963,ink,.051),(.99,gold,.008),(.936,gold,.008)]:band(P,c,0,y,0,.147,.102,h)
+    orb(P,gold,0,.963,.107,.038,.028,.01)
+    for s in [-1,1]:
+        side='L' if s>0 else 'R'
+        l='Thigh'+side;r='Calf'+side;a='Arm'+side;e='Elbow'+side
+        def leg(b,c,table):loft(b,c,[(y,w,d,s*x,z) for y,w,d,x,z in table])
+        leg(l,skin if f else ink,[(.455,.052,.053,.105,.008),(.51,.055,.062,.102,.008),(.669,.072,.077,.092,0),(.791,.082,.091,.088,0),(.892,.08,.089,.083,0)])
+        leg(l,navy if f else '302930',[(.756 if f else .56,.086,.095,.088,0),(.841,.089,.103,.085,0),(.925,.075,.083,.079,0)])
+        band(l,gold if f else BROWN,s*.087,.792,0,.089,.099,.012)
+        for y in [.708,.734]:band(l,ink,s*.095,y,0,.081,.089,.016)
+        boot=white if f else steel
+        leg(l,boot,[(.453,.058,.069,.104,.012),(.515,.061,.073,.102,.012),(.638,.075,.078,.096,0)])
+        band(l,navy,s*.096,.633,0,.077,.082,.045);band(l,gold,s*.096,.656,0,.078,.084,.009)
+        leg(r,boot,[(.084,.045,.053,.124,0),(.151,.042,.05,.124,0),(.328,.061,.07,.111,-.011),(.442,.051,.054,.104,.009),(.491,.059,.064,.104,.011)])
+        leg(r,navy if f else ink,[(.01,.056,.113,.126,.043),(.052,.058,.117,.126,.044),(.085,.045,.076,.126,.02),(.145,.042,.051,.124,0)])
+        band(r,gold if f else '55515a',s*.126,.021,.046,.058,.116,.016)
+        band(r,navy,s*.122,.155,0,.046,.058,.03)
+        line(r,gold if f else DULL,[(.123*s,.17,.052),(.111*s,.36,.059),(.104*s,.469,.081)],.0035)
+        leg(a,white if f else ink,[(1.048,.049,.052,.246,0),(1.158,.067,.064,.231,0),(1.266,.076,.081,.21,0),(1.342,.072,.076,.179,0),(1.37,.035,.051,.165,0)])
+        band(a,navy,.23*s,1.168,0,.071,.073,.049)
+        band(a,gold,.23*s,1.187,0,.073,.075,.011)
+        if not f and s<0:
+            for j in range(3):
+                band(a,steel,-.226,1.239+j*.046,0,.093+j*.008,.093+j*.008,.062)
+                band(a,gold,-.226,1.232+j*.046,0,.094+j*.008,.094+j*.008,.009)
+            orb(a,steel,-.22,1.344,0,.106,.075,.114)
+        leg(e,white if f else steel,[(.87,.036,.036,.25,.04),(.962,.056,.052,.25,.022),(1.053,.059,.056,.248,.003),(1.094,.048,.051,.246,0)])
+        band(e,navy if f else ink,.25*s,.89,.04,.044,.048,.059)
+        band(e,gold,.25*s,.916,.04,.046,.049,.009)
+        orb(e,navy if f else ink,s*.25,.828,.051,.034,.062,.042)
+        for j in range(4):orb(e,skin if f else ink,.25*s,.776+.004*j,.025+j*.018,.012,.026,.01,7)
+        ribbon=white if f else red
+        leg('Ribbon'+side,ribbon,[(.98,.037,.009,.17,-.16),(1.16,.04,.009,.14,-.139),(1.341,.057,.016,.082,-.106)])
+        leg('Silk'+side,'74c9e9' if f else red,[(.45 if s<0 else .55,.004,.004,.301,-.305),(.689,.042,.008,.23,-.21),(.81,.036,.009,.21,-.196),(.984,.037,.01,.17,-.16)])
+    mesh=bpy.data.meshes.new('Couture')
+    mesh.from_pydata(vert,[],faces)
+    obj=bpy.data.objects.new('Couture',mesh)
+    bpy.context.collection.objects.link(obj)
+    for c in colors:
+        mat=bpy.data.materials.new('Rune' if c==azure else c)
+        mat.use_nodes=True;node=mat.node_tree.nodes.get('Principled BSDF')
+        node.inputs['Base Color'].default_value=tuple((int(c[j:j+2],16)/255)**2.2 for j in (0,2,4))+(1.,)
+        node.inputs['Roughness'].default_value=.32 if c in (steel,gold) else .68
+        node.inputs['Metallic'].default_value=.75 if c in (steel,gold) else 0
+        mesh.materials.append(mat)
+    for poly,i in zip(mesh.polygons,ids):poly.material_index=i;poly.use_smooth=True
+    for name,vertices in groups.items():obj.vertex_groups.new(name=name).add(vertices,1,'REPLACE')
+    obj.parent=rig
+    obj.modifiers.new('Skin','ARMATURE').object=rig
+    bpy.context.view_layer.objects.active=obj;rig.select_set(False);obj.select_set(True)
+    mesh.uv_layers.new(name='UVMap')
+    bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(island_margin=.002);bpy.ops.object.mode_set(mode='OBJECT')
+    mesh.uv_layers.new(name='Lightmap',do_init=True);mesh.uv_layers.active_index=0
+    bpy.ops.export_scene.gltf(filepath=str(out/(rig.name+'.glb')),export_format='GLB',export_yup=True,export_skins=True,export_animations=False)
+BROWN='42333a';DULL='9d977a'
+build(True)
+build(False)

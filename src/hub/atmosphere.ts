@@ -109,7 +109,7 @@ export function lighting(){
  Object.assign(sun.shadow.camera,{near:1,far:136,left:-42,right:42,top:44,bottom:-40})
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00023;sun.shadow.normalBias=.034;sun.shadow.radius=2
  scene.add(sun,ambient);scene.fog=new T.FogExp2(0x544e7c,.0067)
- for(const [x,y,z,c,power] of [[0,8,-22,0x12dbff,98],[-18,2,12,0xff803a,47],[0,2,10,0xffac63,21],[13,3,13,0xffad66,37]] as const){
+ for(const [x,y,z,c,power] of [[0,8,-22,0x12dbff,98],[-18,2,12,0xff803a,18],[0,2,10,0xffac63,2],[13,3,13,0xffad66,14]] as const){
  const l=new T.PointLight(c,power,13);l.position.set(x,y,z);scene.add(l)
  }
 }
@@ -157,7 +157,7 @@ export async function gi(){
 }
 export function post(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera){
  const composer=new EffectComposer(renderer,{frameBufferType:T.HalfFloatType})
- const bloom=new BloomEffect({mipmapBlur:true,levels:5,luminanceThreshold:1.18,luminanceSmoothing:.26,intensity:.39})
+ const bloom=new BloomEffect({mipmapBlur:true,levels:5,luminanceThreshold:1.32,luminanceSmoothing:.26,intensity:.39})
  const sharp=new Effect('Detail',`uniform float amount;void mainImage(const in vec4 c,const in vec2 uv,out vec4 dst){
  vec3 blur=texture2D(inputBuffer,uv+vec2(texelSize.x,0.)).rgb+texture2D(inputBuffer,uv-vec2(texelSize.x,0.)).rgb+texture2D(inputBuffer,uv+vec2(0.,texelSize.y)).rgb+texture2D(inputBuffer,uv-vec2(0.,texelSize.y)).rgb;
  dst=vec4(max(vec3(0.),c.rgb+(4.*c.rgb-blur)*amount),c.a);}`,{uniforms:new Map([['amount',new T.Uniform(.08)]])})
