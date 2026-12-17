@@ -18,3 +18,15 @@ Khảo sát [SilverPalace-Resources tại 99df42f](https://github.com/SilverPala
 Khi thêm khu vực, khai báo mốc gốc và va chạm trước, rồi gắn lớp hiệu ứng, kiểm tra biên và bake lại nếu hình học tĩnh thay đổi. Không ghi chỉ số chiến đấu vào bảng môi trường. [roster.json](../src/data/roster.json) và [stages.json](../src/data/stages.json) tiếp tục cung cấp dữ liệu cho nhân vật và nhiệm vụ.
 
 Chạy `node scripts/test-environment.mjs` để kiểm tra khóa vùng và độ liên tục của đồng hồ. Bộ kiểm tra không cần kết nối mạng.
+
+## Đọc lại hai bản lưu
+
+[Khảo sát cấu trúc](environment-survey.json) có thể tạo lại bằng [survey.py](../tools/hub/survey.py). Chạy với hai đường dẫn tới bản lưu ngoài cây nguồn của game. Công cụ chỉ đọc và đếm. Không chạy mã trong bản lưu, không kết nối máy chủ ngoài và không chép dòng dữ liệu gốc vào Project.
+
+```sh
+python3 tools/hub/survey.py "$SILVER_ROOT" "$AFTERLIGHT_ROOT" > docs/environment-survey.json
+```
+
+- **Silver Palace** có 2.222 ô trong các bảng phân vùng tĩnh và 403 ô trong các bảng động được khảo sát. Bảng thời tiết có 16 dòng kết hợp 4 thời kỳ với 4 loại thời tiết. Bộ điều khiển của Project dùng nội suy liên tục qua nửa đêm và ba trạng thái thời tiết riêng. Những số liệu trên mô tả tệp có sẵn, không khẳng định cách máy chủ gốc thực thi.
+- **[Afterlight, bản 14e40ad](https://github.com/broamstuck-cybr/shoptify-winter-reverser-engine/tree/14e40ad5516f6f6954007a317b2ac6f50a56c78b/afterlight-piscine-des-ormes)** có hai danh mục bề mặt. Bản ở thư mục gốc liệt kê 30 gói. Bản có mã phiên bản liệt kê 35 gói. Các cặp kích thước và CRC32 của 293 ảnh đã giải nén khớp bản có mã phiên bản. Đã đối chiếu SHA-256 của hai tệp ánh sáng WebP. Danh mục còn khai báo ba tệp nén cho khối ánh sáng, sân vườn và vùng tiếp xúc nhưng chúng vắng mặt ở cả hai thư mục light.
+- **Dữ liệu cần tự tính** gồm ánh sáng phụ thuộc hướng, bóng quanh vật thể, vị trí đèn, hình học phản chiếu và độ ẩm theo mặt sàn. Chúng phụ thuộc hình học, quy mô và trục tọa độ cụ thể. Ánh sáng của bể bơi gốc không thể khớp với UV của quảng trường.
