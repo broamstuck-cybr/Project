@@ -1,0 +1,10 @@
+# Coastal Sanctuary • nhật ký bàn giao
+
+Nhánh tích hợp `work/coastal-sanctuary` tách từ `233c7c0` để bảo toàn nhánh Moonlit đang sửa. Các commit trên nhánh là điểm lưu công việc. Chỉ công bố bản hoàn tất sau kiểm tra hình ảnh, tốc độ, nguồn dữ liệu và tương tác. Mở `hub.html` qua Vite cho Sanctuary, giữ `index.html` cho Moonlit Pass.
+
+## 01 • Tài liệu và tài nguyên
+
+- Đã xem 11 ảnh và 6 clip. Bản vẽ, ảnh và video gốc thuộc khu vực riêng. Đọc [đặc tả](ART_DIRECTION_SPEC.md) và các hướng dẫn [08](../skills/08-blender-glb-modular-kit.md), [09](../skills/09-genshin-live3d-ui-ux.md), [10](../skills/10-anime-rigged-characters.md).
+- Bộ phận kiến trúc hai mức chi tiết được xuất bằng Blender. Chạy `blender -b --factory-startup --python "$PWD/tools/hub/build_kit.py"`. Đã kiểm tra đọc lại đủ 10 mesh.
+- Dữ liệu công khai chỉ gồm các trường số, mã nhiệm vụ và tên trình bày cần thiết. Archer 1005 dùng tên Roxie theo chỉ đạo, không thay đổi ID, số sao gốc hoặc chỉ số. Các cột chưa có trong bảng như HP và tỷ lệ chí mạng phải để trống.
+- Mốc tiếp theo là lắp 7 công trình, kiểm tra đường đi, chiếu sáng và chụp phối cảnh. Chưa có bản chơi hoàn chỉnh ở commit này.

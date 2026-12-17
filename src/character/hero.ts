@@ -16,7 +16,7 @@ export function hero(index:number,steel:T.MeshStandardMaterial,fabric:T.MeshStan
   const materials:T.MeshStandardMaterial[]=[]
   function finish(color:number,metal:number,r:number,energy=0){
     const m=(metal>.1?steel:fabric).clone()
-    m.metalness=metal;m.roughness=r;m.color.set(color).multiplyScalar(metal>.1?5:4)
+    m.metalness=metal;m.roughness=r;m.color.set(color)
     m.normalScale.setScalar(.29)
     m.side=T.DoubleSide
     if(energy){ m.emissive.set(color);m.emissiveIntensity=energy }
@@ -61,9 +61,6 @@ export function hero(index:number,steel:T.MeshStandardMaterial,fabric:T.MeshStan
   function jewel(parent:T.Object3D,x:number,y:number,z:number,w:number,h:number,m:T.Material){
     const gem=part(parent,m,new T.OctahedronGeometry(1));gem.position.set(x,y,z);gem.scale.set(w,h,w*.48)
   }
-  edge.emissive.set(archer?0x9adaff:0xffbc62);edge.emissiveIntensity=.245
-  cloth.emissive.set(archer?0x00969c:0xed1030);cloth.emissiveIntensity=.19
-  plate.emissive.set(archer?0x4d3677:0x304166);plate.emissiveIntensity=.21
   const body=group(root,0,1.035)
   const waist=archer?.125:.15, chest=archer?.192:.24
   loft(body,black,[[-.128,.128,.105],[.01,.182,.123],[.19,waist,.099],[.413,chest,.133],[.51,.15,.11],[.59,.087,.075]])
