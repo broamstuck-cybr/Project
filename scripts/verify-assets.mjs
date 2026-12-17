@@ -51,8 +51,28 @@ for(const t of targets){
   paths.add(a.path);size+=bytes.length
 }
 console.log(seenArt.size,'images validated including transparent corners and opaque plaza')
+// Packed Sanctuary maps have their own reproducible provenance tables.
+const sharp = (await import('sharp')).default
+for (const name of ['coast','detail']) {
+  const folder = 'assets/textures/pbr/sanctuary_' + name + '/'
+  const index=folder+'PROVENANCE.json'
+  const table=JSON.parse(await readFile(index,'utf8'))
+  assert.equal(table.license,'CC0-1.0')
+  paths.add(index)
+  for(const [key,entry] of Object.entries(table.files)){
+    const path=folder+key
+    const file=await readFile(path)
+    assert.equal(file.length,entry.bytes)
+    assert.equal(hash(file),entry.sha256)
+    const {info}=await sharp(file,{failOn:'warning'}).raw().toBuffer({resolveWithObject:true})
+    assert.deepEqual([info.width,info.height],entry.resolution)
+    assert.equal(info.channels,key.endsWith('normal.webp')?3:4)
+    paths.add(path)
+    size+=file.length
+  }
+}
 const files = await readdir('assets', { recursive: true, withFileTypes: true })
 const disk = files.filter(f => !f.isDirectory()).map(f => f.parentPath.split(sep).join('/') + '/' + f.name)
 assert.deepEqual(disk.sort(), [...paths, 'assets/manifest.json'].sort(), 'Unregistered or missing asset')
-console.log(manifest.hdri.length, 'HDRIs,', manifest.pbr.length, 'materials,', paths.size,
-  'verified files,', (size / 2 ** 20).toFixed(2), 'MiB')
+console.log(manifest.hdri.length, 'HDRIs,', manifest.pbr.length, 'materials,', paths.size-2,
+  'verified images,', (size / 2 ** 20).toFixed(2), 'MiB')

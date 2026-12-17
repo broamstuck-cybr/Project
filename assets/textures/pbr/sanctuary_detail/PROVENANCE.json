@@ -1,0 +1,24 @@
+{
+  "license": "CC0-1.0",
+  "colorSpace": "linear RG normal XY, B roughness, A pigment variation",
+  "files": {
+    "detail_stone.webp": {
+      "source": "https://polyhaven.com/a/monastery_stone_floor",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "bytes": 1331752,
+      "sha256": "01983a2d2e16bc45db8af8a856b96cd28bba5296f9a63ad53ee244a16202851d"
+    },
+    "detail_wood.webp": {
+      "source": "https://polyhaven.com/a/weathered_planks",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "bytes": 829808,
+      "sha256": "51e3c597eb1f72fd5e8592ea9de7c4fb8cbf3cd9ce15804f46acbe6dd47afc27"
+    }
+  }
+}

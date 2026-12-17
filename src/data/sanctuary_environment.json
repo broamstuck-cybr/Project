@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "coordinates": { "unit": "m", "up": "+Y", "north": "-Z" },
+  "weather": {
+    "After rain": { "wet": 1, "mist": 1, "cloud": 0.48, "sun": 1 },
+    "Clear": { "wet": 0, "mist": 0.62, "cloud": 0.22, "sun": 1.12 },
+    "Sea mist": { "wet": 0.71, "mist": 1.73, "cloud": 0.83, "sun": 0.69 }
+  },
+  "clock": [
+    { "hour": 0, "lanterns": 1.22 },
+    { "hour": 5, "lanterns": 1 },
+    { "hour": 7, "lanterns": 0.25 },
+    { "hour": 12, "lanterns": 0.045 },
+    { "hour": 16.5, "lanterns": 0.2 },
+    { "hour": 18.5, "lanterns": 1 },
+    { "hour": 20, "lanterns": 1.22 },
+    { "hour": 24, "lanterns": 1.22 }
+  ],
+  "cells": [
+    { "site": "plaza", "keep": true, "radius": 15, "layer": "petal", "count": 218, "height": 0.08, "seed": 451 },
+    { "site": "rift", "radius": 10, "layer": "spray", "count": 230, "height": 0.28, "seed": 394 },
+    { "site": "spire", "radius": 7, "layer": "dust", "count": 114, "height": 14.3, "seed": 382 },
+    { "site": "garden", "radius": 6, "layer": "petal", "count": 136, "height": 0.08, "seed": 162 },
+    { "site": "pavilion", "radius": 9, "layer": "dust", "count": 92, "height": 1.3, "seed": 76 },
+    { "site": "forge", "radius": 7, "layer": "ember", "count": 65, "height": 1.2, "seed": 417 },
+    { "site": "cafe", "radius": 7, "layer": "petal", "count": 110, "height": 0.14, "seed": 122 },
+    { "site": "pergola", "radius": 6, "layer": "dust", "count": 92, "height": 0.12, "seed": 546 }
+  ]
+}
