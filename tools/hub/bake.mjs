@@ -2,10 +2,17 @@ import { Matrix4, Vector3, Color } from 'three'
 import fs from 'node:fs'
 import sharp from 'sharp'
 import { execFileSync } from 'node:child_process'
-import { scene, readKit, lights, atlas, light, glass } from '../../src/hub/kit.ts'
+import { scene, readKit, lights, atlas, light, glass, green } from '../../src/hub/kit.ts'
+import { isAutumnPigment, slenderAutumnTuft } from '../../src/hub/autumn-leaves.ts'
 import { buildWorld } from '../../src/hub/world.ts'
 import { loadLandmarks } from '../../src/hub/landmarkLoader.ts'
 import { listModelFiles, readLocalModel } from './modelFiles.ts'
+
+const packOnly = process.argv.includes('--pack-only')
+const testSlender = process.argv.includes('--autumn-slender')
+if (testSlender && !packOnly) throw new Error('--autumn-slender is a pack-only geometry audit')
+const slender = testSlender ? slenderAutumnTuft() : null
+let changedCrowns = 0
 
 readKit(fs.readFileSync('src/hub/kit/coastal.glb').buffer)
 buildWorld()
@@ -61,12 +68,19 @@ scene.traverse((o) => {
     for (let instance = 0; instance < o.count; instance++) {
       o.getMatrixAt(instance, matrix)
       o.getColorAt(instance, color)
-      for (let j = 0; j < p.count; j += 3) {
+      const replace = slender && o.userData.kind === green && isAutumnPigment(color)
+      const pp = replace ? slender.attributes.position : p
+      const tint = replace ? slender.attributes.color : null
+      if (replace) changedCrowns++
+      for (let j = 0; j < pp.count; j += 3) {
+        let shade = 0
         for (let n = j; n < j + 3; n++) {
-          v.fromBufferAttribute(p, n).applyMatrix4(matrix)
+          v.fromBufferAttribute(pp, n).applyMatrix4(matrix)
           out.push(v.x, v.y, v.z, -1, -1)
+          shade += tint ? tint.getX(n) : 1
         }
-        out.push(color.r, color.g, color.b, 0)
+        shade /= 3
+        out.push(color.r * shade, color.g * shade, color.b * shade, 0)
         out[2]++
       }
     }
@@ -82,12 +96,12 @@ scene.traverse((o) => {
     out[2]++
   }
 })
-const dir = '.cache/hub-bake'
-const packOnly = process.argv.includes('--pack-only')
+const dir = testSlender ? '.cache/hub-bake-slender-audit' : '.cache/hub-bake'
 fs.mkdirSync(dir + '/.cache', { recursive: true })
 fs.writeFileSync(dir + '/.cache/pass.bin', new Float32Array(out))
 console.log('Packed', out[2], 'triangles,', lights.length, 'lanterns and',
   swaps.filter(row => row.status === 'loaded').length, 'drop-in landmarks')
+if (testSlender) console.log('Preview shadow geometry for',changedCrowns,'autumn crowns (stock base pigment)')
 if (packOnly) process.exit(0)
 fs.mkdirSync('public/lighting/hub', { recursive: true })
 fs.mkdirSync(dir + '/public/lighting', { recursive: true })

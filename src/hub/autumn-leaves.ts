@@ -1,5 +1,8 @@
 import * as T from 'three'
 
+const autumnPigments=new Set([0xffb241,0xe66b39,0xff9837])
+export const isAutumnPigment = (rgb: T.Color) => autumnPigments.has(rgb.getHex())
+
 // Real folded leaf blades. Use a stratified spherical crown so a tuft has
 // openings from every side, instead of the same flat cluster from every angle.
 export function slenderAutumnTuft() {

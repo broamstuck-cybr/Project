@@ -1,4 +1,4 @@
-import { slenderAutumnTuft } from './autumn-leaves.ts'
+import { isAutumnPigment, slenderAutumnTuft } from './autumn-leaves.ts'
 import { blossomLayer } from './blossoms.ts'
 import { T, green, scene, materials } from './kit.ts'
 
@@ -56,7 +56,6 @@ export function foliageLOD() {
     g.setAttribute('uv1', new T.Float32BufferAttribute(new Float32Array(p.count * 2).fill(-1), 2))
   }
   const fine = new URLSearchParams(globalThis.location?.search).get('autumnLeafMesh') === 'slender'
-  const autumnPigments=new Set([0xffb241,0xe66b39,0xff9837])
   const batches = (fine ? [coarse, mid, high, slenderAutumnTuft()] : [coarse, mid, high]).map((g, i) => {
     const o = new T.InstancedMesh(g, materials[green]!, entries.length)
     o.name = 'Foliage LOD ' + i
@@ -96,7 +95,7 @@ export function foliageLOD() {
       const radius = ((direct ? 1 : mirror ? 0.55 : 0) * scale * e.radius) / dist
       // Hysteresis prevents flicker around a threshold during a slow orbit.
       e.detail = radius > (e.detail === 2 ? 8 : 10) ? 2 : radius > (e.detail > 0 ? 3 : 4) ? 1 : 0
-      const fineCrown = fine && e.detail===2 && autumnPigments.has(e.color.getHex())
+      const fineCrown = fine && e.detail===2 && isAutumnPigment(e.color)
       const mesh = batches[fineCrown ? 3 : e.detail]!
       mesh.setMatrixAt(mesh.count, e.matrix)
       mesh.setColorAt(mesh.count++, e.previewColor ?? e.color)
