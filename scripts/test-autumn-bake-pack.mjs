@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 
-for (const mode of [[],['--autumn-slender']]) {
+for (const mode of [['--legacy-foliage'],[]]) {
   execFileSync(process.execPath,['tools/hub/bake.mjs','--pack-only',...mode],{stdio:'inherit',timeout:60000})
 }
 function snapshot(dir) {
@@ -22,8 +22,8 @@ function snapshot(dir) {
     lampHash:createHash('sha256').update(data.subarray(16,first*4)).digest('hex'),
     dimensions:[fields[0],fields[1]]}
 }
-const baseline=snapshot('.cache/hub-bake'), trial=snapshot('.cache/hub-bake-slender-audit')
+const baseline=snapshot('.cache/hub-bake-legacy-audit'), trial=snapshot('.cache/hub-bake')
 const delta=trial.triangles-baseline.triangles
-assert(delta>0 && delta%248===0,'368 current crown replacements each yield 304−56 triangles; allow different crown counts')
+assert(delta>0 && delta%248===0,'Each autumn crown replacement should yield 304−56 triangles; allow different crown counts')
 assert.deepEqual({...baseline,triangles:trial.triangles},trial,'unchanged lamp data and atlas chart records')
 console.log(JSON.stringify({baseline,trial,crowns:delta/248}))
