@@ -94,7 +94,7 @@ export function shell(g:Game,canvas:HTMLCanvasElement){
  if(m==='title'){ui.innerHTML=`<section class="title">${compass}<small>${tr('COASTAL','THÁNH ĐỊA')}</small><h1>${tr('Sanctuary','Hải Vân')}</h1>${rule}${btn('play',name('play'),'primary')}${list(['heroes','time','settings'])}</section>`;return}
  if(m==='sit'){ui.innerHTML=`<div class="dock">${btn('close',tr('Stand · F','Đứng lên · F'))}${btn('hide',tr('Hide UI · P','Ẩn giao diện · P'))}${btn('snap','PNG')}</div>`;return}
  if(m==='play'){
- ui.innerHTML=`<div class="map">${zones.map((_,i)=>btn('zone'+i,'◆')).join('')}<i>▲</i></div><div class="nav">${list(['system','heroes','map'])}</div>
+ ui.innerHTML=`<div class="mini">${zones.map((_,i)=>btn('zone'+i,'◆')).join('')}<i>▲</i></div><div class="nav">${list(['system','heroes','map'])}</div>
  <div class="dock">${g.wave>=0?btn('leave',mission.id+'  ·  '+(g.wave+1)+'/4  ·  '+'♥'.repeat(g.endurance)+'  ·  '+tr('Retreat','Rút lui')):g.near>=0?btn('use','['+settings.Interact+']   '+zone(g.near)) : ''}</div>
  <div class="skills">${btn('swap',roster[g.active]!.displayName)}${['Q','X','E','R'].map((s,i)=>btn('act'+(i+1),s)).join('')}</div>`
  return
@@ -169,7 +169,7 @@ export function shell(g:Game,canvas:HTMLCanvasElement){
  if(perf){perf.textContent=canvas.width+' × '+canvas.height+'   ·   '+rate.toFixed(1)+' FPS';ui.querySelector('meter')!.value=Math.min(1,60/Math.max(rate,1)/2)}
  toast.textContent=g.clock<g.textEnd&&!g.hidden?g.text:''
  if(g.mode!=='play')return
- const map=ui.querySelector('.map')
+ const map=ui.querySelector('.mini')
  map?.querySelectorAll('button').forEach((b,i)=>{
  const z=zones[i]!.pos;b.title=zone(i);b.style.left=50+(z[0]!-g.player.x)*1.11+'%';b.style.top=50+(z[2]!-g.player.z)*1.11+'%'
  })

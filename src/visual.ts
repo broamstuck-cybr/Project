@@ -237,7 +237,7 @@ async function start(){
   }
   api.__GAME_AUDIT__=()=>{
     const assets=[...seen,...performance.getEntriesByType('resource').map(e=>e.name)]
-    const forbidden=assets.filter(a=>/(^|\/)refs\/|0[1-4]_(world|ground|hero)/i.test(decodeURI(a)))
+    const forbidden=assets.filter(a=>decodeURI(a).toLowerCase().split('/').includes('refs')||/0[1-4]_(world|ground|hero)/i.test(decodeURI(a)))
     const unused=files.filter(f=>!used.has(f.path)).map(f=>f.path)
     return {nativeResolution:renderer.domElement.width===Math.floor(innerWidth*Math.min(devicePixelRatio,2)) && renderer.domElement.height===Math.floor(innerHeight*Math.min(devicePixelRatio,2)),
       shadowsEnabled:renderer.shadowMap.enabled&&sun.castShadow&&!!sun.shadow.map&&sun.shadow.map.width>=2048,

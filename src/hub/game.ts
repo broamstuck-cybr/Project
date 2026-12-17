@@ -213,10 +213,9 @@ export class Game{
  if(code==='ShiftLeft'&&settings.Sprint==='Toggle')this.sprint=!this.sprint
  if(code==='Space'&&this.elevation===0)this.vy=5.14
  if((code==='KeyF'||(code==='KeyE'&&settings.Interact==='E'))&&this.near>=0){this.interact();return}
- const slot=['','KeyQ','KeyWSkill','KeyE','KeyR'].indexOf(code)
+ const slot=['','KeyQ','KeyX','KeyE','KeyR'].indexOf(code)
  if(code==='KeyG'){settings['Bounced light']=!settings['Bounced light'];this.apply();store();return}
- if(code==='KeyX')this.attack(2)
- else if(slot>0)this.attack(slot)
+ if(slot>0)this.attack(slot)
  else if(code==='KeyT'){this.hour=this.hour>18?16.5:18.5;this.paint()}
  }
  snapshot(){

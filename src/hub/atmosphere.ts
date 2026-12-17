@@ -19,17 +19,17 @@ function surface(g:T.BufferGeometry,frag:string,x:number,y:number,z:number,vert=
 }
 export function atmosphere(){
  const sky=surface(new T.SphereGeometry(390,46,24),`
- vec3 d=normalize(wp-cameraPosition);float h=max(.001,d.y);
+ vec3 d=normalize(wp-cameraPosition);float h=max(.001,d.y+.017);
  vec3 sun=normalize(vec3(.76,.04+day*.19,-1.));
  float a=distance(d,sun);
- vec3 horizon=mix(vec3(.51,.161,.19),vec3(1.18,.81,.47),day);
- vec3 col=mix(horizon,mix(vec3(.045,.065,.237),vec3(.13,.48,.94),day),smoothstep(.0,.149,h));
- col=mix(col,mix(vec3(.005,.013,.084),vec3(.025,.19,.66),day),smoothstep(.08,.31,h));
+ vec3 horizon=mix(vec3(.64,.228,.24),vec3(1.18,.81,.47),day);
+ vec3 col=mix(horizon,mix(vec3(.068,.098,.276),vec3(.13,.48,.94),day),smoothstep(.0,.149,h));
+ col=mix(col,mix(vec3(.019,.039,.118),vec3(.025,.19,.66),day),smoothstep(.08,.31,h));
  vec2 st=d.xz/(h+.09)*vec2(1.18,1.39);
  float n=clouds(st+tm*.003)+.14*noise(st*2.);
  float rim=smoothstep(.54,.66,n)*smoothstep(.02,.10,h)*(1.-smoothstep(.34,.74,h));
  vec3 puff=mix(vec3(1.,.52,.36),vec3(.038,.036,.104),smoothstep(.56,.78,n));
- col=mix(col,mix(puff,puff*.57+.64,day),rim*.39);
+ col=mix(col,mix(puff,puff*.57+.64,day),rim*.27);
  col+=vec3(1.4,.59,.19)*(.83*exp(-a*6.)+3.2*exp(-a*21.)+2.*(1.-smoothstep(.017,.02,a)));
  vec2 stars=d.xy*650.;float f=hash(floor(stars));
  col+=smoothstep(.985,1.,f)*(1.-smoothstep(.0,.5,length(fract(stars)-.5)))*smoothstep(.055,.22,h)*(1.-day);

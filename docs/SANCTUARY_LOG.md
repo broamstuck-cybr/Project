@@ -32,3 +32,9 @@ Kiểm tra 15 vị trí đường Catmull–Rom cho thấy máy đi sát cây �
 Kéo chuột xoay, cuộn thu phóng, WASD di chuyển, Shift chạy, Space nhảy, 1 Roxie, 2 Gus, Tab đổi tướng. F tương tác, E tùy cấu hình. C nhân vật, M dịch chuyển, J chiến dịch, B túi đồ, P ảnh, T thời gian, G ánh sáng dội và Esc hệ thống. Chuột trái đánh thường. Q, X, E, R lần lượt dùng bốn kỹ năng. Dùng X cho kỹ năng W để giữ phím W đi tới.
 
 Bản đầu menu bị NPC và chậu cây chắn nhân vật. Chuyển nhân vật lên bệ riêng trong cùng cảnh khi xem. Đã kiểm tra cao độ 7 vị trí dịch chuyển. Chỉ số đòn đánh, hồi chiêu, mã quái và thứ tự đợt đọc từ roster.json. Luật giao tranh, ba lượt chịu đòn, thưởng, nâng cấp và ngoại hình lính canh là thiết kế thử nghiệm của dự án. Không coi chúng là thông số gốc APK. Hai bản nhạc dùng tổng hợp âm trực tiếp sau thao tác đầu.
+
+## 07 • Kiểm định lần đầu
+
+Màn hình 1280 × 720, SwiftShader. Dịch 3 m thay đổi 63,19% điểm ảnh, kéo ngang 250 px thay đổi 19,60%. Các ảnh kiến trúc dùng 93–313 lệnh vẽ. Bộ kiểm tra bắt lỗi nút bản đồ chồng nhau do dùng chung lớp CSS với bản đồ nhỏ. Đã tách hai giao diện. Đổi phép dò URL trong màn cũ sang so khớp thành phần đường dẫn để tránh chính mã kiểm tra chứa chuỗi đường dẫn cấm.
+
+Phim đầu có 480 khung hình thật. Kiểm tra mỗi giây phát hiện một cột chắn Gus ở đầu cảnh và tán cây che máy quay khi đổi hướng. Đã chuyển đường máy vào trong hàng cột, dịch hai chân dây đèn, mở góc cuối và đưa máy qua khoảng trống giữa hai nhân vật. Phải chạy lại kiểm định sau thay đổi.
