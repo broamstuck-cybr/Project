@@ -1,0 +1,64 @@
+{
+  "afterlight": {
+    "atlas": {
+      "bounces": 5,
+      "height": 1140,
+      "samples": 768,
+      "width": 4096
+    },
+    "charts": 2054,
+    "extractedWebP": 293,
+    "jsFiles": 51,
+    "jsFilesMentioning": {
+      "caustic": 3,
+      "contact": 20,
+      "irradiance": 6,
+      "puddle": 3,
+      "roughness": 19,
+      "shaft": 4,
+      "specular": 7
+    },
+    "lightFilesListed": 5,
+    "matchedUniqueSizeAndCRC": 293,
+    "medianChartPixels": 280,
+    "packetCounts": [
+      30,
+      35
+    ],
+    "packetEntries": 293,
+    "packets": 35,
+    "verifiedLightFiles": 2
+  },
+  "silver": {
+    "fileCount": 18982,
+    "gameweatherRows": 16,
+    "partitions": {
+      "Dynamic": {
+        "alwaysResident": 0,
+        "cells": 403,
+        "files": 704,
+        "hierarchyLevels": 5,
+        "systemTypes": 7
+      },
+      "Static": {
+        "alwaysResident": 0,
+        "cells": 2222,
+        "files": 546,
+        "hierarchyLevels": 6,
+        "systemTypes": 15
+      }
+    },
+    "periods": 4,
+    "schemaPairs": 309,
+    "tableFamilies": {
+      "Client": 7398,
+      "DebugData": 13,
+      "Editor": 313,
+      "Server": 35
+    },
+    "visibilityPairs": 254,
+    "weatherTypes": 4,
+    "worldpvsobjRows": 4735,
+    "worldregionsublevelsRows": 3
+  }
+}
