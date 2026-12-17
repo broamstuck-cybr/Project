@@ -31,13 +31,13 @@ import {
 } from './kit.ts'
 import { rift, spire, lamp } from './north.ts'
 import { cafe, forge, garden, pavilion, pergola } from './quarters.ts'
-const copperCanopy = new URLSearchParams(globalThis.location?.search).get('autumnCanopy') === 'copper'
+const requestedCopperCanopy = new URLSearchParams(globalThis.location?.search).get('autumnCanopy') === 'copper'
 const brightCopper = new T.Color(0xd9a468)
 const shadedCopper = new T.Color(0xa66e52)
 const scaledLeaf = new T.Color(), scaledLeafFromHex = new T.Color()
 const autumnLeaves = [0xffb241, 0xe66b39, 0xff9837]
 const leaves = [0x425934, 0x587743, 0x798d44, 0x9d9b4c]
-export function tree(k: Kit, x: number, y: number, z: number, size: number, tone = 0) {
+export function tree(k: Kit, x: number, y: number, z: number, size: number, tone = 0, copperCanopy = requestedCopperCanopy) {
   const colors =
     tone === 1
       ? [0xdf7e98, 0xfcb1be, 0xf48eae, 0xf6cacc]
@@ -159,7 +159,7 @@ function coast() {
     for(const piece of group.children)piece.castShadow=false
   }
 }
-function plaza() {
+function plaza(copperCanopy: boolean) {
   const k = landmark('plaza'),
     r = plan.plaza.basin
   k.cyl(0, -0.19, 0, r, 0.368, 0x3b6573, tiles, 96)
@@ -193,7 +193,7 @@ function plaza() {
             pick(j % 4 ? leaves : [0xffb488, 0xf18588]),
             green,
           )
-        if (u === a) tree(k, 0, 1, r + 0.86, 2.21 + rand(), (i % 2) + 1)
+        if (u === a) tree(k, 0, 1, r + 0.86, 2.21 + rand(), (i % 2) + 1, copperCanopy)
         k.path(0, 0, r + 0.82, 1.77, 1.96, 0, 1.32)
       })
     k.at(0, 0, 0, t + pi / 4, () => {
@@ -327,9 +327,9 @@ function street() {
     walker.userData.walker=true
   }
 }
-export function buildWorld() {
+export function buildWorld({ copperCanopy = requestedCopperCanopy } = {}) {
   coast()
-  plaza()
+  plaza(copperCanopy)
   rift()
   spire()
   pavilion()
