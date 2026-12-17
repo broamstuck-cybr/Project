@@ -1,5 +1,5 @@
 import { cutStone, planter } from './masonry.ts'
-import { sculptStack } from './geology.ts'
+import { headlandButtresses,sculptStack } from './geology.ts'
 import {
   Kit,
   plan,
@@ -93,6 +93,7 @@ export const islands = [
   [10.2, -8, 9.1],
   [-10, 6.4, 9.25],
 ]
+const headlandReview = new URLSearchParams(globalThis.location?.search).get('shoreDetail') === 'layers'
 function coast() {
   const k = new Kit()
   islands.forEach(([x = 0, z = 0, r = 1], i) => {
@@ -105,17 +106,12 @@ function coast() {
       if (islands.some(([u = 0, v = 0, h = 1], j) => j !== i && Math.hypot(X - u, Z - v) < h - 0.04)) return
       const w = rand() * 2.2 + 1.61
       k.at(X, -7.8, Z, a, () => {
-        k.cyl(
-          0,
-          0,
-          -1.22,
-          w,
-          12.28 - rand() * 2,
-          pick([0x8c7d72, 0x73645c, 0x776764, 0x4d4654]),
-          rock,
-          5,
-          0.59,
-        )
+        const stackHeight=12.28-rand()*2
+        const stackColor=pick([0x8c7d72,0x73645c,0x776764,0x4d4654])
+        if(headlandReview){
+          const form=headlandButtresses[(Math.floor(a*31.7)+i)%headlandButtresses.length]!
+          k.add(form,0,0,-1.22,w,stackHeight,w,stackColor,rock)
+        } else k.cyl(0,0,-1.22,w,stackHeight,stackColor,rock,5,.59)
         k.ball(0, -2.86, 0.6, w, 4 + rand() * 2.7, 2.99, 0x514e55, rock)
         k.ball(0, 6.3, -0.04, w * 0.7, 0.76, 1.74, 0x8e8073, rock)
         k.ball(0, 6.96, 0, w * 0.67, 0.34, 1.46, pick(leaves), green)

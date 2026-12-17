@@ -6,15 +6,17 @@ type Islands = ReadonlyArray<ReadonlyArray<number>>
 
 // Slipping layers fractured along a common bedding plane. The seal below
 // mean low water stays hidden at the maximum displacement of the swell.
-function outcrop(seed:number) {
+function outcrop(seed:number, layered=false) {
   const p:number[] = [], index:number[] = []
-  const sides = 9
-  const profile = [[-.4,1.1],[.24,1],[.58,.84],[.67,.91],[.92,.76],[1,.53]] as const
+  const sides = layered ? 15 : 9
+  const profile = layered
+    ? [[-.4,1.1],[.17,1.04],[.32,1.0],[.49,.90],[.56,.84],[.65,.88],[.76,.79],[.88,.70],[.94,.58],[1,.41]] as const
+    : [[-.4,1.1],[.24,1],[.58,.84],[.67,.91],[.92,.76],[1,.53]] as const
   for (const [j,[y,r]] of profile.entries()) for (let i=0;i<sides;i++) {
     const angle = i*2*Math.PI/sides
     const radial = r*(.99+.18*Math.cos(angle*3+seed)+.085*Math.sin(angle*5+seed+j*.56))
     const x = radial*Math.cos(angle), z = radial*Math.sin(angle)
-    p.push(x-.21*y, y+.12*x+.052*Math.sin(i*9+seed), z+.09*y)
+    p.push(x-.21*y,y+.12*x+(layered?.026*Math.sin(angle*4+seed):.052*Math.sin(i*9+seed)),z+.09*y)
     if (j) {
       const a=(j-1)*sides+i, b=(j-1)*sides+(i+1)%sides
       index.push(a,a+sides,b, b,a+sides,b+sides)
@@ -25,6 +27,7 @@ function outcrop(seed:number) {
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(p,3))
   g.setIndex(index)
+  if(layered){g.computeVertexNormals(); return g}
   const flat=g.toNonIndexed()
   flat.computeVertexNormals()
   g.dispose()
@@ -33,7 +36,8 @@ function outcrop(seed:number) {
 
 export function littoralRocks(islands:Islands) {
   const rocks = new Kit()
-  const blocks = [outcrop(.4),outcrop(3.8),outcrop(7.4)]
+  const layered=new URLSearchParams(globalThis.location?.search).get('shoreDetail')==='layers'
+  const blocks = [.4,3.8,7.4].map(seed=>outcrop(seed,layered))
   // Isolate the stream so adding a skerry never shifts a baked chart or tree.
   let seed=27931
   const next=()=> (seed=Math.imul(seed,48271)>>>0)/4294967296
