@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
-if (existsSync('.cache/ms-playwright')) process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.cache/ms-playwright')
+if (existsSync('.cache/ms-playwright'))
+  process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.cache/ms-playwright')
 const { chromium } = await import('playwright')
 import sharp from 'sharp'
 import { preview } from 'vite'
@@ -180,6 +181,47 @@ try {
   await draw(32)
   await p.click('[data-action="leave"]')
   check(await p.evaluate(() => game.wave === -1 && game.mode === 'play'), 'Mission return')
+  // Exercise real UI actions, including the settings that affect native drawing-buffer size.
+  await p.keyboard.press('F1')
+  await p.selectOption('select[data-key="Preset"]', 'Low')
+  check(await p.evaluate(() => document.querySelector('canvas').width === 704), 'Low draw buffer')
+  await p.selectOption('select[data-key="Preset"]', 'High')
+  check(await p.evaluate(() => document.querySelector('canvas').width === 1280), 'High draw buffer')
+  await p.click('[data-action="page4"]')
+  await p.selectOption('select[data-key="Language"]', 'Tiếng Việt')
+  check(
+    await p.evaluate(
+      () =>
+        document.documentElement.lang === 'vi' &&
+        JSON.parse(localStorage.getItem('sanctuary.options')).Language === 'Tiếng Việt',
+    ),
+    'Saved language',
+  )
+  await p.keyboard.press('Escape')
+  await p.keyboard.press('p')
+  await p.click('[data-action="pose"]')
+  await p.keyboard.press('h')
+  await draw(33)
+  check(await p.evaluate(() => game.mode === 'photo' && game.hidden && game.pose), 'Photo mode')
+  const [download] = await Promise.all([p.waitForEvent('download'), p.keyboard.press('Enter')])
+  const png = await sharp(await download.path()).metadata()
+  check(png.format === 'png' && png.width === W && png.height === H, 'Photo export')
+  await p.keyboard.press('p')
+  await p.keyboard.press('m')
+  await p.click('[data-action="zone4"]')
+  await p.keyboard.press('f')
+  await p.click('[data-action="upgrade"]')
+  check(
+    await p.evaluate(() => JSON.parse(localStorage.getItem('sanctuary.state')).upgrades[1] === 1),
+    'Forge upgrade',
+  )
+  await p.keyboard.press('Escape')
+  await p.keyboard.press('Escape')
+  await p.click('[data-action="time"]')
+  await p.click('[data-action="day"]')
+  check(await p.evaluate(() => game.hour === 16.5), 'Golden hour')
+  await p.click('[data-action="night"]')
+  check(await p.evaluate(() => game.hour === 18.5), 'Twilight')
   await p.close()
   for (const [n, ref, id] of [
     ['gold', 'hub/00_GOLD_STANDARD_TARGET', 'final_hub'],

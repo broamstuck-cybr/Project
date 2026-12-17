@@ -48,11 +48,23 @@ const btn = (id: string, text = name(id), cls = '') =>
 const list = (ids: string[], cls = '') =>
   ids.map((id) => btn(id, icon(id) + `<span>${name(id)}</span>`, cls)).join('')
 const rule = '<div class="rule">✦</div>'
+function currencyHUD() {
+  return `<span class="wallet">◈ &nbsp;${save.coins}　✧ &nbsp;${save.shards}</span>`
+}
 function row(label: string, value: string | number) {
   return `<div class="row"><span>${label}</span><strong>${value}</strong></div>`
 }
 const pages = Object.keys(schema)
 const language: Record<string, string> = {
+  High: 'Cao',
+  Medium: 'Vừa',
+  Low: 'Thấp',
+  Hold: 'Giữ phím',
+  Toggle: 'Bật / tắt',
+  Silence: 'Im lặng',
+  Tides: 'Thủy triều',
+  Starlight: 'Ánh sao',
+  Bloom: 'Quầng sáng',
   Graphics: 'Đồ họa',
   Controls: 'Điều khiển',
   Audio: 'Âm thanh',
@@ -110,7 +122,7 @@ function preferences(g: Game) {
           ? `<input data-key="${id}" type="checkbox" ${val ? 'checked' : ''}>`
           : typeof val === 'number'
             ? `<input data-key="${id}" type="range" min="${choices[1]}" max="${choices[2]}" step="${choices[3]}" value="${val}"><output>${val}</output>`
-            : `<select data-key="${id}">${choices.map((v: unknown) => `<option ${v === val ? 'selected' : ''}>${v}</option>`).join('')}</select>`
+            : `<select data-key="${id}">${choices.map((v: unknown) => `<option value="${v}" ${v === val ? 'selected' : ''}>${translate(String(v))}</option>`).join('')}</select>`
       return `<label class="row">${translate(id)}<span>${element}</span></label>`
     })
     .join(
@@ -148,7 +160,7 @@ function biography(g: Game) {
   return `<div class="switch">${[1, 0].map((i) => btn('hero' + i, roster[i]!.displayName, g.active === i ? 'current' : '')).join('')}</div>
  <h1>${hero.displayName}</h1><small>${w} &nbsp; ✧ &nbsp; ${hero.id}</small>${rule}
  <div class="tabs">${(vi() ? translated : tabs).map((s, i) => btn('tab' + i, s, g.tab === i ? 'current' : '')).join('')}</div><article>${details[g.tab]}</article>
- <div class="switch">${[tr('Full', 'Toàn thân'), tr('Upper', 'Thân trên'), tr('Face', 'Khuôn mặt')].map((s, i) => btn('zoom' + i, s)).join('')}${btn('pose', g.pose ? 'Idle' : tr('Weapon', 'Vũ khí'))}</div>`
+ <div class="switch">${[tr('Full', 'Toàn thân'), tr('Upper', 'Thân trên'), tr('Face', 'Khuôn mặt')].map((s, i) => btn('zoom' + i, s)).join('')}${btn('pose', g.pose ? tr('Idle', 'Nghỉ') : tr('Weapon', 'Vũ khí'))}</div>`
 }
 function body(g: Game) {
   const currency = `<div class="purse">◈ &nbsp;${save.coins} &emsp; ✧ &nbsp;${save.shards}</div>`
@@ -182,7 +194,10 @@ function body(g: Game) {
     case 'armory':
       return (
         currency +
-        row(who.displayName, who.weapon + '  +' + save.upgrades[g.active]) +
+        row(
+          who.displayName,
+          (g.active ? 'Celestial Recurve' : 'Runic Katana') + '  +' + save.upgrades[g.active],
+        ) +
         btn('swap', tr('Switch hero', 'Đổi nhân vật')) +
         action('upgrade', tr('Upgrade', 'Nâng cấp') + '  ·  ◈ ' + cost(g) + '  ✧ 1') +
         btn('trade', tr('Exchange 1 shard for 20 coins', 'Đổi 1 tinh thể lấy 20 xu')) +
@@ -198,10 +213,10 @@ function body(g: Game) {
       )
     case 'cafe':
       return ['Tides', 'Starlight', 'Silence']
-        .map((s) => btn('theme' + s, '♫   ' + s, settings.Theme === s ? 'current' : ''))
+        .map((s) => btn('theme' + s, '♫   ' + translate(s), settings.Theme === s ? 'current' : ''))
         .join('')
     case 'photo':
-      return `<label>FOV <input data-fov type="range" min="20" max="96" value="${g.photoFov}"></label><label>${name('time')} <input data-hour type="range" min="0" max="23.5" step=".5" value="${g.hour}"></label>${btn('pose', g.pose ? 'Idle' : tr('Weapon', 'Vũ khí'))}${btn('hide', tr('Hide UI · H', 'Ẩn giao diện · H'))}${action('snap', tr('Capture · Enter', 'Lưu ảnh · Enter'))}`
+      return `<label>FOV <input data-fov type="range" min="20" max="96" value="${g.photoFov}"></label><label>${name('time')} <input data-hour type="range" min="0" max="23.5" step=".5" value="${g.hour}"></label>${btn('pose', g.pose ? tr('Idle', 'Nghỉ') : tr('Weapon', 'Vũ khí'))}${btn('hide', tr('Hide UI · H', 'Ẩn giao diện · H'))}${action('snap', tr('Capture · Enter', 'Lưu ảnh · Enter'))}`
     default:
       return ''
   }
@@ -224,6 +239,7 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     const ornament =
       '<svg class="corner" width="72" height="72" viewBox="0 0 84 84" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 80V1H80M6 70V6H70M2 33Q23 29 33 2M2 44Q9 20 44 2M4 4L24 24 19 34 16 16 34 19 24 24"/><path fill="#c0f6fc" d="M3 15 6 6 15 3 10 10Z"/><circle cx="24" cy="24" r="4"/></svg>'
     const exit = btn('close', icon('close'), 'exit')
+    document.documentElement.lang = vi() ? 'vi' : 'en'
     if (g.hidden || m === 'probe') {
       ui.innerHTML = ''
       return
@@ -241,7 +257,7 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       return
     }
     if (m === 'play') {
-      ui.innerHTML = `<div class="mini">${zones.map((_, i) => btn('zone' + i, '◆')).join('')}<i>▲</i></div><div class="nav">${list(['system', 'heroes', 'map'])}</div>
+      ui.innerHTML = `<div class="mini">${zones.map((_, i) => btn('zone' + i, '◆')).join('')}<i>▲</i></div><div class="nav">${currencyHUD()}${list(['system', 'heroes', 'map', 'time', 'photo'])}</div>
  <div class="dock">${g.wave >= 0 ? btn('leave', mission.id + '  ·  ' + (g.wave + 1) + '/4  ·  ' + '♥'.repeat(g.endurance) + '  ·  ' + tr('Retreat', 'Rút lui')) : g.near >= 0 ? btn('use', '[' + settings.Interact + ']   ' + zone(g.near)) : ''}</div>
  <div class="skills">${btn('swap', roster[g.active]!.displayName)}${['Q', 'X', 'E', 'R'].map((s, i) => btn('act' + (i + 1), s)).join('')}</div>`
       return
@@ -258,6 +274,10 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     }
     if (id === 'skip') {
       g.go('title')
+      return
+    }
+    if (g.wave >= 0 && ['map', 'title', 'campaign'].includes(id)) {
+      g.note(tr('Retreat from the mission first', 'Rút khỏi nhiệm vụ trước'))
       return
     }
     if (id === 'play') {
@@ -300,7 +320,7 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     else if (id === 'pose') g.pose = !g.pose
     else if (id.startsWith('page')) g.page = +id.slice(-1)
     else if (id.startsWith('tab')) g.tab = +id.slice(-1)
-    else if (id.startsWith('zoom')) g.zoom = [3.21, 1.62, 0.728][+id.slice(-1)]!
+    else if (id.startsWith('zoom')) g.zoom = [3.43, 1.62, 0.728][+id.slice(-1)]!
     else if (id.startsWith('theme')) settings.Theme = id.slice(5)
     else if (id === 'reset') {
       Object.assign(settings, defaults)
@@ -359,23 +379,37 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
         'Rain pools': high,
         SMAA: !low,
         Petals: !low,
-        Bloom: low ? 0 : 0.39,
+        Bloom: low ? 0 : high ? defaults.Bloom : 0.34,
       })
     }
     store()
     g.apply()
     if (el.type !== 'range') draw()
   })
-  let drag = false
+  let drag = false,
+    startX = 0,
+    startY = 0
   canvas.onpointerdown = (e) => {
     drag = true
     canvas.setPointerCapture(e.pointerId)
-    if (e.button === 0 && g.mode === 'play') {
+    startX = e.clientX
+    startY = e.clientY
+  }
+  canvas.onpointerup = (e) => {
+    if (
+      drag &&
+      e.button === 0 &&
+      g.mode === 'play' &&
+      Math.hypot(e.clientX - startX, e.clientY - startY) < 5
+    ) {
       sound()
       g.attack(0)
     }
+    drag = false
   }
-  canvas.onpointerup = canvas.onpointercancel = () => (drag = false)
+  canvas.onpointercancel = () => {
+    drag = false
+  }
   canvas.onpointermove = (e) => {
     if (!drag) return
     const s = settings.Sensitivity * 0.006
@@ -390,7 +424,16 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     else g.dist = Math.max(0.76, Math.min(10, g.dist + e.deltaY * 0.007))
   }
   window.onkeydown = (e) => {
-    if (e.code === 'Tab' || e.code === 'Space') e.preventDefault()
+    if (e.code === 'F1') e.preventDefault()
+    if (
+      e.code !== 'Escape' &&
+      e.code !== 'F1' &&
+      e.target instanceof HTMLElement &&
+      e.target.matches('select,input')
+    )
+      return
+    if ((e.code === 'Tab' && ['play', 'heroes'].includes(g.mode)) || e.code === 'Space') e.preventDefault()
+    if (e.code === 'Tab' && !['play', 'heroes'].includes(g.mode)) return
     if (!e.repeat) g.key(e.code)
   }
   window.onkeyup = (e) => g.keys.delete(e.code)

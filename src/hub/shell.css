@@ -794,3 +794,35 @@ aside {
     padding-right: 0.2em;
   }
 }
+body {
+  overflow: hidden;
+}
+.nav {
+  display: flex;
+  align-items: center;
+}
+.nav .wallet {
+  color: var(--gold);
+  padding: 0.25em 1.12em;
+  border-right: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.nav svg {
+  width: 1.52em;
+  height: 1.52em;
+}
+.nav button:nth-last-child(-n + 2) span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .nav .wallet {
+    display: none;
+  }
+  .nav button {
+    padding: 0.55em;
+  }
+}

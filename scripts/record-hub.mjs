@@ -1,6 +1,8 @@
+import { addMusic } from './sanctuary-score.mjs'
 import { resolve } from 'node:path'
 import { existsSync } from 'node:fs'
-if (existsSync('.cache/ms-playwright')) process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.cache/ms-playwright')
+if (existsSync('.cache/ms-playwright'))
+  process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.cache/ms-playwright')
 const { chromium } = await import('playwright')
 import { preview } from 'vite'
 import { mkdirSync } from 'node:fs'
@@ -68,3 +70,4 @@ try {
   server.httpServer.close()
   if (status) process.exitCode = 1
 }
+if (!process.exitCode) addMusic(dir + '/Sanctuary-Intro-20s.mp4')

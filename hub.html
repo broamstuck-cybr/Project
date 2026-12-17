@@ -15,12 +15,66 @@
         touch-action: none;
         cursor: grab;
       }
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        text-align: center;
+        font:
+          16px Georgia,
+          serif;
+        color: #f9e5bc;
+        letter-spacing: 0.08em;
+        background: radial-gradient(ellipse at 50% 80%, #263d61, #0d1731 68%);
+        transition: opacity 0.45s ease;
+        z-index: 30;
+        pointer-events: none;
+      }
+      #loading strong {
+        font-weight: 400;
+        font-variant: small-caps;
+        font-size: clamp(26px, 4.5vw, 52px);
+      }
+      #loading span {
+        color: #b2d0de;
+        margin: 1em;
+        letter-spacing: 0.04em;
+        max-width: 34em;
+      }
+      #loading::before {
+        content: '✧';
+        font-size: 56px;
+        color: #ecce97;
+        animation: pulse 1.6s ease-in-out infinite alternate;
+      }
+      @keyframes pulse {
+        from {
+          opacity: 0.48;
+        }
+        to {
+          opacity: 1;
+          text-shadow: 0 0 18px #7cd9fc;
+        }
+      }
       canvas:active {
         cursor: grabbing;
       }
     </style>
   </head>
   <body>
+    <div id="loading" role="status"><strong>Coastal Sanctuary</strong><span>Đang dựng cảnh 3D…</span></div>
+    <script>
+      function bootFailed() {
+        const note = document.querySelector('#loading span')
+        if (note)
+          note.textContent =
+            'Không tải được cảnh. Kiểm tra WebGL2, tăng tốc phần cứng và kết nối rồi tải lại trang.'
+      }
+      addEventListener('error', bootFailed)
+      addEventListener('unhandledrejection', bootFailed)
+    </script>
     <canvas
       aria-label="Coastal Sanctuary. Kéo chuột để xoay, cuộn để thu phóng. WASD để đi bộ, phím 1 và 2 để đổi nhân vật."
     ></canvas>

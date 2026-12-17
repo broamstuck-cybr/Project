@@ -1,3 +1,4 @@
+import { foliageLOD } from './foliage.ts'
 import { scene, T, readKit, ticks, plan, regions } from './kit.ts'
 import { cameraArm } from './boom.ts'
 import { actor } from './cast.ts'
@@ -56,6 +57,7 @@ function updateIBL(isDay: boolean) {
 }
 const connect = await gi()
 const water = mirror()
+const leaves = foliageLOD()
 const team = await Promise.all([actor(0, connect), actor(1, connect)])
 team.forEach((c, i) => c.root.position.set(i ? 0.63 : -0.63, 0, 9.24))
 const key = new T.DirectionalLight(0xffead3, 0.61)
@@ -173,12 +175,25 @@ function frame(t: number) {
     renderer.shadowMap.needsUpdate = true
     lastShadow = t
   }
+  leaves(camera, canvas.height, water.ocean.visible)
   updateIBL(day.value > 0.52)
+  // Retain a readable warm key on the seaward inspection platform.
+  const viewing = game.mode === 'heroes' || game.mode === 'system'
+  key.position.set(-4, 7, viewing ? -7 : 6)
+  key.intensity = viewing ? 1.32 : 0.61
   hud()
   renderer.info.reset()
   composer.render(1 / 60)
 }
 frame(0)
+const loading = document.getElementById('loading')
+if (loading) {
+  if (manual) loading.remove()
+  else {
+    loading.style.opacity = '0'
+    window.setTimeout(() => loading.remove(), 480)
+  }
+}
 Object.assign(window, { game, camera, __GAME_AUDIT__: audit, __SET_CAMERA_PROBE__: probe, frame })
 if (!manual) {
   const start = performance.now()

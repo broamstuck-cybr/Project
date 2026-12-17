@@ -62,3 +62,9 @@ Máy không có thiết bị /dev/dri. SwiftShader đạt 0,33 FPS khi có tiế
 Các ảnh đầu cho thấy hình đa diện lớn ở tán cây, thiếu tương phản trong kim loại, đốm sáng hình vuông trên trời, sao chổi trùng cổng và cảnh lia qua quán đổi hướng quá gắt. Thay tán bằng cụm lá gấp nếp có pháp tuyến hướng ra ngoài. Mở thêm các lớp đảo xa, dây đèn, đèn chân thang và quầng tán xạ. Capture bầu trời và biển vào cubemap HDR theo chế độ ánh sáng. Tách ba đoạn Catmull–Rom ở giây 7 và 14, giữ máy ổn định ở cảnh rút cuối.
 
 Xuất lại hai rig với viền áo, tà sau và nẹp giáp bằng Blender 5.3. Đã chạy lại bản bake 32 mẫu, 3 lần dội, 478.040 tam giác cùng 4.095 điểm dò. Kiểm tra các điểm máy giây 0, 6,95, 7–14, 16, 18 và 20. Bản dựng và bài kiểm tra di chuyển qua bậc đều đạt. Bộ ảnh trong qa sẽ được cập nhật sau lượt đo tiếp.
+
+## 12 • Nhân vật, hiệu ứng và bộ cài trang chơi
+
+Đưa sàn trưng bày ra phía biển. Tư thế trụ một chân, ngắm vũ khí và thở có chuyển động theo xương. Đã sửa khe khuỷu tay, bổ sung đường viền áo, nẹp ủng, lọn tóc và hai lớp vạt lụa. Đổi góc núi xa và chia lá thành ba mức chi tiết theo kích thước chiếu, tính cả ảnh gương. Ở góc tiêu đề 1280 × 720, số tam giác qua các lượt vẽ giảm từ 1.163.979 xuống 928.435. Phép đo này chỉ mô tả lượng hình học.
+
+Đã tách nhấp để tấn công khỏi kéo để xoay, thêm tiền tệ trên HUD, F1, phím P để chụp và tương tác tiếng Việt. Bộ kiểm tra mới thực hiện thêm xuất PNG, đổi đồ họa, ngôn ngữ, nâng cấp và chuyển ánh sáng. Lệnh `node scripts/stage-site.mjs --game-only` sau `npm run build:hub` chỉ đóng gói các mô hình, mã chạy, CSS và dữ liệu ánh sáng cần cho trang chơi. Thư mục đầu ra là `.cache/site`. Bản ghi phim đang chạy từ mã 607e89e nên vài chi tiết trang phục và núi xa khác bản chơi sau mốc này.

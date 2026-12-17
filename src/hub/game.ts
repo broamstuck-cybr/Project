@@ -73,7 +73,7 @@ export class Game {
   tab = 0
   pose = false
   hidden = false
-  zoom = 3.2
+  zoom = 3.43
   heroYaw = 0
   heroAngle = 0
   player = new T.Vector3(0, 0, 10.61)
@@ -125,8 +125,19 @@ export class Game {
     podium.cyl(0, 0.036, 5.32, 1.12, 0.12, 0x283354, bronze, 48)
     podium.band(0, 0.097, 5.32, 1.04, 0.013, 0.021, G, bronze)
     podium.band(0, 0.098, 5.32, 0.88, 0.009, 0.012, A, light)
+    podium.at(0, 0, 5.32, -2.73, () => {
+      for (const radius of [1.32, 1.385])
+        podium.arch(0, 1.01, -1.53, radius, 0.012, 0.013, G, bronze, -pi, pi, 128)
+      for (let i = 0; i < 60; i++) {
+        const a = (i * pi) / 30
+        const pt = (r: number): [number, number, number] => [r * sin(a), 1.01 + r * cos(a), -1.53]
+        podium.beam(pt(1.334), pt(i % 5 ? 1.36 : 1.449), 0.009, 0.012, G, bronze)
+        if (!(i % 5)) podium.ball(...pt(1.425), 0.023, 0.023, 0.023, i % 3 ? G : A, i % 3 ? bronze : light)
+      }
+    })
     this.pedestal = podium.finish('showcase')
     this.pedestal.visible = false
+    this.pedestal.position.set(0, 9.2, 22)
     const slash = new Kit()
     slash.arch(0, 0, 0, 1.54, 0.072, 0.043, A, light, -1.9, 1.7, 34)
     slash.finish('slash', this.slash)
@@ -147,6 +158,20 @@ export class Game {
     }
   }
   go(mode: string) {
+    // The viewing dais is across the bay. Switch with a quick lens transition instead of flying through buildings.
+    const onDais = (m: string) => m === 'heroes' || m === 'system'
+    if (onDais(this.mode) !== onDais(mode)) {
+      this.chase = false
+      if (!settings['Reduced motion'] && !new URLSearchParams(location.search).has('manual')) {
+        document.querySelector('canvas')?.animate(
+          [
+            { filter: 'blur(6px) brightness(.4)', transform: 'scale(1.025)' },
+            { filter: 'none', transform: 'scale(1)' },
+          ],
+          { duration: 330, easing: 'ease-out' },
+        )
+      }
+    }
     if (this.mode === 'title' || this.mode === 'play' || this.mode === 'system' || this.mode === 'sit')
       this.from = this.mode
     if (mode === 'play' && this.mode === 'sit') this.player.fromArray(zones[6]!.pos)
@@ -155,14 +180,15 @@ export class Game {
       this.pitch = 0.16
       this.actors[this.active]!.root.rotation.y = pi
     }
-    if (mode === 'play' && this.mode === 'heroes') this.actors[this.active]!.root.rotation.y = this.yaw + pi
+    if (mode === 'play' && ['heroes', 'system'].includes(this.mode))
+      this.actors[this.active]!.root.rotation.y = this.yaw + pi
     this.mode = mode
     this.tab = this.page = 0
     this.hidden = false
     this.keys.clear()
-    if (mode === 'heroes') {
+    if (mode === 'heroes' || mode === 'system') {
       this.heroYaw = this.heroAngle = 0
-      this.zoom = 3.21
+      this.zoom = 3.43
     }
     if (mode === 'play') this.camera.clearViewOffset()
     if (mode === 'intro') this.introStart = this.clock
@@ -184,10 +210,17 @@ export class Game {
     save.coins += 15
     save.shards++
     store()
-    this.note(zones[i]!.name + ' · +15 ◈')
+    this.note((settings.Language === 'Tiếng Việt' ? zones[i]!.vi : zones[i]!.name) + ' · +15 ◈')
   }
   travel(i: number) {
-    if (this.wave >= 0) return
+    if (this.wave >= 0) {
+      this.note(
+        settings.Language === 'Tiếng Việt'
+          ? 'Hãy rời nhiệm vụ trước khi dịch chuyển'
+          : 'Leave the mission before traveling',
+      )
+      return
+    }
     const z = zones[i]!
     this.player.fromArray(z.pos)
     this.yaw = z.yaw
@@ -222,6 +255,8 @@ export class Game {
     this.yaw = 0
     this.pitch = 0.24
     this.endurance = 3
+    this.near = -1
+    this.elevation = this.vy = 0
     this.wave = 0
     this.hostile.visible = true
     this.next()
@@ -252,7 +287,9 @@ export class Game {
       store()
     }
     this.travel(0)
-    this.note(won ? 'Victory · +150 ◈' : 'Sanctuary')
+    this.note(
+      won ? (settings.Language === 'Tiếng Việt' ? 'Chiến thắng · +150 ◈' : 'Victory · +150 ◈') : 'Sanctuary',
+    )
   }
   attack(slot: number) {
     if (this.mode !== 'play') return
@@ -291,7 +328,8 @@ export class Game {
       const dir = this.player.clone().sub(f.position)
       dir.y = 0
       const dist = dir.length()
-      if (this.strike - this.clock > 0.92 && dist > 1.33) f.position.addScaledVector(dir.normalize(), 1.74 * dt)
+      if (this.strike - this.clock > 0.92 && dist > 1.33)
+        f.position.addScaledVector(dir.normalize(), 1.74 * dt)
       f.rotation.y = Math.atan2(dir.x, dir.z)
       f.position.y = 0.18 + 0.06 * sin(this.clock * 3 + i)
       this.rings[i]!.position.copy(f.position).setY(0)
@@ -307,6 +345,11 @@ export class Game {
     }
   }
   key(code: string) {
+    if (code === 'F1') {
+      if (this.mode === 'settings') this.close()
+      else if (['play', 'title', 'system'].includes(this.mode)) this.go('settings')
+      return
+    }
     if (code === 'Escape') {
       if (this.hidden) {
         this.hidden = false
@@ -443,14 +486,15 @@ export class Game {
       if (m === 'play') this.walk(dt)
       else this.speed = 0
       for (const c of this.actors) c.root.visible = c === actor
-      if (exhibit) a.position.set(0, 0.098, 5.32)
+      if (exhibit) a.position.set(0, 9.298, 27.32)
       else a.position.copy(this.player)
       a.position.y += this.elevation
-      if (exhibit) a.rotation.y = this.heroAngle = T.MathUtils.damp(this.heroAngle, this.heroYaw, 18, dt)
+      if (exhibit)
+        a.rotation.y = -2.73 + (this.heroAngle = T.MathUtils.damp(this.heroAngle, this.heroYaw, 18, dt))
       else if (sit) a.rotation.y = 1.095
-      const dist = exhibit ? (m === 'heroes' ? this.zoom : 3.34) : sit ? 3.04 : this.dist
+      const dist = exhibit ? (m === 'heroes' ? this.zoom : 3.43) : sit ? 3.04 : this.dist
       const pitch = exhibit ? 0.028 : this.pitch,
-        yaw = exhibit ? 0 : this.yaw
+        yaw = exhibit ? -2.73 : this.yaw
       const look = a.position.clone()
       look.y += exhibit ? (dist < 1 ? 1.542 : dist < 2 ? 1.295 : 0.925) : sit ? 1.18 : 1.31
       const fov = exhibit ? 36 : m === 'photo' ? this.photoFov : settings['Field of view']
@@ -459,8 +503,10 @@ export class Game {
         .add(look)
       if (exhibit) {
         const offset = dist * Math.tan((fov * pi) / 360) * cam.aspect * 0.362
-        look.x -= offset
-        dest.x -= offset
+        look.x -= offset * cos(yaw)
+        dest.x -= offset * cos(yaw)
+        look.z += offset * sin(yaw)
+        dest.z += offset * sin(yaw)
       }
       if (!exhibit) this.constrain(look, dest)
       const factor =
@@ -485,6 +531,7 @@ export class Game {
         this.skill,
         this.pose && ['heroes', 'photo'].includes(m),
         this.elevation > 0.05,
+        m === 'heroes' || m === 'system',
       ),
     )
     this.slash.visible = hit > 0 && m === 'play'

@@ -315,7 +315,7 @@ export function lighting() {
 }
 export async function gi() {
   const read = async (id: string) => {
-    const r = await fetch('/lighting/hub/' + id + '.bin')
+    const r = await fetch('./lighting/hub/' + id + '.bin')
     if (!r.ok) throw new Error(id)
     return new Uint16Array(await r.arrayBuffer())
   }

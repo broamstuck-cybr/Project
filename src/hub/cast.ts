@@ -97,6 +97,7 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
     skill: number,
     show: boolean,
     air = false,
+    showcase = false,
   ) {
     const dt = T.MathUtils.clamp(t - last, 0, 0.08)
     last = t
@@ -107,27 +108,48 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
     phase += dt * (6 + speed * 4)
     const breath = sin(t * 2.35 + index),
       swing = sin(phase) * stride
-    model.position.y = 0.011 + 0.007 * breath + Math.abs(swing) * 0.064 - 0.351 * seat
-    move('Spine', 0.021 * breath + stride * 0.2, -0.13 * swing + attack * 0.58, attack * 0.22)
-    move('Head', -0.01 * breath - 0.08 * stride, 0.119 * sin(t * 1.61 + index), 0.032 * sin(t * 2))
+    // In the gallery the weight rests on the right leg. Breathing stays in the torso.
+    const rest = showcase ? 1 : 0
+    const turn = rest * (index ? -0.23 : 0.26)
+    model.position.y = 0.009 + Math.abs(swing) * 0.064 - 0.351 * seat
+    move(
+      'Spine',
+      0.014 * breath + stride * 0.2,
+      turn - 0.13 * swing + attack * 0.58,
+      attack * 0.22 + rest * (0.046 + 0.017 * breath),
+    )
+    move('Head', -0.01 * breath - 0.08 * stride, -turn + 0.081 * sin(t * 1.11 + index), 0.032 * sin(t * 2))
     const eyes = rig.get('Eyes')?.bone
     if (eyes) eyes.scale.y = 1 - 0.94 * Math.pow(Math.max(0, cos(t * 1.98 + index)), 175)
     for (const s of [-1, 1]) {
       const key = s > 0 ? 'L' : 'R'
       move(
         'Thigh' + key,
-        -seat * 1.54 - s * swing * 0.67 - 0.23 * stride - (air ? (s > 0 ? 0.72 : 0.32) : 0),
-        0,
-        0.061 * s,
+        (s > 0 ? -0.083 * rest : 0.025 * rest) -
+          seat * 1.54 -
+          s * swing * 0.67 -
+          0.23 * stride -
+          (air ? (s > 0 ? 0.72 : 0.32) : 0),
+        rest * 0.12 * s,
+        (s > 0 ? 0.061 : 0.051) * s + rest * 0.035,
       )
       move('Calf' + key, seat * 1.57 + Math.max(0, s * swing) * 0.72 + 0.12 * stride + (air ? 0.66 : 0), 0, 0)
       move(
         'Arm' + key,
-        s * swing * 0.65 - 0.46 * seat - weaponPose * (s < 0 ? 1.04 : 0.21) - attack * (0.63 + skill * 0.18),
+        (s > 0 ? 0.18 : -0.11) * rest +
+          s * swing * 0.65 -
+          0.46 * seat -
+          weaponPose * (s < 0 ? 1.04 : 0.21) -
+          attack * (0.63 + skill * 0.18),
         0,
-        s * (0.063 + 0.028 * breath + attack * 0.36),
+        s * ((s > 0 ? 0.21 : 0.15) * rest + 0.063 + 0.028 * breath + attack * 0.36),
       )
-      move('Elbow' + key, -0.12 - 0.64 * stride - 0.54 * seat - attack * 0.38, 0, 0)
+      move(
+        'Elbow' + key,
+        -0.12 - 0.64 * stride - 0.54 * seat - attack * 0.38 - rest * (s > 0 ? 0.31 : 0.037),
+        0,
+        rest * (s > 0 ? -0.63 : -0.06),
+      )
       for (const name of ['Lock', 'Ribbon', 'Silk']) {
         const id = name + key
         const [val, vel] = spring.get(id) || [0, 0]
@@ -142,12 +164,12 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
         move(id, angle, 0.04 * s, 0.055 * s * cos(2.48 * t + name.length))
       }
     }
-    star.position.set(0.37, 0.988 + 0.048 * breath, -0.174)
+    star.position.set(0.37 + rest * 0.092, 1.013 + 0.048 * breath, -0.174)
     star.rotation.z = t * 0.46
     grip.rotation.set(
       index ? 0.13 : 0.86 + attack * 2,
       0.17 + attack * 0.96,
-      index ? -0.14 : -0.35 + attack * 2,
+      index ? -0.14 + rest * 0.46 : -0.35 + attack * 2,
     )
     item.visible = seat < 0.5
   }

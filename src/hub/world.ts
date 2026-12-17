@@ -137,10 +137,39 @@ function coast() {
       const az = a + 0.052 * (j - 3),
         w = 8 + 4 * cos(j * 1.93)
       const peak = h * (0.41 + 0.54 * sin(j * 0.91 + i) ** 2)
-      back.cyl(r * sin(az), peak / 2 - 12, r * cos(az), w, peak, 0x605c7c, rock, 7, 0.21 + 0.22 * cos(j) ** 2)
+      const x = r * sin(az),
+        z = r * cos(az)
+      back.ball(x, -12 + peak * 0.27, z, w * 1.31, peak * 0.69, w, 0x605c7c, rock)
+      back.ball(
+        x + w * 0.43,
+        -12 + peak * 0.23,
+        z - w * 0.15,
+        w * 1.18,
+        peak * 0.51,
+        w * 1.43,
+        0x635675,
+        rock,
+      )
     }
   }
-  back.finish('sea stacks')
+  const stacks = back.finish('sea stacks')
+  for (const part of stacks.children) {
+    if (!(part instanceof T.Mesh) || part.userData.kind !== rock) continue
+    const a = part.geometry.getAttribute('position')
+    for (let j = 0; j < a.count; j++) {
+      const x = a.getX(j),
+        y = a.getY(j),
+        z = a.getZ(j)
+      const strength = Math.min(1, Math.max(0, (y + 11) * 0.22))
+      a.setXYZ(
+        j,
+        x + 1.4 * sin(x * 0.63 + z * 0.21) * strength,
+        y + strength * 2.37 * cos(x * 0.39 - z * 0.28),
+        z + strength * sin(y * 0.15 + x * 0.31),
+      )
+    }
+    part.geometry.computeVertexNormals()
+  }
 }
 function plaza() {
   const k = landmark('plaza'),
