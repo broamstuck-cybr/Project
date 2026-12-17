@@ -1,12 +1,14 @@
 # Project · Coastal Sanctuary
 
-[![Coastal Sanctuary · Twilight at the mirror plaza](qa/s3_title_menu.png)](qa/s3_title_menu.png)
+**[Chơi trên trình duyệt ↗](https://broamstuck-cybr.github.io/Project/play/)**　·　[Nhật ký phát triển](docs/SANCTUARY_LOG.md)　·　[Ảnh kiểm tra](qa/)　·　[Chỉ đạo hình ảnh](docs/ART_DIRECTION_SPEC.md)
 
-**[Development log · Tiếng Việt](docs/SANCTUARY_LOG.md)**　·　[16 in-engine views and comparisons](qa/)　·　[Art direction](docs/ART_DIRECTION_SPEC.md)
+[![Gus và Roxie trước cổng Khe Nứt trong cảnh 3D lúc chạng vạng](media/sanctuary-hub/Twilight.jpg)](https://broamstuck-cybr.github.io/Project/play/)
 
-Explore seven landmarks on a coastal headland as Roxie or Gus. Follow the lanterns to the old forge, climb to the observatory or sit above the sea. Cross the mirror plaza to reach the Rift Gate and try mission 70005.
+Từ quảng trường hồ gương, theo đèn lồng đến lò rèn, leo lên đài thiên văn hoặc ngồi dưới giàn gỗ nhìn ra biển. Băng qua cổng Khe Nứt để thử nhiệm vụ 70005 cùng Roxie và Gus.
 
-**Development build on main.** The WebGL2 scene, character viewer and menus are live. The first combat loop, costumes, faces and animation still need work. The most recent [audit](qa/hub-audit.json) failed the 45 FPS requirement on Chromium's CPU renderer. See the [standalone measurement](qa/fps-standalone.json) before interpreting the recorded footage.
+[Phố đèn lồng](media/sanctuary-hub/Lanterns.jpg)　·　[Nhìn từ bờ biển](media/sanctuary-hub/Crossing.jpg)　·　[Nhân vật](qa/final_roxie.png)　·　[Toàn cảnh](qa/s1_01_master_overview.png)
+
+**Bản đang phát triển trên main.** Dùng máy tính có WebGL2 và tăng tốc phần cứng. Nhấn F1 để chọn chất lượng hoặc chuyển sang Tiếng Việt. Hình dáng nhân vật, chuyển động và chiến đấu còn ở mức thử nghiệm. [Máy kiểm tra dùng SwiftShader](qa/hub-audit.json) chưa đạt 45 FPS.
 
 ## Play locally
 
@@ -28,7 +30,7 @@ Open [Coastal Sanctuary](http://127.0.0.1:5173/hub.html). The default route also
 | C · Esc | Live character viewer · system menu |
 | J · B | Campaign · inventory |
 | Left click · Q / X / E / R | Attack · four skills |
-| P · T · G | Photo · time · indirect light |
+| P · T · G · F1 | Photo · time · indirect light · settings |
 
 ## Reproduce the checks
 
