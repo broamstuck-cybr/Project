@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coastal Sanctuary · Project</title>
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#09111f">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#ffefd3;--gold:#e8c38a;--dim:#acbbd0;--hair:#e4be7a50}
+body{margin:0;color:var(--paper);background:radial-gradient(ellipse at 50% 8%,#213455 0,#0e1b31 40%,#080f1c 78%);font:15px/1.5 system-ui,sans-serif;min-height:100vh}
+main{max-width:min(1250px,151vh);width:92%;margin:auto;padding:2.6vh 0}
+a{color:inherit;text-decoration:none}
+a:hover{color:white}
+a:focus-visible,button:focus-visible,video:focus-visible{outline:2px solid #99eeff;outline-offset:4px}
+header,footer,nav,.mark,.play{display:flex;align-items:center;gap:1.4em}
+header,footer{justify-content:space-between}
+.mark{gap:.8em;color:var(--gold);font:15px Georgia,serif;letter-spacing:.2em;text-transform:uppercase}
+.mark svg{width:46px}
+nav{font-size:14px;color:var(--dim)}
+main>header{padding-bottom:1em}
+.play{background:linear-gradient(108deg,#e7bc7f,#fff2ce,#e7bd87);padding:.72em 1.7em;font:600 14px/1.35 system-ui;color:#101b33;box-shadow:inset 0 0 0 3px #ffe1a5,inset 0 0 0 4px #9f7d4d;clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%)}
+.play:hover{background:#fff3ce;color:#273a67}
+figure{margin:0}
+.stage{position:relative;isolation:isolate;border:1px solid var(--hair);background:#071429;box-shadow:0 2em 4em #04091180}
+video,.poster{width:100%;aspect-ratio:16/9;display:block;object-fit:cover}
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:5% 6%;background:linear-gradient(22deg,#050c1ff7,#06102477 34%,transparent 59%);text-shadow:0 3px 12px #020a15}
+.cover[hidden]{display:none}
+h1{font:400 clamp(34px,6.6vw,94px)/.98 Georgia,serif;margin:.17em 0 .29em;letter-spacing:-.045em}
+h1 span{display:block}
+small{color:var(--gold);letter-spacing:.17em;font-size:clamp(10px,1vw,13px);text-transform:uppercase}
+button{display:inline-flex;align-items:center;gap:1em;cursor:pointer;background:none;border:0;color:var(--paper);font:500 16px system-ui;padding:0}
+button svg{border-radius:50%;width:3.1em;box-shadow:0 0 1.5em #f2cd9255;transition:transform .2s}
+button:hover svg{transform:scale(1.08)}
+button span{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+figcaption{padding:1.3em 0 1.7em;color:var(--dim);display:flex;justify-content:space-between;gap:.5em 2em;flex-wrap:wrap;font-size:14px}
+figcaption a{color:var(--gold)}
+footer{font-size:13px;color:var(--dim);padding:1em 0;border-top:1px solid var(--hair)}
+summary{cursor:pointer;color:var(--gold)}
+details{padding:0 0 1.4em}
+p{color:var(--dim);max-width:59em}
+b{color:var(--paper)}
+@media(max-width:670px){main{width:94%}.mark{font-size:12px}.mark svg{width:32px}nav>a:not(.play){display:none}.play{font-size:12px}.cover{background:linear-gradient(22deg,#050c1fe0,transparent 80%)}button{font-size:13px}button svg{width:2.3em}footer{flex-wrap:wrap;gap:.6em}header{gap:0}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="mark" href="./">
+    <svg viewBox="0 0 60 60" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="30" cy="30" r="22"/><circle cx="30" cy="30" r="18" stroke-dasharray="1 3"/><path d="M30 1 34 25 59 30 34 35 30 59 26 35 1 30 26 25Z M14 14 30 22 46 14 38 30 46 46 30 38 14 46 22 30Z"/><path fill="#84e3ff" d="M30 18 33 27 42 30 33 33 30 42 27 33 18 30 27 27Z"/></svg>
+    Project
+  </a>
+  <nav><a href="https://github.com/broamstuck-cybr/Project/blob/main/docs/SANCTUARY_LOG.md">Nhật ký</a><a class="play" href="./play/">Vào thánh địa　↗</a></nav>
+</header>
+<figure id="trailer">
+  <div class="stage">
+    <video src="Sanctuary-Intro-20s.mp4" poster="Twilight.jpg" controls playsinline preload="metadata" aria-label="Cảnh mở đầu Coastal Sanctuary"></video>
+    <div class="cover" hidden>
+      <small>Phim mở đầu　 /　 WebGL2</small>
+      <h1>Coastal<span>Sanctuary</span></h1>
+      <button type="button">
+        <svg fill="none" stroke="#efcd97" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27" fill="#15233fbb"/><circle cx="28" cy="28" r="23" stroke-opacity=".45"/><path d="M23 19 38 28 23 37Z" fill="#ffedca"/></svg>
+        Xem trailer <span>00:20</span>
+      </button>
+    </div>
+  </div>
+  <figcaption><span>Gus và Roxie bên hồ gương　·　Nhạc gốc “Tideglass”</span><a download href="Sanctuary-Intro-20s.mp4">Tải phim MP4　↓</a></figcaption>
+</figure>
+<details><summary>Điều khiển trên máy tính</summary>
+<p>Mở <b>Vào thánh địa</b> bằng trình duyệt có hỗ trợ WebGL2. Kéo chuột để xoay, cuộn để thu phóng. Dùng <b>WASD</b> di chuyển, <b>Shift</b> chạy và <b>Space</b> nhảy. Chọn Roxie bằng <b>1</b>, Gus bằng <b>2</b>.</p>
+<p>Nhấn <b>F</b> tại mỗi công trình. Dùng <b>M</b> để dịch chuyển, <b>C</b> để xem nhân vật và <b>P</b> để chụp ảnh. Nhấn <b>F1</b> để đổi đồ họa hoặc ngôn ngữ. Nếu máy chạy chậm, hãy thử chế độ Low.</p>
+</details>
+<footer><a href="https://github.com/broamstuck-cybr/Project">Mã nguồn trên GitHub ↗</a><span>Bản thử nghiệm　·　720p / 24 fps</span></footer>
+</main>
+<script>
+const film=document.querySelector('video'), cover=document.querySelector('.cover')
+function restore(){cover.hidden=false;film.controls=false}
+restore()
+cover.querySelector('button').addEventListener('click',async()=>{
+ cover.hidden=true
+ film.controls=true
+ try{await film.play()}catch{film.controls=true}
+})
+film.addEventListener('ended',restore)
+if(location.hash==='#combat')location.replace('./moonlit.html#combat')
+</script>
+</body></html>

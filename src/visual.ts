@@ -2,12 +2,14 @@ import * as T from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { buildPass } from './world/pass'
 import { lighting } from './world/lighting'
-import { hero } from './character/hero'
+import { loadHero, type HeroModels } from './character/hero'
 import { movement } from './core/movement'
 import manifest from '../assets/manifest.json'
 import { phaseThreeArt } from './phase3-art'
+import { trial } from './combat/trial'
 import { materialFor,url,files,loadMap } from './maps'
 import { createPipeline } from './postfx'
+import { runtimeAudit } from './runtime-audit'
 import './visual.css'
 
 const api=window as Window & {
@@ -15,6 +17,7 @@ const api=window as Window & {
   __SET_CAMERA_PROBE__?: (name:string)=>boolean
   __GAME_AUDIT__?: ()=>unknown
   __FILM_FRAME__?: (shot:number,index:number,count:number)=>string
+  __ADVANCE_BATTLE__?: (frames:number,paint?:boolean)=>unknown
 }
 const review=new URLSearchParams(location.search).has('review')
 const loading=document.createElement('output')
@@ -33,6 +36,7 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 document.body.append(renderer.domElement)
 const scene=new T.Scene()
+const safety=runtimeAudit(renderer,scene)
 scene.fog=new T.FogExp2(0x4381ba,.031)
 const camera=new T.PerspectiveCamera(52,innerWidth/innerHeight,.045,270)
 const {composer,bloom,ready,sharpness}=createPipeline(renderer,scene,camera)
@@ -49,12 +53,18 @@ const gl=renderer.getContext()
 let glErrors=0
 const used=new Set<string>()
 const envs:T.WebGLRenderTarget[]=[]
-const zones:T.WebGLCubeRenderTarget[]=[]
+const zones:T.WebGLRenderTarget[]=[]
 
 async function start(){
   const gi=await lighting(sun)
+  for(const t of [gi.controls.probeField,gi.controls.directAtlas,gi.controls.bounceAtlas])safety.register(t.value)
   const maps:T.MeshStandardMaterial[]=[]
   for(const m of manifest.pbr)maps.push(await materialFor(m.maps))
+  const steel=maps[3]!
+  if(manifest.pbr[3]?.id!=='metal_plate_02'||!steel.normalMap||!steel.roughnessMap||!steel.map||
+    [steel.normalMap,steel.roughnessMap,steel.map].some(t=>!t.name.includes('/metal_plate_02/')||
+      !(t.image instanceof HTMLImageElement)||t.image.naturalWidth<2048||t.image.naturalHeight<2048))
+    throw Error('The verified metal_plate_02 2K source maps are required for hero materials.')
   await ready
   const pmrem=new T.PMREMGenerator(renderer)
   for(const env of manifest.hdri){
@@ -67,17 +77,39 @@ async function start(){
     }
     const target=pmrem.fromEquirectangular(raw)
     target.texture.name=env.path
+    safety.register(target.texture)
     envs.push(target)
     raw.dispose()
   }
-  pmrem.dispose()
   const plaza=await loadMap(manifest.art.find(a=>a.role==='albedo')!)
-  const pass=buildPass(scene,maps,bloom,plaza)
+  const prop=(id:string)=>{
+    const record=manifest.props.find(item=>item.id===id)
+    if(!record)throw Error('Missing registered prop: '+id)
+    return loadMap(record)
+  }
+  const [banner_tattered,ivy_clump,brazier_flame_sheet]=await Promise.all([
+    prop('banner_tattered'),prop('ivy_clump'),prop('brazier_flame_sheet'),
+  ])
+  const pass=buildPass(scene,maps,bloom,plaza,{banner_tattered,ivy_clump,brazier_flame_sheet})
+  for(const mirror of pass.mirrors)safety.register(mirror.getRenderTarget().texture)
+  const mineral=maps[2]!
+  for(const texture of [mineral.map,mineral.normalMap,mineral.roughnessMap])if(texture){
+    texture.wrapS=texture.wrapT=T.RepeatWrapping
+    texture.anisotropy=4
+    texture.needsUpdate=true
+  }
   const surfaces=new Set<T.MeshStandardMaterial>()
   scene.traverse(o=>{
-    if(!(o instanceof T.InstancedMesh)||!(o.material instanceof T.MeshStandardMaterial))return
+    if(!(o instanceof T.InstancedMesh))return
+    if(o.material instanceof T.ShaderMaterial&&o.material.uniforms.emberAtlas?.value===brazier_flame_sheet){
+      o.onAfterRender=(_r,_s,_c,_g,mat)=>{
+        if(mat===o.material&&mat instanceof T.ShaderMaterial&&mat.uniforms.emberAtlas?.value===brazier_flame_sheet)
+          used.add(brazier_flame_sheet.name)
+      }
+    }
+    if(!(o.material instanceof T.MeshStandardMaterial))return
     const m=o.material
-    if(!surfaces.has(m))gi.apply(m,o.userData.charted?'stone':'other')
+    if(!surfaces.has(m))gi.apply(m,o.userData.charted?'stone':'other',mineral)
     surfaces.add(m)
     o.onAfterRender=(_r,_s,_c,_g,mat)=>{
       if(mat!==m)return
@@ -95,12 +127,25 @@ async function start(){
     probe.position.set(0,i===0?1.45:2.81,z)
     probe.update(renderer,scene)
     used.add(scene.environment.name)
-    zones.push(target)
+    const filtered=pmrem.fromCubemap(target.texture)
+    safety.register(filtered.texture)
+    zones.push(filtered)
+    target.dispose()
   }
+  pmrem.dispose()
+  // All auxiliary passes share the same directional shadow map. Refresh it
+  // exactly once per rendered world frame, not again for depth-only bloom.
+  renderer.shadowMap.autoUpdate=false
+  pass.prepareReflections()
   pass.mirrors.forEach(m=>m.visible=true)
   scene.environment=envs[0]!.texture
   scene.environmentIntensity=.48
-  const heroes=[0,1].map(i=>hero(i,maps[3]!,maps[4]!,gi,bloom))
+  const heroModels=(manifest as {heroModels?:HeroModels}).heroModels??{}
+  const heroes=await Promise.all([0,1].map(i=>loadHero(i,maps[3]!,maps[4]!,gi,bloom,heroModels)))
+  for(const h of heroes)if(h.model)safety.registerHero(h.model)
+  addEventListener('pagehide',e=>{
+    if(!e.persisted)for(const h of heroes)h.model?.dispose()
+  })
   for(const h of heroes){h.root.rotation.y=Math.PI;scene.add(h.root)}
   const controls=await movement(camera,renderer.domElement,pass.solids,heroes)
   let reflections=true,lastZone=-1
@@ -113,7 +158,7 @@ async function start(){
   const art=await phaseThreeArt(scene,bloom.selection,used)
   const preview=document.createElement('button')
   preview.textContent='Preview Phase 3 art  ·  H'
-  preview.onclick=()=>art.display(!art.stats().shown)
+  preview.onclick=()=>{if(!fight.running())art.display(!art.stats().shown)}
   panel.append(preview)
   const resize=()=>{
     camera.aspect=innerWidth/innerHeight
@@ -145,7 +190,10 @@ async function start(){
   control('Fog',1,v=>{if(scene.fog instanceof T.FogExp2)scene.fog.density=v*.031})
   control('Bloom',1,v=>bloom.intensity=.35*v)
   addEventListener('keydown',e=>{
-    if(e.code==='F1'){e.preventDefault();panel.hidden=!panel.hidden}
+    if(e.code==='F1'&&!e.repeat){
+      e.preventDefault();panel.hidden=!panel.hidden
+      if(panel.hidden&&document.activeElement instanceof HTMLElement)document.activeElement.blur()
+    }
     if(e.code==='KeyG'&&!e.repeat)bounce.click()
   })
   const view:Record<string,[number,number,number,number,number,number,number]>={
@@ -161,8 +209,15 @@ async function start(){
     hero_side:[3.55,1.16,.17,0,1,0,38],
     hero_closeup:[.4,1.71,1.34,0,1.63,0,39],
     hero_gameplay:[.32,2.31,-4.41,0,1.08,1,50],
+    cine_establish:[.48,.53,-3.61,.1,3.11,-12,62],
+    cine_prop:[-1.98,.922,-1.19,-3.49,1.22,-4.9,43],
+    cine_gus:[1.19,1.13,3.89,0,1.06,0,36],
+    cine_athy:[-1.35,1.19,3.69,0,1.04,0,36],
   }
   let frame=0,probeName='',fps=0,stamp=performance.now(),base=stamp,frames=0
+  const fight=trial(scene,camera,controls,heroes,maps,gi,bloom,art,panel,review,()=>{
+    probeName='';camera.fov=52;camera.updateProjectionMatrix()
+  })
   function render(filmTime?:number){
     const zone=camera.position.z>4?1:0
     if(zone!==lastZone){
@@ -177,20 +232,27 @@ async function start(){
     pass.cull(camera.position.z)
     pass.mirrors.forEach((m,i)=>m.visible=reflections&&(!i||Math.abs(camera.position.z-m.position.z)<12))
     art.update(controls.stats().active)
+    preview.disabled=fight.running()
+    fight.paint()
     renderer.info.reset()
+    renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled
     composer.render(1/60);frame++
     if(!panel.hidden)panel.querySelector('#stats')!.textContent=Math.round(fps)+' FPS   ·   '+renderer.info.render.calls+' draw calls'
     if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())glErrors++
   }
   api.__SET_CAMERA_PROBE__=(name)=>{
-    const archer=name.startsWith('athy_')
+    if(review&&name==='cine_vfx'&&fight.running()){
+      probeName=name;render(fight.stats()!.step/60);return true
+    }
+    if(fight.running())return false
+    const archer=name.startsWith('athy_')||name==='cine_athy'
     const key=name.replace(/^athy_/,'hero_')
     if(!Object.hasOwn(view,key))return false
     probeName=name
     const [x,y,z,u,v,w,fov]=view[key]!
     camera.position.set(x,y,z);camera.lookAt(u,v,w);camera.fov=fov;camera.updateProjectionMatrix()
     heroes.forEach((h,i)=>{
-      h.root.visible=(key.startsWith('hero_')||key==='phase3_assets')&&i===Number(archer)
+      h.root.visible=(key.startsWith('hero_')||key==='phase3_assets'||key==='cine_gus'||key==='cine_athy')&&i===Number(archer)
       h.root.rotation.y=key==='phase3_assets'?Math.PI:0;h.root.position.set(0,.002,0)
       h.pose(1/60,0,'Idle',0,true)
       if(h.root.visible)for(let k=1;k<=25;k++)h.pose(1/60,k/60,'Idle',0)
@@ -237,13 +299,24 @@ async function start(){
   }
   api.__GAME_AUDIT__=()=>{
     const assets=[...seen,...performance.getEntriesByType('resource').map(e=>e.name)]
-    const forbidden=assets.filter(a=>/(^|\/)refs\/|0[1-4]_(world|ground|hero)/i.test(decodeURI(a)))
+    safety.register(sun.shadow.map?.texture);safety.register(sun.shadow.map?.depthTexture)
+    const sourceAudit=safety.inspect(assets)
+    const current=view[probeName.replace(/^athy_/,'hero_')]
+    const target=current?current.slice(3,6):camera.getWorldDirection(new T.Vector3()).multiplyScalar(controls.stats().arm).add(camera.position).toArray()
     const unused=files.filter(f=>!used.has(f.path)).map(f=>f.path)
     return {nativeResolution:renderer.domElement.width===Math.floor(innerWidth*Math.min(devicePixelRatio,2)) && renderer.domElement.height===Math.floor(innerHeight*Math.min(devicePixelRatio,2)),
       shadowsEnabled:renderer.shadowMap.enabled&&sun.castShadow&&!!sun.shadow.map&&sun.shadow.map.width>=2048,
       postProcessingEnabled:composer.passes.every(p=>p.enabled),unusedManifestAssets:unused.length,unused,
-      noRefsLoadedAsTextures:forbidden.length===0,forbidden,webglErrors:glErrors,consoleErrors:errors.length,
-      phase3:art.stats(),frame,probeName,fps:review?null:fps,bounced:gi.controls.bounced.value,lighting:gi.meta,
+      ...sourceAudit,webglErrors:glErrors,consoleErrors:errors.length,
+      exposureEV:Math.log2(renderer.toneMappingExposure),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
+      camera:{position:camera.position.toArray(),target,quaternion:camera.quaternion.toArray(),fov:camera.fov},detail:pass.detail(),
+      phase3:art.stats(),battle:fight.stats(),frame,probeName,fps:review?null:fps,bounced:gi.controls.bounced.value,lighting:gi.meta,
+      actors:heroes.map(h=>({
+        name:h.record.displayName,visible:h.root.visible,position:h.root.position.toArray(),yaw:h.root.rotation.y,
+        source:h.model?'embedded':'procedural',rig:h.motion?.stats()??null,
+        materials:h.materials.map(m=>({name:m.name,role:m.userData.finish,color:m.color.getHexString(),
+          metalness:m.metalness,roughness:m.roughness,normalScale:m.normalScale.toArray(),emission:m.emissiveIntensity}))
+      })),
       availableProbes:Object.keys(view),...controls.stats(),heroes:heroes.map(h=>h.record.displayName)}
   }
   // A diagnostic camera must not strand an invisible player when testing the live URL.
@@ -256,11 +329,21 @@ async function start(){
   addEventListener('pointerdown',restore)
   addEventListener('wheel',restore)
   addEventListener('keydown',e=>{if(!['F1','KeyG'].includes(e.code))restore()})
-  if(review)api.__SET_CAMERA_PROBE__('world_north')
+  if(review){
+    api.__SET_CAMERA_PROBE__('world_north')
+    // The director can advance ordinary input and physics, never set HP, wave
+    // or pose. One render per sampled frame, including UI and reflections.
+    api.__ADVANCE_BATTLE__=(frames,paint=true)=>{
+      if(!fight.running()||!Number.isInteger(frames)||frames<0||frames>3600)throw Error('Invalid trial advance')
+      for(let n=0;n<frames;n++)fight.update(1/60)
+      if(paint)render(fight.stats()!.step/60)
+      return fight.stats()
+    }
+  }
   else{
     const tick=(now:number)=>{
       const dt=Math.min(.1,Math.max(1/240,(now-stamp)/1000));stamp=now
-      if(!probeName)controls.update(dt)
+      if(!probeName)fight.update(dt)
       render();frames++
       if(now-base>750){fps=1000*frames/(now-base);base=now;frames=0}
       requestAnimationFrame(tick)

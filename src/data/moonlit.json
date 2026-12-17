@@ -1,0 +1,105 @@
+{
+  "title": "Moonlit Pass",
+  "arena": {
+    "halfWidth": 2.65,
+    "north": -9.7,
+    "south": 3.55
+  },
+  "waveSizes": [
+    4,
+    4,
+    4,
+    5
+  ],
+  "formations": [
+    [
+      -0.94,
+      3.32
+    ],
+    [
+      1.06,
+      3.98
+    ],
+    [
+      -2.14,
+      5.4
+    ],
+    [
+      2.14,
+      6.2
+    ],
+    [
+      0,
+      5.6
+    ]
+  ],
+  "intermission": 80,
+  "mechanics": {
+    "buffer": 14,
+    "chain": 47,
+    "tag": 24,
+    "dash": 12,
+    "dodgeWindow": 8,
+    "dashCooldown": 44,
+    "slowSeconds": 0.44,
+    "slowRate": 0.32,
+    "stopSeconds": 0.045,
+    "iframes": 35,
+    "stun": 10,
+    "flash": 7
+  },
+  "party": [
+    {
+      "hp": 240,
+      "basic": [
+        { "name": "Cut", "style": "cut", "impact": 6, "total": 17, "power": 27, "reach": 2.18, "spread": 1.03, "cooldown": 0, "travel": 0.2 },
+        { "name": "Return", "style": "return", "impact": 7, "total": 18, "power": 34, "reach": 2.28, "spread": 1.35, "cooldown": 0, "travel": 0.18 },
+        { "name": "Sunder", "style": "sunder", "impact": 9, "total": 26, "power": 56, "reach": 2.66, "spread": 1.62, "cooldown": 0, "travel": 0.32 }
+      ],
+      "skills": [
+        { "name": "Tidal cleave", "style": "crescents", "impact": 8, "total": 27, "power": 78, "reach": 3.62, "spread": 1.33, "cooldown": 6, "travel": 0.25 },
+        { "name": "Slipstream", "style": "rush", "impact": 10, "total": 25, "power": 63, "reach": 5.32, "spread": 1.24, "cooldown": 4, "travel": 2.45 },
+        { "name": "Whorl", "style": "vortex", "impact": 12, "total": 40, "power": 98, "reach": 3.52, "spread": 0, "cooldown": 10, "travel": 0 },
+        { "name": "Pillar of dawn", "style": "fracture", "impact": 19, "total": 51, "power": 218, "reach": 4.65, "spread": 0, "cooldown": 21, "travel": 0 }
+      ]
+    },
+    {
+      "hp": 188,
+      "basic": [
+        { "name": "Draw", "style": "bolt", "impact": 7, "total": 20, "power": 23, "reach": 7.4, "spread": 0.49, "cooldown": 0, "travel": 0 },
+        { "name": "Recurve", "style": "bolt", "impact": 8, "total": 21, "power": 28, "reach": 7.6, "spread": 0.52, "cooldown": 0, "travel": 0 },
+        { "name": "Trueflight", "style": "bolt", "impact": 10, "total": 28, "power": 51, "reach": 8.2, "spread": 0.73, "cooldown": 0, "travel": 0 }
+      ],
+      "skills": [
+        { "name": "Pale moon", "style": "pierce", "impact": 9, "total": 28, "power": 66, "reach": 11.8, "spread": 0.91, "cooldown": 5, "travel": 0 },
+        { "name": "Undertow", "style": "fan", "impact": 10, "total": 34, "power": 76, "reach": 7.8, "spread": 1.15, "cooldown": 6, "travel": -1.36 },
+        { "name": "Starfall", "style": "volley", "impact": 18, "total": 41, "power": 97, "reach": 7.15, "spread": 2.6, "cooldown": 9, "travel": 0 },
+        { "name": "First light", "style": "rail", "impact": 17, "total": 42, "power": 194, "reach": 13.5, "spread": 1.66, "cooldown": 19, "travel": 0 }
+      ]
+    }
+  ],
+  "fiend": {
+    "hp": 103,
+    "growth": 12,
+    "pace": 1.86,
+    "stagger": 13,
+    "recovery": 46,
+    "moves": [
+      { "name": "Rake", "windup": 45, "reach": 2.03, "radius": 1.53, "power": 15, "cooldown": 1.1 },
+      { "name": "Sear", "windup": 55, "reach": 3.18, "radius": 1.31, "power": 18, "cooldown": 1.7 }
+    ]
+  },
+  "boss": {
+    "id": "2204",
+    "hp": 825,
+    "pace": 2.05,
+    "stagger": 25,
+    "recovery": 36,
+    "moves": [
+      { "name": "Cinderfall", "windup": 62, "reach": 4.4, "radius": 2.67, "power": 40, "cooldown": 3 },
+      { "name": "Crownfire", "windup": 77, "reach": 5.1, "radius": 3.17, "power": 53, "cooldown": 5 },
+      { "name": "Flare", "windup": 45, "reach": 4.85, "radius": 1.95, "power": 27, "cooldown": 4 },
+      { "name": "Black sun", "windup": 91, "reach": 6.8, "radius": 4.07, "power": 69, "cooldown": 14 }
+    ]
+  }
+}

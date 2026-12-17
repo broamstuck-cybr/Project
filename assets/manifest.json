@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "heroModels": {},
   "provider": "Poly Haven",
   "license": "CC0-1.0",
   "licenseUrl": "https://polyhaven.com/license",
@@ -573,5 +574,43 @@
       "origin": "procedural"
     }
   ],
-  "licenseScope": "Poly Haven hdri and pbr only"
+  "licenseScope": "Poly Haven hdri and pbr only",
+  "props": [
+    {
+      "id": "banner_tattered",
+      "path": "assets/textures/props/banner_tattered.png",
+      "width": 1024,
+      "height": 1536,
+      "colorSpace": "sRGB",
+      "alpha": true,
+      "size": 2461688,
+      "sha256": "bcb8c89a98e9ea281e28a90f3288ce89a31c4f2265313b5922a075d26c568cc7",
+      "source": "ChatGPT ImageGen",
+      "role": "surface-only alpha material on authored 3D geometry"
+    },
+    {
+      "id": "brazier_flame_sheet",
+      "path": "assets/textures/props/brazier_flame_sheet.png",
+      "width": 1254,
+      "height": 1254,
+      "colorSpace": "sRGB",
+      "alpha": true,
+      "size": 302626,
+      "sha256": "ce45b63be33220ca0718238b02c267e75d8de341bd5eda9501f7659d57581798",
+      "source": "ChatGPT ImageGen",
+      "role": "optional auxiliary ember VFX on in-world geometry; primary flame remains procedural volume"
+    },
+    {
+      "id": "ivy_clump",
+      "path": "assets/textures/props/ivy_clump.png",
+      "width": 1199,
+      "height": 1312,
+      "colorSpace": "sRGB",
+      "alpha": true,
+      "size": 620644,
+      "sha256": "1f7973b79122bd33fc0a10c17469883c4feac8ebc5c8c228319bffe1fd5b3fa4",
+      "source": "ChatGPT ImageGen",
+      "role": "surface-only alpha material on authored 3D geometry"
+    }
+  ]
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { haze,ledge,pineLine } from './valley.ts'
 
 const noise = `
 float h(vec2 p) {
@@ -21,7 +22,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }`
 
-export function sky(scene:T.Scene, random:()=>number) {
+export function sky(scene:T.Scene, random:()=>number,rock:T.MeshStandardMaterial) {
   const dome=new T.Mesh(new T.SphereGeometry(200,48,24), new T.ShaderMaterial({
     side:T.BackSide, depthWrite:false, vertexShader,fragmentShader:noise+`
     varying vec3 wp;
@@ -29,16 +30,18 @@ export function sky(scene:T.Scene, random:()=>number) {
       vec3 v=normalize(wp-cameraPosition);
       float d=distance(v,normalize(vec3(.018,.298,-1.)));
       vec2 q=v.xz/max(.085,v.y+.07);
-      float f=fb(q*vec2(2.,4.));
-      vec3 air=mix(vec3(.079,.23,.42),vec3(.002,.011,.05),smoothstep(-.045,.40,v.y));
-      float clouds=smoothstep(.37,.77,f);
+      float f=fb(q*vec2(1.77,4.)+1.42*fb(q*vec2(1.8,2.6)));
+      f+=.21*(fb(v.xy*25.+v.zz*12.)-.5);
+      vec3 air=mix(vec3(.072,.17,.28),vec3(.011,.022,.053),smoothstep(-.045,.40,v.y));
+      float clouds=smoothstep(.38,.72,f);
       vec3 c=air+vec3(.042,.12,.24)*clouds*(.23+.43*exp(-max(0.,v.y)*4.));
-      c+=vec3(.30,.62,1.0)*(.35+clouds*2.)*exp(-d*6.);
-      c+=vec3(.27,.61,1.)*pow(max(0.,1.-abs(d-.099)*6.),8.);
-      float disk=1.-smoothstep(.097,.099,d);
+      c+=vec3(.27,.39,.61)*(.21+clouds*.93)*exp(-d*5.3);
+      c+=vec3(.09,.14,.24)*exp(-abs(f-.57)*28.)*exp(-3.6*d);
+      c+=vec3(.28,.45,.72)*pow(max(0.,1.-abs(d-.076)*6.),8.);
+      float disk=1.-smoothstep(.074,.076,d);
       float crater=fb(v.xy*42.)*.6+fb(v.xy*153.)*.4;
-      c=mix(c,vec3(.62,1.11,1.73)*(.14+3.3*crater*crater+.6*smoothstep(.085,.098,d)),disk);
-      c+=step(.998,h(floor(vec2(atan(v.x,v.z),asin(v.y))*666.)))*.45*smoothstep(.13,.42,v.y);
+      c=mix(c,vec3(.89,1.04,1.43)*(.147+3.55*crater*crater+.76*smoothstep(.067,.076,d)),disk);
+      c+=step(.9994,h(floor(vec2(atan(v.x,v.z),asin(v.y))*666.)))*.24*smoothstep(.13,.42,v.y);
       gl_FragColor=vec4(c,1.);
     }`}))
   dome.renderOrder=-100
@@ -46,7 +49,8 @@ export function sky(scene:T.Scene, random:()=>number) {
 
   // Displaced rings of triangular ridges surround the camera, including the reverse view.
   for(let layer=0;layer<4;layer++){
-    const xyz:number[]=[], index:number[]=[]
+    const xyz:number[]=[], index:number[]=[],uv:number[]=[]
+    const line:T.Vector3[]=[]
     const N=440, M=24, radius=32+layer*21
     const peaks=Array.from({length:46},()=>random()**2)
     for(let i=0;i<=N;i++){
@@ -54,30 +58,32 @@ export function sky(scene:T.Scene, random:()=>number) {
       const t=(i%N)*peaks.length/N
       const p=Math.floor(t)
       const ridge=T.MathUtils.lerp(peaks[p]!,peaks[(p+1)%peaks.length]!,t-p)
-      const top=(.052+layer*.035+ridge*.142+random()*.026)*radius
+      const profile=.052+layer*.035+ridge*.142+random()*.014
+      const top=ledge(layer,i/N,profile)*radius
       const r=radius*(1+.06*Math.cos(17*a)+.1*Math.sin(9*a))
       for(let j=0;j<=M;j++){
         const u=j/M, rr=r-(.19+.04*Math.sin(71*a))*radius*u+random()*.013*radius
-        xyz.push(Math.sin(a)*rr,top*(1-u)-u*11+(random()-.5)*radius*.025,Math.cos(a)*rr)
+        const h=top*(1-u)-u*11+(random()-.5)*radius*(layer<2?.005:.018)
+        const v=i===N?new T.Vector3().fromArray(xyz,j*3):new T.Vector3(Math.sin(a)*rr,h,Math.cos(a)*rr)
+        if(j===0)line.push(v)
+        xyz.push(v.x,v.y,v.z)
+        uv.push(i/N*Math.round(2*Math.PI*radius/5.8),v.y/6.3+u*.59)
         if(i*j){ const k=i*(M+1)+j;index.push(k,k-1,k-M-2,k,k-M-2,k-M-1) }
       }
     }
     const geo=new T.BufferGeometry()
+    if(layer<2)pineLine(scene,layer,line)
     geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     geo.setIndex(index)
     geo.computeVertexNormals()
-    const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{tier:{value:layer}},vertexShader:vertexShader.replace('void main(){','varying vec3 norm; void main(){norm=normal;'),
-      fragmentShader:noise+`
-      varying vec3 norm,wp;uniform float tier;
-      void main(){
-        vec3 nn=normalize(norm);if(nn.y<0.)nn=-nn;
-        float y=wp.y/length(wp.xz);
-        float stone=.25+.75*fb(wp.xy*1.25+wp.zy);
-        float frost=smoothstep(.05,.18,y)*smoothstep(.2,.91,nn.y*stone);
-        vec3 rock=vec3(.005,.018,.047)+vec3(.11,.23,.35)*(max(0.,dot(nn,normalize(vec3(-.7,.48,-.5))))*stone+.6*frost);
-        float mist=clamp(.07*tier+.76*exp(-max(y,0.)*17.),.0,.97);
-        gl_FragColor=vec4(mix(rock,vec3(.115,.32,.52),mist),1.);
-      }`})
+    const mat=rock.clone()
+    mat.color.setHex(0x64778a)
+    mat.normalScale.setScalar(1.42)
+    mat.side=T.DoubleSide
+    // Keep the profiled mountain rings truly three-dimensional and let
+    // the same CC0 mossy-rock PBR maps receive actual grazing illumination.
+    haze(mat)
     scene.add(new T.Mesh(geo,mat))
   }
 }

@@ -92,7 +92,9 @@ for (const [id, use] of materials) {
 // Preserve the independently managed UI pack and its separate provenance.
 const existing=await readFile('assets/manifest.json','utf8').catch(e=>{if(e.code!=='ENOENT')throw e})
 if(existing){
-  const {art}=JSON.parse(existing)
+  manifest.heroModels=JSON.parse(existing).heroModels??{}
+  const {art,props}=JSON.parse(existing)
+  if(props)manifest.props=props
   if(art){manifest.art=art;manifest.licenseScope='Poly Haven hdri and pbr only'}
 }
 // Only publish a fully downloaded, decoded set. Keep unrelated files intact.

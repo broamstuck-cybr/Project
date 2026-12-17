@@ -14,7 +14,7 @@ process.env.TMPDIR = resolve('.cache/tmp')
 await mkdir(process.env.TMPDIR, { recursive: true })
 const { chromium } = await import('playwright')
 const manifest = JSON.parse(await readFile('assets/manifest.json', 'utf8'))
-const expected = manifest.art.length + manifest.hdri.length + manifest.pbr.reduce((n, m) => n + Object.keys(m.maps).length, 0)
+const expected = manifest.props.length + manifest.art.length + manifest.hdri.length + manifest.pbr.reduce((n, m) => n + Object.keys(m.maps).length, 0)
 
 // The local workflow document is private. Public checkouts still require the full guide set.
 const guides=await readdir('skills')

@@ -51,6 +51,31 @@ for(const t of targets){
   paths.add(a.path);size+=bytes.length
 }
 console.log(seenArt.size,'images validated including transparent corners and opaque plaza')
+const { inspectPNG, targets: cinema } = await import('./gen-previs-9router.mjs')
+const props = cinema.filter(t => t.prop)
+assert.equal(manifest.licenseScope, 'Poly Haven hdri and pbr only')
+assert.equal(manifest.props.length, props.length)
+for (const t of props) {
+  const item = manifest.props.find(p => p.id === t.name)
+  assert(item && item.path === t.path && !paths.has(item.path), 'Missing or duplicate prop: ' + t.name)
+  const bytes = await readFile(t.path)
+  const actual = await inspectPNG(bytes, t)
+  for (const key of ['width', 'height', 'size', 'sha256', 'colorSpace']) assert.equal(item[key], actual[key], t.name + ' ' + key)
+  assert(item.alpha === true && item.source === 'ChatGPT ImageGen' && item.role && !seenArt.has(item.sha256), item.path)
+  paths.add(item.path); seenArt.add(item.sha256); size += bytes.length
+}
+console.log(props.length, 'native alpha props verified including edges and four flame cells')
+if (manifest.heroModels !== undefined) {
+  const { verifyDeclaration, profile } = await import('../src/character/hero-assets.ts')
+  assert(manifest.heroModels && typeof manifest.heroModels === 'object' && !Array.isArray(manifest.heroModels))
+  for (const [id, declaration] of Object.entries(manifest.heroModels)) {
+    verifyDeclaration(id, declaration)
+    const bytes = await readFile(declaration.path)
+    assert.equal(hash(bytes), declaration.sha256, declaration.path + ' SHA-256')
+    profile(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length), declaration.path.endsWith('.vrm'))
+    paths.add(declaration.path); size += bytes.length
+  }
+}
 const files = await readdir('assets', { recursive: true, withFileTypes: true })
 const disk = files.filter(f => !f.isDirectory()).map(f => f.parentPath.split(sep).join('/') + '/' + f.name)
 assert.deepEqual(disk.sort(), [...paths, 'assets/manifest.json'].sort(), 'Unregistered or missing asset')

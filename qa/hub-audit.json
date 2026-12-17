@@ -1,0 +1,355 @@
+{
+  "metrics": {
+    "parallaxPercent": 60.359,
+    "dragPercent": 19.366,
+    "idlePercent": 24.705,
+    "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "width": 1280,
+    "height": 720,
+    "frames": 9,
+    "elapsed": 27052.5,
+    "peak": 211,
+    "fps": 0.33
+  },
+  "captures": {
+    "s1_01_master_overview": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "probe",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 308,
+      "triangles": 793595,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s1_02_rift_gate": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "probe",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 189,
+      "triangles": 666311,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s1_03_pergola_cafe": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "probe",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 171,
+      "triangles": 657647,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s1_04_pavilion_forge_ruins": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "probe",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 192,
+      "triangles": 576683,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s2_05_twilight_comet": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "probe",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 244,
+      "triangles": 736779,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s2_06_street_liyue": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "probe",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 218,
+      "triangles": 691115,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s2_00_gold_target": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "probe",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 273,
+      "triangles": 756763,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s2_heroes_closeup": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "probe",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 210,
+      "triangles": 683167,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s3_title_menu": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "title",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 273,
+      "triangles": 756763,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s3_settings_modal": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "settings",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 273,
+      "triangles": 756763,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "final_hub": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "play",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 207,
+      "triangles": 688903,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "final_system": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "system",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 176,
+      "triangles": 651319,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "final_roxie": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "heroes",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 176,
+      "triangles": 651319,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "final_gus": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "heroes",
+      "hero": "Gus",
+      "skinnedBones": 19,
+      "drawCalls": 188,
+      "triangles": 648475,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s3_interact_portal": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "play",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 69,
+      "triangles": 291659,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "s3_pergola_sit_mode": {
+      "regions": [
+        "plaza",
+        "rift",
+        "spire",
+        "pavilion",
+        "garden",
+        "forge",
+        "cafe",
+        "pergola"
+      ],
+      "mode": "sit",
+      "hero": "Roxie",
+      "skinnedBones": 19,
+      "drawCalls": 51,
+      "triangles": 239987,
+      "gl": 0,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true,
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+  },
+  "errors": [
+    "Sustained FPS below 45"
+  ]
+}

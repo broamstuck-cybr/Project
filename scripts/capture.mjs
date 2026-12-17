@@ -5,7 +5,11 @@ import { fileURLToPath } from 'node:url'
 import { createHash,randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
+import { blockedPath, canonicalPath } from './cinema-capture.mjs'
 import { sheet as assetSheet } from './asset-sheet.mjs'
+import { checkHero } from './hero-check.mjs'
+import { modelImages, embeddedGate } from './embedded-images.mjs'
+import { playEncounter } from './encounter-route.mjs'
 
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.cache/ms-playwright')
@@ -29,7 +33,7 @@ for(const name of new Set(Object.values(targets))){
 for(const f of await readdir('dist',{recursive:true,withFileTypes:true})){
   if(!f.isFile())continue
   const name=f.parentPath+'/'+f.name
-  assert(!forbidden.test(name),'Reference path in build')
+  assert(!forbidden.test(name)&&!blockedPath(canonicalPath(name)),'Reference or video path in build')
   const bytes=await readFile(name)
   assert(!refs.has(digest(bytes)),'Copied reference in build')
   if(/\.(js|html|css)$/.test(name))assert(!forbidden.test(bytes.toString()),'Reference import in '+name)
@@ -64,6 +68,9 @@ async function compare(name,right) {
   run.comparisons[path]={target,sha256:run.images[path],scores:[null,null,null,null,null],evidence:'',regressions:null}
 }
 
+const manifest=JSON.parse(await readFile('assets/manifest.json','utf8'))
+const embedded=await modelImages('dist',manifest)
+for(const i of embedded)assert(!refs.has(i.sha256),'Reference in embedded material')
 const server=await preview({preview:{host:'127.0.0.1',port:0},logLevel:'error'})
 let browser
 try{
@@ -71,18 +78,32 @@ try{
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1})
   page.setDefaultTimeout(120000)
   const errors=[]
+  const gate=embeddedGate('http://127.0.0.1:'+server.httpServer.address().port,embedded)
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   page.on('pageerror',e=>errors.push(e.message))
-  page.on('request',req=>{if(forbidden.test(decodeURI(req.url())))errors.push(req.url())})
-  page.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
+  page.on('request',req=>{
+    try{
+      if(gate.request(req))return
+      const path=canonicalPath(new URL(req.url()).pathname)
+      if(forbidden.test(path)||blockedPath(path)||req.resourceType()==='media')errors.push(path)
+    }catch(e){errors.push(e.message)}
+  })
+  page.on('response',r=>{try{if(gate.response(r))return}catch(e){errors.push(e.message)}
+    if(r.status()>=400||/^video\//i.test(r.headers()['content-type']??''))errors.push(r.url())})
   page.on('requestfailed',req=>errors.push(req.url()))
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?review')
   await page.waitForFunction(()=>window.__SCENE_READY__ || document.querySelector('output')?.textContent?.includes('Error'))
   async function audit(){
+    await gate.finish()
     assert.deepEqual(errors,[])
     const state=await page.evaluate(()=>window.__GAME_AUDIT__())
-    for(const key of ['nativeResolution','shadowsEnabled','postProcessingEnabled','noRefsLoadedAsTextures'])assert.equal(state[key],true,key)
+    for(const key of ['nativeResolution','shadowsEnabled','postProcessingEnabled','noRefsLoadedAsTextures','noVideoTextures'])assert.equal(state[key],true,key)
     for(const key of ['unusedManifestAssets','webglErrors','consoleErrors'])assert.equal(state[key],0,key)
+    assert.deepEqual(state.forbidden,[])
+    const tex=state.textureAudit
+    assert(tex?.shaderUniforms>0&&tex.materials>0&&tex.generated>0&&tex.verified>0&&tex.unapproved===0)
+    assert.equal(tex.verified+tex.generated,tex.textures,'Unaccounted texture')
+    assert(state.detail.authored>0&&state.detail.active>0&&state.detail.active<=state.detail.authored,'Missing live detail')
     return state
   }
   const seen=new Set()
@@ -92,6 +113,7 @@ try{
     const image=await page.screenshot({type:'png'})
     const a=await audit()
     assert.equal(a.probeName,name)
+    if(name==='hero_front'||name==='athy_front')checkHero(a,heroModels,name==='hero_front'?'gus':'athy')
     assert.equal(a.bounced,out==='gi_off'?0:1)
     assert(!seen.has(digest(image)),'Duplicate '+out);seen.add(digest(image))
     const stats=await sharp(image).stats()
@@ -102,7 +124,7 @@ try{
     return image
   }
   run.audit=await audit()
-  const art=JSON.parse(await readFile('assets/manifest.json','utf8')).art
+  const {art,heroModels}=manifest
   await assetSheet(art)
   run.images['asset_sheet.png']=digest(await readFile(root+'asset_sheet.png'))
   await page.keyboard.press('h')
@@ -128,6 +150,17 @@ try{
   assert(await page.locator('aside').isVisible())
   await page.keyboard.press('F1')
   assert(!(await page.locator('aside').isVisible()))
+  run.combat=await playEncounter(page,async(name,state)=>{
+    const image=await page.screenshot({type:'png'})
+    const a=await audit()
+    assert.equal(a.battle.step,state.step)
+    assert.equal(a.active,state.active)
+    assert(!seen.has(digest(image)),'Duplicate '+name);seen.add(digest(image))
+    const stats=await sharp(image).stats()
+    assert(stats.channels[0].stdev>5&&stats.channels[2].stdev>5,'Blank '+name)
+    await save(name+'.png',image)
+    console.log('Captured',name,'at tick',state.step,'wave',state.wave,'HP',state.hp)
+  })
   await audit()
   assert.equal(Object.keys(run.comparisons).length,5)
   const disk=(await readdir(root+'diffs')).filter(f=>f.endsWith('.png')).sort()

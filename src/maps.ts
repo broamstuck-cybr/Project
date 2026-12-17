@@ -3,7 +3,7 @@ import manifest from '../assets/manifest.json'
 const urls = import.meta.glob<string>('/assets/**/*.{webp,png,hdr}', {
   eager: true, import: 'default', query: '?url',
 })
-export const files = [...manifest.art, ...manifest.hdri, ...manifest.pbr.flatMap(set => Object.values(set.maps))]
+export const files = [...manifest.art, ...manifest.props, ...manifest.hdri, ...manifest.pbr.flatMap(set => Object.values(set.maps))]
 
 
 const loader = new TextureLoader()

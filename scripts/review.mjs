@@ -16,10 +16,18 @@ async function check(){
   }
   assert.equal(review.id,run.id)
   assert(!incomplete(review),'Review pending. Inspect every sheet before accepting.')
-  const files=(await readdir('captures',{recursive:true})).filter(f=>f.endsWith('.png')).sort()
+  // Cinema has its own immutable per-run manifest, inspected by cinema-review.
+  // No other child folder (or extra loose PNG) escapes this legacy review.
+  const files=(await readdir('captures',{recursive:true})).map(f=>f.replaceAll('\\','/'))
+    .filter(f=>f.endsWith('.png')&&!f.startsWith('cinema_diffs/')).sort()
   assert.deepEqual(files,Object.keys(run.images).sort())
   assert.deepEqual(review.inspected.toSorted(),files,'Every generated PNG requires review')
   assert.equal(Object.keys(run.comparisons).length,5)
+  for(const probe of ['crescent','whorl','volley','warning','portrait','evade','victory']){
+    const key='battle_'+probe
+    assert(run.images[key+'.png']&&run.combat?.[key],key+' missing combat evidence')
+  }
+  assert.equal(run.combat.battle_victory.result,'victory')
   for(const name of files){
     const sha=createHash('sha256').update(await readFile('captures/'+name)).digest('hex')
     assert.equal(sha,run.images[name],name+' changed since capture')

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { mineralFinish } from './mineral.ts'
+import { aerial } from './valley.ts'
 
 export async function lighting(sun:T.DirectionalLight) {
   const meta=await (await fetch('/lighting/meta.json')).json()
@@ -18,11 +20,16 @@ export async function lighting(sun:T.DirectionalLight) {
     bounced:{value:1},shafts:{value:1},probeField:{value:probes},directAtlas:{value:direct},bounceAtlas:{value:indirect},
     moonShadow:{value:sun.shadow.matrix},atlasSize:{value:new T.Vector2(meta.width,meta.height)}
   }
-  function apply(m:T.MeshStandardMaterial,mode:'stone'|'hero'|'other'){
+  function apply(m:T.MeshStandardMaterial,mode:'stone'|'hero'|'other',rock?:T.MeshStandardMaterial){
     const original=m.onBeforeCompile.bind(m)
     const stone=mode==='stone',hero=mode==='hero'
     const plaza=stone&&m.userData.carved
-    m.customProgramCacheKey=()=>mode+(plaza?'-carved':'')
+    const alloy=m.userData.layer===3||m.userData.weave
+    const strata=m.userData.strata===true
+    const mineral=rock&&stone&&(m.userData.layer===1||plaza)
+    const nap=hero&&m.userData.brushed===true
+    const key=m.customProgramCacheKey()+(nap?'-brushed':'')
+    m.customProgramCacheKey=()=>key+'|'+mode+(plaza?'-carved':mineral?'-masonry':strata?'-strata':'')
     m.onBeforeCompile=(s,r)=>{
       original(s,r)
       Object.assign(s.uniforms,controls)
@@ -47,7 +54,8 @@ export async function lighting(sun:T.DirectionalLight) {
         uniform vec2 atlasSize;
         float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.00584))));}
         `+s.fragmentShader
-      if(stone) {
+      if(mineral)mineralFinish(s,rock!,!!plaza)
+      else if(stone&&!alloy&&!strata) {
         s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
           // sRGB is decoded by the sampler. Keep specular and occlusion in their linear maps.
           vec3 base=${plaza?'texture2D(map,site.xz*.206+vec2(.12,.21)).rgb*1.68':'texture2D(map,vMapUv+seed).rgb'};
@@ -76,6 +84,15 @@ export async function lighting(sun:T.DirectionalLight) {
             mapN.xy+=lip*(.4+.55*tiny);
             normal=normalize(tbn*mapN);`)
       }
+      if(stone&&!strata){
+        s.fragmentShader=aerial+s.fragmentShader.replace('#include <fog_fragment>',`
+          vec3 lit=gl_FragColor.rgb;
+          #include <fog_fragment>
+          #ifdef FOG_EXP2
+            float remote=smoothstep(16.,30.,length(site.xz));
+            gl_FragColor.rgb=mix(gl_FragColor.rgb,aerialPerspective(lit,site,fogDensity),remote);
+          #endif`)
+      }
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
         vec3 probe=texture(probeField,(site+vec3(7.5,.24,18.5))/vec3(15.,7.,39.)).rgb;
         vec3 bounce=probe;
@@ -84,16 +101,35 @@ export async function lighting(sun:T.DirectionalLight) {
           bounce=mix(texture2D(bounceAtlas,st).rgb,probe,.28);
           outgoingLight+=diffuseColor.rgb*texture2D(directAtlas,st).rgb*.54;
         }
-        outgoingLight+=bounced*min(bounce,vec3(1.65))*(diffuseColor.rgb*4.1+.28);
+        outgoingLight+=bounced*min(bounce,vec3(1.65))*(diffuseColor.rgb*${hero||alloy?'2.6':'4.1+.28'});
         `+(hero?`
-          float ndl=dot(normal,normalize(mat3(viewMatrix)*vec3(.4,.364,-.916)));
-          float steps=.71+.22*smoothstep(-.19,-.14,ndl)+.26*smoothstep(.39,.46,ndl);
+          vec3 Nw=normalize(inverseTransformDirection(normal,viewMatrix));
+          vec3 Vw=normalize(cameraPosition-site);
+          vec3 Rw=reflect(-Vw,Nw);
+          float ndl=dot(Nw,normalize(vec3(.4,.364,-.916)));
+          float steps=.86+.12*smoothstep(-.19,.03,ndl)+.12*smoothstep(.21,.58,ndl);
           float nv=clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
           float rim=pow(1.-nv,3.8);
           float edge=smoothstep(.0,.036+.008*min(length(vViewPosition),8.),nv);
-          vec3 edgeColor=mix(vec3(.08,.56,1.12),vec3(.99,.45,.12),smoothstep(.25,.92,normal.x));
-          outgoingLight=outgoingLight*steps+vec3(.092,.14,.241)*pow(max(0.,dot(normal,normalize(vec3(-.44,.62,.58)))),8.)+rim*edgeColor*1.24+vec3(.011,.016,.029);
-          outgoingLight*=mix(.19,1.,edge);
+          // The metre-spaced probe volume has no directional lobes. Reconstruct
+          // broad reflected openings from the actual north and south arches.
+          // It all vanishes when the underlying indirect radiance is zero.
+          vec3 south=normalize(vec3(-3.5,8.,20.)-site);
+          vec3 north=normalize(vec3(1.,7.,-12.)-site);
+          vec3 f0=mix(vec3(.04),diffuseColor.rgb,metalnessFactor);
+          vec3 fresnel=f0+(max(vec3(1.-roughnessFactor),f0)-f0)*pow(1.-nv,5.);
+          float cone=mix(43.,4.,roughnessFactor);
+          float portals=pow(max(0.,dot(Rw,south)),.63*cone)+1.38*pow(max(0.,dot(Rw,north)),cone);
+          float diffuseOpening=.26+.63*max(0.,dot(Nw,south))+.36*max(0.,dot(Nw,north));
+          vec3 indirectField=bounced*min(bounce,vec3(.34))*vec3(.79,1.06,1.21);
+          vec3 ambientLobe=diffuseColor.rgb*(1.-.62*metalnessFactor)*diffuseOpening*17.;
+          // Brushed fabric has no hard coat; its fibres spread reflected
+          // openings instead of turning every fold into a polished strip.
+          vec3 specularLobe=fresnel*(${nap?'1.8+10.*portals+3.25':'5.+48.*portals+15.'}*max(0.,Rw.y));
+          vec3 edgeLight=reflectedLight.indirectSpecular+reflectedLight.directSpecular+
+            .27*reflectedLight.indirectDiffuse;
+          outgoingLight=outgoingLight*steps+rim*edgeLight+indirectField*(ambientLobe+specularLobe);
+          outgoingLight*=mix(.52,1.,edge);
         `:'')+`
         #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && defined(SHADOWMAP_TYPE_PCF)
           if(shafts>.5){

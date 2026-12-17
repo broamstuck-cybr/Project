@@ -1,0 +1,76 @@
+# Coastal Sanctuary • nhật ký bàn giao
+
+Sanctuary nằm trực tiếp trên `main` từ mốc 10. Phần phát triển trước đó tách từ `233c7c0` để bảo toàn nhánh Moonlit đang sửa. Mở `/` hoặc `/hub.html` cho Sanctuary và `/pass.html` cho Moonlit Pass. Các mốc là bản lưu công việc. Xem mục mới nhất để biết trạng thái kiểm tra.
+
+## 01 • Tài liệu và tài nguyên
+
+- Đã xem 11 ảnh và 6 clip. Bản vẽ, ảnh và video gốc thuộc khu vực riêng. Đọc [đặc tả](ART_DIRECTION_SPEC.md) và các hướng dẫn [08](../skills/08-blender-glb-modular-kit.md), [09](../skills/09-genshin-live3d-ui-ux.md), [10](../skills/10-anime-rigged-characters.md).
+- Bộ phận kiến trúc hai mức chi tiết được xuất bằng Blender. Chạy `blender -b --factory-startup --python "$PWD/tools/hub/build_kit.py"`. Đã kiểm tra đọc lại đủ 10 mesh.
+- Dữ liệu công khai chỉ gồm các trường số, mã nhiệm vụ và tên trình bày cần thiết. Archer 1005 dùng tên Roxie theo chỉ đạo, không thay đổi ID, số sao gốc hoặc chỉ số. Các cột chưa có trong bảng như HP và tỷ lệ chí mạng phải để trống.
+- Mốc tiếp theo là lắp 7 công trình, kiểm tra đường đi, chiếu sáng và chụp phối cảnh. Chưa có bản chơi hoàn chỉnh ở commit này.
+
+## 02 • Hình học
+
+Hai mô-đun north.ts và quarters.ts chứa bảy công trình, cửa vòm, bàn ghế, mái vòm, hai kính thiên văn, năm tinh thể, cơ cấu thiên văn và các vùng đi bộ. Đã chạy kiểm tra kiểu. Cần lắp cảnh, bổ sung địa hình và kiểm tra từ camera trước khi đánh giá tỷ lệ.
+
+## 03 • Ánh sáng và bản dựng WebGL2
+
+Chạy `npm run build:hub`, `npm run dev:hub`. Dùng `node tools/hub/bake.mjs --spp 32 --bounces 3` để cập nhật ánh sáng sau thay đổi hình học. Dữ liệu hub ở public/lighting/hub, không ghi lên bản đồ cũ. Cơ chế phản chiếu dùng chung mặt phẳng nước và tắt các vũng nước trong lượt vẽ gương để tránh đọc và ghi cùng đích.
+
+Lượt chụp đầu cho thấy vách xa hình trụ lấn đường chân trời, đầu tháp chạm khung, cây quá đặc, nước xuyên đá, hàng đèn che cổng và độ sáng cửa sổ làm mất song cửa. Đã hạ đảo xa, mở trường nhìn, tách các cụm hoa, đổi mép thác, mở trục giữa và giảm sáng. Bản đầu có lỗi WebGL 1282 do phản hồi đích vẽ, ảnh chụp lại qua cả bốn góc không còn lỗi. Cần làm tiếp góc nhìn chi tiết, đạo cụ, nhân vật và kiểm định. Bản bake này cần cập nhật sau vòng sửa hình tiếp.
+
+## 04 • Nhân vật
+
+Blender tạo Gus.glb và Roxie.glb bằng tools/hub/heroes.py. Mỗi nhân vật dùng 19 xương, bộ điều khiển tư thế chạy trong cast.ts. Ánh sáng lấy mẫu lưới 3D, tóc và dải vải dùng dao động tắt dần. Hai lượt xem cận đã dẫn đến giảm đèn trước mặt, thay khối tóc và thêm đường may, cổ áo và dây viền. Mức độ hiện tại là bản dựng phong cách hóa, cần thêm chuyển trọng lượng khớp, mô phỏng va chạm vải và tinh chỉnh bàn tay.
+
+## 05 • Máy quay
+
+Kiểm tra 15 vị trí đường Catmull–Rom cho thấy máy đi sát cây ở giây 11 và 15, Gus xuất hiện giữa quảng trường quá sớm. Đã chỉnh hai đường cong, vị trí mở đầu và thời điểm nhân vật trở lại khung. Đã bake lại với 275.928 tam giác. `npm run build:hub && node scripts/record-hub.mjs` ghi tuần tự 480 khung hình WebGL thật, 1280 × 720, phát 24 fps. Tốc độ phát của phim độc lập với tốc độ vẽ thời gian thực.
+
+## 06 • Menu và điều khiển
+
+Kéo chuột xoay, cuộn thu phóng, WASD di chuyển, Shift chạy, Space nhảy, 1 Roxie, 2 Gus, Tab đổi tướng. F tương tác, E tùy cấu hình. C nhân vật, M dịch chuyển, J chiến dịch, B túi đồ, P ảnh, T thời gian, G ánh sáng dội và Esc hệ thống. Chuột trái đánh thường. Q, X, E, R lần lượt dùng bốn kỹ năng. Dùng X cho kỹ năng W để giữ phím W đi tới.
+
+Bản đầu menu bị NPC và chậu cây chắn nhân vật. Chuyển nhân vật lên bệ riêng trong cùng cảnh khi xem. Đã kiểm tra cao độ 7 vị trí dịch chuyển. Chỉ số đòn đánh, hồi chiêu, mã quái và thứ tự đợt đọc từ roster.json. Luật giao tranh, ba lượt chịu đòn, thưởng, nâng cấp và ngoại hình lính canh là thiết kế thử nghiệm của dự án. Không coi chúng là thông số gốc APK. Hai bản nhạc dùng tổng hợp âm trực tiếp sau thao tác đầu.
+
+## 07 • Kiểm định lần đầu
+
+Màn hình 1280 × 720, SwiftShader. Dịch 3 m thay đổi 63,19% điểm ảnh, kéo ngang 250 px thay đổi 19,60%. Các ảnh kiến trúc dùng 93–313 lệnh vẽ. Bộ kiểm tra bắt lỗi nút bản đồ chồng nhau do dùng chung lớp CSS với bản đồ nhỏ. Đã tách hai giao diện. Đổi phép dò URL trong màn cũ sang so khớp thành phần đường dẫn để tránh chính mã kiểm tra chứa chuỗi đường dẫn cấm.
+
+Phim đầu có 480 khung hình thật. Kiểm tra mỗi giây phát hiện một cột chắn Gus ở đầu cảnh và tán cây che máy quay khi đổi hướng. Đã chuyển đường máy vào trong hàng cột, dịch hai chân dây đèn, mở góc cuối và đưa máy qua khoảng trống giữa hai nhân vật. Phải chạy lại kiểm định sau thay đổi.
+
+## 08 • Kiểm tra WebGL2 ở 1280 × 720
+
+Đã chạy bản dựng chính và bộ kiểm tra của hub ở commit 1de9250. Kết quả chi tiết trong qa/hub-audit.json. Không có lỗi console hoặc WebGL, giao diện sử dụng mô hình có xương thật. Cả bảy tương tác, chuyển cảnh nhiệm vụ, kiểm tra tài nguyên và phép đo khác biệt điểm ảnh đều đạt. Lệnh vẽ cao nhất trong bốn ảnh toàn cảnh là 313. Máy kiểm tra chỉ có SwiftShader, đo 0,37 FPS trong khi ghi phim. Điều kiện 45 FPS chưa đạt. Chưa gắn nhãn hoàn tất, chưa hợp nhất vào main.
+
+So với ảnh mẫu, đầu tháp cần thêm khoảng trống, đường chân trời thiếu lớp địa hình, lối phía tây bị cây lấn, mái quán còn tối và lan can thiếu đổ bóng. Bệ xem nhân vật đã đủ khoảng trống, nhưng tỷ lệ cơ thể và vật liệu vải còn cách mẫu. Cột trước ghế ngồi và ánh sáng cổng quá mạnh cần sửa tiếp. Nguồn ảnh tách biệt. Chỉ các ảnh ghép QA được phép mang phần đối chiếu theo yêu cầu.
+
+## 09 • Di chuyển và lượt chỉnh hình thứ hai
+
+Đã lùi võ đường về phía tây 2,1 m để tách thang khỏi vùng nước. Thu ngắn các vế thang giao nhau, định hướng lại chiếu nghỉ, đồng bộ mặt bậc với đường đi và kiểm thử theo bước tối đa 6,1 cm cả hai hướng. Bài kiểm tra cũng đọc bản trích cục bộ khi có để so ID, hồi chiêu, ATK, cấp mở khóa và tầm đánh.
+
+Camera dùng Rapier quét hình cầu dọc tay đòn. Đã tách bệ trưng bày, dời ghế khỏi trục cột, giảm độ chói cổng, gắn vũ khí vào xương cẳng tay, thêm viền sáng và điều chỉnh bố cục sáu nhóm cài đặt. Lá dùng InstancedMesh. Đã bake lại 276.368 tam giác, 147.312 mẫu bề mặt và 4.095 điểm chiếu sáng. Chạy `node scripts/test-sanctuary.mjs`, `npm run build`, rồi `node scripts/anti-cheat-audit.mjs`. Cần bộ ảnh riêng cục bộ để tạo lại ảnh so sánh.
+
+## 10 • Tích hợp trực tiếp trên main
+
+Theo yêu cầu, chuyển cả chín mốc trước vào main cùng hồ sơ QA. Đã gỡ thư viện ảnh cũ khỏi trang đầu, giữ lại màn Moonlit và các tài nguyên lịch sử để tái hiện bản cũ. Bản dựng thành công. Bộ đo trên Chromium 1280 × 720 ở ac9692f kiểm tra 16 góc, cao nhất 308 lệnh vẽ, không có lỗi WebGL hoặc console. Thay đổi điểm ảnh khi dịch máy 3 m, kéo 250 px và để yên một giây lần lượt là 60,359%, 19,366% và 24,705%. Phép đo cuối bao gồm chuyển động nền.
+
+Máy không có thiết bị /dev/dri. SwiftShader đạt 0,33 FPS khi có tiến trình quay và 0,64 FPS khi chạy riêng. Điều kiện 45 FPS vẫn trượt và bộ kiểm tra trả về mã 1. Đây là bản đang phát triển. Cần đo lại trên GPU thực trước khi kết luận tốc độ. Đối chiếu ảnh mới cho thấy tán cây còn góc cạnh, viền tóc và tay áo còn cứng, sáng tối các mặt đá thiếu phân lớp và đèn lồng chưa nổi trên bầu trời. Chưa đạt mức ảnh mẫu.
+
+## 11 • Lượt chỉnh hình sau khi tích hợp
+
+Các ảnh đầu cho thấy hình đa diện lớn ở tán cây, thiếu tương phản trong kim loại, đốm sáng hình vuông trên trời, sao chổi trùng cổng và cảnh lia qua quán đổi hướng quá gắt. Thay tán bằng cụm lá gấp nếp có pháp tuyến hướng ra ngoài. Mở thêm các lớp đảo xa, dây đèn, đèn chân thang và quầng tán xạ. Capture bầu trời và biển vào cubemap HDR theo chế độ ánh sáng. Tách ba đoạn Catmull–Rom ở giây 7 và 14, giữ máy ổn định ở cảnh rút cuối.
+
+Xuất lại hai rig với viền áo, tà sau và nẹp giáp bằng Blender 5.3. Đã chạy lại bản bake 32 mẫu, 3 lần dội, 478.040 tam giác cùng 4.095 điểm dò. Kiểm tra các điểm máy giây 0, 6,95, 7–14, 16, 18 và 20. Bản dựng và bài kiểm tra di chuyển qua bậc đều đạt. Bộ ảnh trong qa sẽ được cập nhật sau lượt đo tiếp.
+
+## 12 • Nhân vật, hiệu ứng và bộ cài trang chơi
+
+Đưa sàn trưng bày ra phía biển. Tư thế trụ một chân, ngắm vũ khí và thở có chuyển động theo xương. Đã sửa khe khuỷu tay, bổ sung đường viền áo, nẹp ủng, lọn tóc và hai lớp vạt lụa. Đổi góc núi xa và chia lá thành ba mức chi tiết theo kích thước chiếu, tính cả ảnh gương. Ở góc tiêu đề 1280 × 720, số tam giác qua các lượt vẽ giảm từ 1.163.979 xuống 928.435. Phép đo này chỉ mô tả lượng hình học.
+
+Đã tách nhấp để tấn công khỏi kéo để xoay, thêm tiền tệ trên HUD, F1, phím P để chụp và tương tác tiếng Việt. Bộ kiểm tra mới thực hiện thêm xuất PNG, đổi đồ họa, ngôn ngữ, nâng cấp và chuyển ánh sáng. Lệnh `node scripts/stage-site.mjs --game-only` sau `npm run build:hub` chỉ đóng gói các mô hình, mã chạy, CSS và dữ liệu ánh sáng cần cho trang chơi. Thư mục đầu ra là `.cache/site`. Bản ghi phim đang chạy từ mã 607e89e nên vài chi tiết trang phục và núi xa khác bản chơi sau mốc này.
+
+## 13 • Chơi trên GitHub Pages
+
+Trang chơi nằm ở https://broamstuck-cybr.github.io/Project/play/ và lấy mã từ cùng kho Project. Mọi thay đổi nguồn tiếp tục vào main. Nhánh gh-pages chỉ chứa tệp trình duyệt và phim. Trình quét công khai phát hiện hai chuỗi giống mã truy cập trong bản Rapier mã hóa base64. Đã xác nhận cả hai chỉ xuất hiện bên trong WASM giống hệt tệp của gói 0.21.0. Vite kiểm tra tính đồng nhất trước khi thay phần khởi tạo bằng đường dẫn tới bản WASM gốc. JavaScript giảm từ 5,21 MB xuống 1,10 MB. Kiểm tra kho công khai và gitleaks đều đạt. Dữ liệu phụ thuộc được ghi tại play/NOTICE.txt.
+
+Ảnh 1920 × 1080 lấy từ canvas của gói trang chơi. Dùng `node scripts/press-hub.mjs http://127.0.0.1:5173/hub.html`. Ảnh chọn từ các giây 18,27, 10,92 và 5,42. Đối chiếu 16 góc và bảy ảnh ghép cho thấy cổng và hai mạch sao chổi đã tách rõ, hai vai anh hùng tách khỏi cầu thang trong menu. Mặt đá, tán hoa, tóc và dáng người vẫn còn đơn giản. Góc phố thiếu đám đông và chi tiết cửa hàng. Các khớp có thể hở khi vung vũ khí. Nên ưu tiên mẫu nhân vật, hoạt cảnh chiến đấu và đo trên GPU thật trước khi tăng mật độ.

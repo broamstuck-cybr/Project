@@ -52,8 +52,9 @@ export async function phaseThreeArt(scene:T.Scene,selection:SelectiveBloomEffect
     decal.visible=shown
   }
   display(new URLSearchParams(location.search).get('phase')==='3')
-  addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat)display(!shown)})
   return {
+    texture,
+    icons:views.map(row=>Array.from(row.querySelectorAll('img'),img=>img.src)),
     display,
     update(active:number){
       if(shown)for(const [i,row] of views.entries())row.classList.toggle('active',active===i)

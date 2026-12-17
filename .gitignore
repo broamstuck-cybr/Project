@@ -35,3 +35,10 @@ raw_apk/
 recovered/
 extracted/
 /AGENTS.md
+
+# Offline cinema concepts and motion reference inputs/frames.
+/refs/cinema/
+/refs/motion/
+
+# Private visual source plates and footage
+/refs/

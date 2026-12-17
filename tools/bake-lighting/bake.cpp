@@ -163,7 +163,11 @@ int main(int argc,char**argv){
  }
  #pragma omp parallel for schedule(dynamic)
  for(int i=0;i<(int)probes.size();i++){
+#ifdef HUB
+  V spare;Surface v{{float(i%15-7)*4,.6f+float(i/15%7)*3,float(i/105-23)*1.6f}, {},true};
+#else
   V spare;Surface v{{float(i%15-7),.26f+float(i/15%7),float(i/105-18)}, {},true};
+#endif
   path(v,i+W*H,spare,probes[i],true);
  }
  save("direct",sky);save("indirect",bounce);save("probes",probes);
