@@ -36,7 +36,7 @@ function outcrop(seed:number, layered=false) {
 
 export function littoralRocks(islands:Islands) {
   const rocks = new Kit()
-  const layered=new URLSearchParams(globalThis.location?.search).get('shoreDetail')==='layers'
+  const layered=new URLSearchParams(globalThis.location?.search).get('shoreDetail')!=='stock'
   const blocks = [.4,3.8,7.4].map(seed=>outcrop(seed,layered))
   // Isolate the stream so adding a skerry never shifts a baked chart or tree.
   let seed=27931
