@@ -2,15 +2,17 @@
 
 **[Chơi trên trình duyệt ↗](https://broamstuck-cybr.github.io/Project/play/)**　·　[Nhật ký phát triển](docs/SANCTUARY_LOG.md)　·　[Ảnh kiểm tra](qa/)　·　[Chỉ đạo hình ảnh](docs/ART_DIRECTION_SPEC.md)
 
-[![Gus và Roxie trước cổng Khe Nứt trong cảnh 3D lúc chạng vạng](media/sanctuary-hub/Twilight.jpg)](https://broamstuck-cybr.github.io/Project/play/)
+[![Vọng Hải Đài và mặt biển ở Coastal Sanctuary, ghi từ WebGL2](qa/platform_cliffs_and_water.png)](https://broamstuck-cybr.github.io/Project/play/)
 
 Từ quảng trường hồ gương, theo đèn lồng đến lò rèn, leo lên đài thiên văn hoặc ngồi dưới giàn gỗ nhìn ra biển. Nhấn **J** để tới Cổng Khe Nứt, sau đó **F** để vào nhiệm vụ 70005 cùng Roxie và Gus.
 
-[Phố đèn lồng](media/sanctuary-hub/Lanterns.jpg)　·　[Nhìn từ bờ biển](media/sanctuary-hub/Crossing.jpg)　·　[Nhân vật](qa/final_roxie.png)　·　[Toàn cảnh](qa/s1_01_master_overview.png)
+[Phố đèn lồng và vũng phản chiếu](qa/realistic_street_puddles.png)　·　[Toàn cảnh thánh địa](qa/s1_01_master_overview.png)
 
-**Bản đang phát triển trên main.** Dùng máy tính có WebGL2 và tăng tốc phần cứng. Nhấn F1 để chọn chất lượng hoặc chuyển sang Tiếng Việt. Hình dáng nhân vật, chuyển động và chiến đấu còn ở mức thử nghiệm. [Đo WebGL2 trên GPU thật](qa/hub-route.json) ở High 1280 × 720: 59,73 FPS trong đoạn mở đầu, 57,22 FPS khi đi bộ. Kết quả này áp dụng cho máy và lộ trình đã thử, không phải mức tối thiểu trên mọi thiết bị.
+**Bản đang phát triển trên main.** Dùng máy tính có WebGL2 và tăng tốc phần cứng. Nhấn F1 để chọn chất lượng hoặc chuyển sang Tiếng Việt. Bản cập nhật này nâng vách đá, mặt nước, bầu trời, ánh sáng dội và hệ thống thay mô hình. Tạo hình Roxie và Gus hiện vẫn là bộ dự phòng; bản mới không duyệt hoặc thay chân dung nhân vật. Cảnh chiến đấu vẫn là nguyên mẫu trong quảng trường.
 
-[Kiểm tra 4 đợt của nhiệm vụ 70005](qa/hub-flow.json) gồm rút lui, thua, đánh bại mục tiêu 2204 và tải lại phần thưởng. Đây là trận thử ngay trong quảng trường, chưa phải bản đồ riêng hay tạo hình trùm cuối.
+[Đo WebGL2 trên GPU thật](qa/hub-route.json) ở High 1280 × 720: 14/14 chặng đạt 45 FPS; đoạn mở đầu 52,29 FPS, đi bộ 52,99 FPS. Đây là kết quả trên máy và lộ trình vừa thử, không phải mức tối thiểu trên mọi thiết bị. Xem [quy trình thay mô hình](public/models/README.md), [đối chiếu hình ảnh](docs/PLATFORM_REVIEW.md) và [tiến độ](PROGRESS.md).
+
+[Kiểm tra nhiệm vụ 70005](qa/hub-flow.json): rút lui, thua, hoàn thành bốn đợt có 2204 và tải lại phần thưởng.
 
 ## Play locally
 
@@ -41,6 +43,7 @@ npm run build
 node scripts/test-sanctuary.mjs
 npx playwright install chromium
 npm run gate:hub
+npm run craft:hub
 ```
 
-Use `SANCTUARY_GPU=vulkan` on compatible Linux hosts to require native Vulkan via ANGLE. `npm run gate:hub` builds once, checks 16 in-engine views, samples a real-time route through 14 windows, and plays through the mission using browser input. `npm run flow:hub` runs just the interactive checks against a new browser profile. The full audit requires the private reference set for offline image comparisons. New comparisons stay in the ignored local cache. Launching the game does not. `npm run bake:hub` rebuilds preview lighting with a C++20 toolchain. `npm run record:hub` samples the intro in WebGL2 and encodes it with FFmpeg. The tracked models, data and baked lighting work from a clean checkout. Keep private source plates, the APK and credentials out of commits.
+Use `SANCTUARY_GPU=vulkan` on compatible Linux hosts to require native Vulkan via ANGLE. `npm run gate:hub` builds once, checks 16 in-engine views, samples a real-time route through 14 windows, verifies the 48 clock values and bounce light, and plays through the mission using browser input. `npm run flow:hub` runs just the interactive checks against a new browser profile. The full audit requires the private reference set for offline image comparisons. New comparisons stay in the ignored local cache. Launching the game does not. `npm run bake:hub` rebuilds preview lighting with a C++20 toolchain. After the gate and capture checks, `npm run record:hub` records a same-build WebGL2 opening. No trailer or portrait replacement is part of this environment release. The tracked models, data and baked lighting work from a clean checkout. Keep private source plates, the APK and credentials out of commits.

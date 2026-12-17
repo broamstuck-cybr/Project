@@ -1,0 +1,209 @@
+{
+  "build": "81db29941333099737c065e8b158de578b78940f35e9c33c2471c4f0e08e79a9",
+  "backend": "native-vulkan",
+  "width": 1280,
+  "height": 720,
+  "captures": {
+    "platform_cliffs_and_water": {
+      "time": 3.75,
+      "hero": "Roxie",
+      "hour": 18.5,
+      "lens": [
+        33.22119353552935,
+        3.8947579891664814,
+        16.937788162588877,
+        -0.05149356286630511,
+        0.6631788950997709,
+        0.04582094517920281,
+        0.7452802204945905,
+        38.89303935860058
+      ],
+      "cast": [],
+      "drawCalls": 156,
+      "triangles": 614145,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "realistic_street_puddles": {
+      "time": 11,
+      "hero": "Roxie",
+      "hour": 18.5,
+      "lens": [
+        -1.3968190025709997,
+        1.4791560706624944,
+        6.469958817556249,
+        0.07006703732535936,
+        0.1589723672736074,
+        -0.011311464507691642,
+        0.984728616165166,
+        46.42565597667638
+      ],
+      "cast": [],
+      "drawCalls": 138,
+      "triangles": 615658,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "realistic_hub_gold_angle": {
+      "time": 19.458333333333332,
+      "hero": "Roxie",
+      "hour": 18.5,
+      "lens": [
+        0.00848619456620199,
+        1.5460153804013297,
+        14.327542466279745,
+        0.034399227296850916,
+        0.0013641346653276165,
+        -0.00004695301031236762,
+        0.9994072393641189,
+        62.74723441250857
+      ],
+      "cast": [
+        {
+          "name": "Gus",
+          "soleMM": 2
+        },
+        {
+          "name": "Roxie",
+          "soleMM": 1
+        }
+      ],
+      "drawCalls": 212,
+      "triangles": 842885,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "platform_hub_twilight": {
+      "time": 19.458333333333332,
+      "hero": "Roxie",
+      "hour": 18.5,
+      "lens": [
+        0.00848619456620199,
+        1.5460153804013297,
+        14.327542466279745,
+        0.034399227296850916,
+        0.0013641346653276165,
+        -0.00004695301031236762,
+        0.9994072393641189,
+        62.74723441250857
+      ],
+      "cast": [
+        {
+          "name": "Gus",
+          "soleMM": 2
+        },
+        {
+          "name": "Roxie",
+          "soleMM": 1
+        }
+      ],
+      "drawCalls": 212,
+      "triangles": 842885,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "platform_hero_viewer": {
+      "time": 21,
+      "hero": "Roxie",
+      "hour": 18.5,
+      "lens": [
+        -0.714373420253797,
+        10.319027451265253,
+        23.890748930021356,
+        -0.0028607610151658415,
+        -0.9788026376307787,
+        -0.013704132275172169,
+        0.2043267221193288,
+        36
+      ],
+      "cast": [
+        {
+          "name": "Roxie",
+          "soleMM": 0
+        }
+      ],
+      "drawCalls": 49,
+      "triangles": 112101,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "realistic_roxie_full": {
+      "time": 21,
+      "hero": "Roxie",
+      "hour": 18.5,
+      "lens": [
+        -0.714373420253797,
+        10.319027451265253,
+        23.890748930021356,
+        -0.0028607610151658415,
+        -0.9788026376307787,
+        -0.013704132275172169,
+        0.2043267221193288,
+        36
+      ],
+      "cast": [
+        {
+          "name": "Roxie",
+          "soleMM": 0
+        }
+      ],
+      "drawCalls": 49,
+      "triangles": 112101,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "realistic_roxie_closeup": {
+      "time": 21.25,
+      "hero": "Roxie",
+      "hour": 18.5,
+      "lens": [
+        -0.15162211368652023,
+        10.860381336595074,
+        26.59215895657596,
+        -0.0028607610151657943,
+        -0.9788026376307787,
+        -0.013704132275171962,
+        0.20432672211932854,
+        36
+      ],
+      "cast": [
+        {
+          "name": "Roxie",
+          "soleMM": 0
+        }
+      ],
+      "drawCalls": 47,
+      "triangles": 106725,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    },
+    "realistic_gus_full": {
+      "time": 21.5,
+      "hero": "Gus",
+      "hour": 18.5,
+      "lens": [
+        -0.714373420253797,
+        10.319027451265255,
+        23.890748930021356,
+        -0.0028607610151658415,
+        -0.9788026376307787,
+        -0.013704132275172169,
+        0.2043267221193288,
+        36
+      ],
+      "cast": [
+        {
+          "name": "Gus",
+          "soleMM": 1
+        }
+      ],
+      "drawCalls": 48,
+      "triangles": 93489,
+      "noRefsLoadedAsTextures": true,
+      "noVideoTextures": true
+    }
+  },
+  "errors": [],
+  "status": "passed",
+  "fourK": "True 4096×4096 base-color/normal and successful return to 2048×2048"
+}

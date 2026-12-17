@@ -1,0 +1,269 @@
+{
+  "build": "81db29941333099737c065e8b158de578b78940f35e9c33c2471c4f0e08e79a9",
+  "backend": "native-vulkan",
+  "status": "passed",
+  "width": 1280,
+  "height": 720,
+  "sample": "320×180, same lens, t=22s",
+  "samples": [
+    {
+      "hour": 0,
+      "meanY": 70.707,
+      "sha": "228992df74ad619ac360c1789d0f014d10f3d072f9218784097c5c78cf5d3a22"
+    },
+    {
+      "hour": 0.5,
+      "meanY": 70.649,
+      "sha": "b693326b6d6c3b0853b27e26d0cb5cc7fad99a1fb9027e2ce59fca136f9f93f1"
+    },
+    {
+      "hour": 1,
+      "meanY": 70.662,
+      "sha": "b6b9c06a4b624562b4c9d4fafca8664c8259c49abb0ce666af74e2192fd2d62b"
+    },
+    {
+      "hour": 1.5,
+      "meanY": 70.794,
+      "sha": "3511c45c3bb75abe7bb2a0df58df3fe18e57ba7a928b4d394d0e1b2007a5ae04"
+    },
+    {
+      "hour": 2,
+      "meanY": 71.321,
+      "sha": "330dc49c752417c887f4e3d66c171f8de558e33e6c2ef1e62f139d24050eb248"
+    },
+    {
+      "hour": 2.5,
+      "meanY": 72.94,
+      "sha": "9b8b5e223b5ded07e14e7b6eba71ff20a91c80a32c4312212a052a6420ef44d1"
+    },
+    {
+      "hour": 3,
+      "meanY": 76.108,
+      "sha": "8e943e29a062d05d86b8b1e23ed9ccdac5de05b1b8b82253ae766992308e3dd7"
+    },
+    {
+      "hour": 3.5,
+      "meanY": 80.615,
+      "sha": "bd64aefa05f4eb9d56c709082c2d625a323a23a31d79ece1365fe46593800485"
+    },
+    {
+      "hour": 4,
+      "meanY": 85.774,
+      "sha": "fc467121d9019ba4480f8e4dc7de554a78935969cf8066c534ad2f58ebdeafef"
+    },
+    {
+      "hour": 4.5,
+      "meanY": 91.69,
+      "sha": "a62760e66a7d80f8271d41419c520b2f9e2dbafd35429736e87d299080aabb59"
+    },
+    {
+      "hour": 5,
+      "meanY": 95.535,
+      "sha": "e7e38974c45974f9e01c91197a2ddaf1794de346348ba9f80c61b3c7f67883b8"
+    },
+    {
+      "hour": 5.5,
+      "meanY": 97.195,
+      "sha": "c3a1ae1e359d35e6f4c762863b946c41723463127e96096df813cbb6585bca2a"
+    },
+    {
+      "hour": 6,
+      "meanY": 106.238,
+      "sha": "745f79faf94a805456d70c12c5c04d24b2f3a74efed666e0cadba703a20c5bf4"
+    },
+    {
+      "hour": 6.5,
+      "meanY": 120.931,
+      "sha": "3366b15fcabb7f487d39541d272ea7fce960af37e644418668df36563413e7e5"
+    },
+    {
+      "hour": 7,
+      "meanY": 131.783,
+      "sha": "815c399fc35189af4224aa28789a1ecc6bf1f0226a3ddb88af2f36979e144fa0"
+    },
+    {
+      "hour": 7.5,
+      "meanY": 136.316,
+      "sha": "13f9cf004855c641f3946c00ec8fda6027d14b71ad3445123f861cae842d8f60"
+    },
+    {
+      "hour": 8,
+      "meanY": 138.065,
+      "sha": "137d226a2555d291b74b93f6961cfdb55c86fd1ecc877d0e44ccfbee30c8dcb3"
+    },
+    {
+      "hour": 8.5,
+      "meanY": 141.304,
+      "sha": "537a14559651be2c77cf1d3d95cbe42a552061797e6294da1696d0571ac2e5f4"
+    },
+    {
+      "hour": 9,
+      "meanY": 143.706,
+      "sha": "15989b902f483da4375b2ebabd842c1ef75501c19f11c3b1fc321466846cccef"
+    },
+    {
+      "hour": 9.5,
+      "meanY": 145.081,
+      "sha": "403a8bdff3ea8cf0d888efdcc794a39f36f7e5ef9cce6e7c2cdf6b426273423b"
+    },
+    {
+      "hour": 10,
+      "meanY": 145.727,
+      "sha": "417e297c65c5fb69ddfba13c8853f43badc410073869c2074b466d9a8f300849"
+    },
+    {
+      "hour": 10.5,
+      "meanY": 145.837,
+      "sha": "e5aa0b98883b52622d49f50cc7734db55e805d659fce0ea8b9e8a373974e9571"
+    },
+    {
+      "hour": 11,
+      "meanY": 145.65,
+      "sha": "d38dcaacff98e8d9f345d96936ab5512d681e2db6fd42bbc3cc7814514029af1"
+    },
+    {
+      "hour": 11.5,
+      "meanY": 145.461,
+      "sha": "931caa775df300c238975e2b30ccd74800d0f51fba4eed703ec14523619c4769"
+    },
+    {
+      "hour": 12,
+      "meanY": 145.361,
+      "sha": "42fde918b029fb18ad92ea6ee0be3b41b826ceccaaf06bbfc15dc600b3be8c20"
+    },
+    {
+      "hour": 12.5,
+      "meanY": 145.24,
+      "sha": "de63b7a7dafac51b09b8a401c051003e171daaaf41eaedb1452aa23f39b02f56"
+    },
+    {
+      "hour": 13,
+      "meanY": 145.185,
+      "sha": "23d7594f410586dea71f5b093a8669a64af467d04ad323db7aaf55b8b00945aa"
+    },
+    {
+      "hour": 13.5,
+      "meanY": 145.286,
+      "sha": "fa463f88ed6d0f922a91180bc3d1143184dadb8c21675106da24da8ec27b23b1"
+    },
+    {
+      "hour": 14,
+      "meanY": 145.185,
+      "sha": "a9d1e038ec6e1927a44ea39115bd19b170b108ea8cee02787b2a7cf35fa717ac"
+    },
+    {
+      "hour": 14.5,
+      "meanY": 143.847,
+      "sha": "03b3cc4da041d32ed3b5b6a99860569d7ee37299a6305187a58f4b868979adcc"
+    },
+    {
+      "hour": 15,
+      "meanY": 141.613,
+      "sha": "6f5aef2acecc330b660f0ff1d4b8c47324ade879419cb93c2354bf773bcd04ff"
+    },
+    {
+      "hour": 15.5,
+      "meanY": 138.907,
+      "sha": "1254fe56741d7a634c238658f76bcaf313bd30c6a021b668399671e4983effd4"
+    },
+    {
+      "hour": 16,
+      "meanY": 136.294,
+      "sha": "bd3720bfc209965bbe59a8c4e55b2a4a1deda784390fc1255e0afba5a4167d35"
+    },
+    {
+      "hour": 16.5,
+      "meanY": 135.268,
+      "sha": "9fc2d1051c16100f2ccf44db651d7aba51ad8670d3c3397093fd0627035afcbf"
+    },
+    {
+      "hour": 17,
+      "meanY": 130.767,
+      "sha": "c826e46f041427dec4e4e23913e8ff06390c2b0227686b2a7f5335c4b57858e2"
+    },
+    {
+      "hour": 17.5,
+      "meanY": 119.588,
+      "sha": "9bf278a614b239b3c3030db7c3812fed2fbd3edcfe7f12e37144d464ed0390aa"
+    },
+    {
+      "hour": 18,
+      "meanY": 104.67,
+      "sha": "823074561961c03f402d6599c37612bad21864a942816f0fc91b40f69cbb4b62"
+    },
+    {
+      "hour": 18.5,
+      "meanY": 95.475,
+      "sha": "a18477be881cdc7c6a24a7fdca2e9fe9db544c639201412981925dcc9fc1383e"
+    },
+    {
+      "hour": 19,
+      "meanY": 93.811,
+      "sha": "8e5ad52fa643aa7d459cc9bf1eff89a9e4622d1bc65861e9f17532fd0cc89d08"
+    },
+    {
+      "hour": 19.5,
+      "meanY": 90.846,
+      "sha": "062a11050a73fa309397bcc44427c4dcaa83af9a7e4092632484d2f0a186fd2f"
+    },
+    {
+      "hour": 20,
+      "meanY": 86.133,
+      "sha": "ab6102cbacfb141cdaad467dad2dcb9a8322fceea02cbc80eea485ecbb98a50f"
+    },
+    {
+      "hour": 20.5,
+      "meanY": 82.007,
+      "sha": "97e68d5619cd951d59cea1ae816eef32aafffc944713a6f751d9c8c59061f4f1"
+    },
+    {
+      "hour": 21,
+      "meanY": 78.315,
+      "sha": "e502717d792a37b83ce9313ac9b726588a6d6ee4408ea78da84019ae9447607b"
+    },
+    {
+      "hour": 21.5,
+      "meanY": 75.214,
+      "sha": "3da7151480807e8b78d7fcda6d5109970d23dec9439ebff388682f396c9a956e"
+    },
+    {
+      "hour": 22,
+      "meanY": 73.118,
+      "sha": "e0950299dacaa014d500f848f919b95bddae0d6c076d2c39376fb3f36948fd30"
+    },
+    {
+      "hour": 22.5,
+      "meanY": 71.995,
+      "sha": "9239aff8b150410dd1980be2c3accba78eb1d3fa7793bcf335ac39e7ad30e9d1"
+    },
+    {
+      "hour": 23,
+      "meanY": 71.355,
+      "sha": "136f304fb7c47ae3b5410f1db3fd3cc3ba76f8e9e7c1ce7815be3a8e2bbef7f8"
+    },
+    {
+      "hour": 23.5,
+      "meanY": 70.948,
+      "sha": "7fca34e9910714c06332342a6938db343caea6d3ec196a8aafa0d63a97e01e4e"
+    }
+  ],
+  "percentOver8": {
+    "0 vs 12": 98.123,
+    "6 vs 18": 53.398,
+    "9 vs 15": 54.321,
+    "1 vs 23": 24.972,
+    "16.5 vs 18.5": 95.752
+  },
+  "errors": [],
+  "repeat": 0,
+  "exposure": {
+    "low": 54.888,
+    "high": 125.853,
+    "percent": 99.998
+  },
+  "bounce": {
+    "directY": 85.016,
+    "bouncedY": 95.475,
+    "percent": 58.884
+  }
+}
