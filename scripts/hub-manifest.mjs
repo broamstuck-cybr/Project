@@ -24,7 +24,7 @@ export function hubManifest() {
       throw Error('Unreviewed game asset')
     list.push('assets/' + file)
   }
-  list.push('lighting/hub/direct.bin','lighting/hub/indirect.bin','lighting/hub/probes.bin')
+  list.push('lighting/hub/direct.bin','lighting/hub/indirect.bin','lighting/hub/probes.bin','lighting/hub/rooms.bin')
   const files = Object.fromEntries(list.sort().map(name=>[name,digest(readFileSync(join(base,name)))]))
   return {digest: digest(JSON.stringify(files)), files}
 }

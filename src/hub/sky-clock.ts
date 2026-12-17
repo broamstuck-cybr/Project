@@ -21,9 +21,10 @@ export function skyClock(hour: number) {
   return {
     daylight, night, midday, dawn,
     sunX: 0.76 * east,
-    sunY: 0.04 + 0.37 * (elevation - sunset) + 0.23 * midday,
+    // A single direction drives the disk, key, water highlights and shadow camera.
+    sunY: .343 + .29 * (elevation - sunset) + .51 * midday,
     moonX: -0.91 * east,
-    moonY: 0.1 - 0.68 * elevation,
+    moonY: .18 - .58 * elevation,
     keyX: 43 * east * (1 - 1.89 * night),
     keyY: 25 + 26 * altitude + 15 * night,
     skyPower: 0.96 + 0.4 * daylight + 0.1 * midday - 0.33 * night,
