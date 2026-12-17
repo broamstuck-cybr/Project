@@ -1,3 +1,4 @@
+import { localModelCatalogue } from './tools/hub/modelVite.ts'
 import { defineConfig } from 'vite'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -6,6 +7,7 @@ export default defineConfig({
   base: './',
   publicDir: 'public',
   plugins: [
+    localModelCatalogue(),
     {
       name: 'external-rapier-wasm',
       apply: 'build',

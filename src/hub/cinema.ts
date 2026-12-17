@@ -30,14 +30,14 @@ const takes = [
     ]),
   },
   {
-    start: 14, duration: 6, from: 52, to: 65,
+    start: 14, duration: 6, from: 52, to: 63,
     lens: curve([
       [0.42, 1.17, 12.94], [0.34, 1.22, 13.19], [0.24, 1.32, 13.54],
       [0.15, 1.43, 13.92], [0.06, 1.52, 14.19], [0, 1.55, 14.35],
     ]),
     focus: curve([
-      [-3.44, 3.41, -14.6], [-2.89, 3.74, -13.93], [-2.14, 4.25, -13.2],
-      [-1.26, 4.94, -12.61], [-0.52, 5.6, -12.24], [0, 5.98, -12],
+      [-3.44, 2.97, -14.6], [-2.89, 3.08, -13.93], [-2.14, 3.18, -13.2],
+      [-1.26, 3.25, -12.61], [-0.52, 3.31, -12.24], [0, 3.37, -12],
     ]),
   },
 ]
@@ -58,7 +58,7 @@ export function cinematic(t: number, cam: T.PerspectiveCamera, team: Actor[]) {
   team.forEach((actor, j) => {
     actor.root.visible = i === 2
     if (i !== 2) return
-    actor.root.position.set(j ? 0.84 : -0.84, 0, j ? 9.34 : 9.08)
+    actor.root.position.set(j ? -0.49 : -1.72, 0, j ? 9.34 : 9.08)
     actor.root.rotation.y = pi + (j ? 0.23 : -0.16)
   })
 }

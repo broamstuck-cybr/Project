@@ -1,3 +1,4 @@
+import { sculptStack } from './geology.ts'
 import {
   Kit,
   plan,
@@ -110,66 +111,31 @@ function coast() {
   })
   k.finish('headland')
   const back = new Kit()
-  circle(65, (a) => {
-    const r = 58 + rand() * 112
-    const x = sin(a) * r,
-      z = cos(a) * r,
-      h = rand() ** 2 * 15 + 1
-    for (let i = 0; i < 6; i++) {
-      const w = rand() * 7 + 3,
-        dx = x + rand() * 18,
-        dz = z + rand() * 11,
-        b = h * (0.56 + rand() * 0.41) - 12
-      back.cyl(dx, b / 2 - 7, dz, w, b + 14, 0x544e61, rock, 5, 0.32)
-      back.ball(dx, b - 1.95, dz, w * 0.57, w * 0.18, w * 0.62, 0x3e6056, green)
-    }
-  })
-  circle(45, (a) => {
-    const r = 31 + rand() * 24
-    back.ball(r * sin(a), -12, r * cos(a), 1.91, rand() * 6.2, 2.7, 0x6b6270, rock)
-  })
-  for (let i = 0; i < 42; i++) {
-    const a = i * 2.39996,
-      r = 110 + 47 * sin(i * 0.19) ** 2,
-      h = 17 + 19 * sin(a * 4.6) ** 4
-    if (cos(a - 2.28) > 0.89) continue
-    for (let j = 0; j < 6; j++) {
-      const az = a + 0.052 * (j - 3),
-        w = 8 + 4 * cos(j * 1.93)
-      const peak = h * (0.41 + 0.54 * sin(j * 0.91 + i) ** 2)
-      const x = r * sin(az),
-        z = r * cos(az)
-      back.ball(x, -12 + peak * 0.27, z, w * 1.31, peak * 0.69, w, 0x605c7c, rock)
-      back.ball(
-        x + w * 0.43,
-        -12 + peak * 0.23,
-        z - w * 0.15,
-        w * 1.18,
-        peak * 0.51,
-        w * 1.43,
-        0x635675,
-        rock,
-      )
+  // Match the stock RNG stride so this unbaked sea-stack pass cannot
+  // unintentionally move town foliage, lights or downstream baked meshes.
+  for (let i=0;i<1780;i++) rand()
+  const sample = (i: number) => { const n = sin(i*2.37251)*18362.481; return n-Math.floor(n) }
+  const shades=[0x554e55,0x6e6662,0x5f6469,0x6d6b62,0x555866]
+  // Overlapping islands leave open water. Distinct near, middle and far
+  // silhouettes create parallax instead of one row of identical cones.
+  for (let layer=0;layer<3;layer++) {
+    const count=[17,23,29][layer]!
+    for(let i=0;i<count;i++){
+      const n=i+layer*219
+      const a=(i+sample(n+71)*.44)*2*pi/count+layer*.31
+      if (cos(a-2.21) > .976 || (i%7===2 && layer!==2))continue
+      const radius=[43,88,151][layer]!+sample(n+13)*[11,17,25][layer]!
+      const width=[2.01,5.3,9.1][layer]!*(.78+sample(n+1)*1.22)
+      const height=[3.8,13.3,24.7][layer]!*(.58+sample(n+11)*.76)
+      for(let j=0;j<3;j++) {
+        const az=a+(j-1)*width/radius*.85
+        const z=cos(az)*(radius+j*2.11), x=sin(az)*(radius+j*2.11)
+        sculptStack(back,x,z,width*(1.07-j*.145),height*(.65+.35*sample(n*3+j+17)),
+          width*(.62+.55*sample(n+j*5)),shades[(n+j)%shades.length]!,n+j)
+      }
     }
   }
-  const stacks = back.finish('sea stacks')
-  for (const part of stacks.children) {
-    if (!(part instanceof T.Mesh) || part.userData.kind !== rock) continue
-    const a = part.geometry.getAttribute('position')
-    for (let j = 0; j < a.count; j++) {
-      const x = a.getX(j),
-        y = a.getY(j),
-        z = a.getZ(j)
-      const strength = Math.min(1, Math.max(0, (y + 11) * 0.22))
-      a.setXYZ(
-        j,
-        x + 1.4 * sin(x * 0.63 + z * 0.21) * strength,
-        y + strength * 2.37 * cos(x * 0.39 - z * 0.28),
-        z + strength * sin(y * 0.15 + x * 0.31),
-      )
-    }
-    part.geometry.computeVertexNormals()
-  }
+  back.finish('sea stacks')
 }
 function plaza() {
   const k = landmark('plaza'),

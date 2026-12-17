@@ -1,5 +1,6 @@
 import { batchCostume } from './palette.ts'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { loadHero } from '../character/heroLoader.ts'
+import { heroState } from '../character/heroMotion.ts'
 import { Kit, T, G, A, D, bronze, light, scene, cos, sin, pi } from './kit.ts'
 import gus from './kit/Gus.glb?url'
 import roxie from './kit/Roxie.glb?url'
@@ -39,18 +40,16 @@ export function weapon(archer: boolean) {
   return k.finish('relic', new T.Group())
 }
 export async function actor(index: number, connect: (m: T.MeshStandardMaterial, k: number) => void) {
-  const model = (await new GLTFLoader().loadAsync(index ? roxie : gus)).scene
+  const { skin, model, rig, source, external, sockets, motion, rejected, face } =
+    await loadHero(index ? 'Roxie' : 'Gus', index ? roxie : gus, connect)
   const root = new T.Group()
   root.name = roster[index]!.displayName
   root.add(model)
   scene.add(root)
-  const rig = new Map<string, { bone: T.Bone; q: T.Quaternion; basis: T.Quaternion }>()
-  model.updateMatrixWorld(true)
-  batchCostume(model)
-  model.traverse((o) => {
-    if (o instanceof T.Bone)
-      rig.set(o.name, { bone: o, q: o.quaternion.clone(), basis: o.getWorldQuaternion(new T.Quaternion()) })
-    if (o instanceof T.SkinnedMesh) {
+  if (!external) {
+    batchCostume(skin)
+    skin.traverse((o) => {
+      if (!(o instanceof T.SkinnedMesh)) return
       o.castShadow = o.receiveShadow = true
       o.frustumCulled = false
       const m = o.material as T.MeshStandardMaterial
@@ -60,15 +59,23 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
         m.emissiveIntensity = 1.5
       }
       connect(m, -1)
-    }
-  })
+    })
+  }
   const item = weapon(!!index)
-  const hand = rig.get('ElbowR')!
-  // Express the glove grip in forearm rest space, then rotate the blade around that grip.
+  const wrist = external ? rig.get('HandR') : undefined
+  const hand = wrist ?? rig.get('ElbowR')!
+  // Prefer the authored hand socket or actual wrist. Keep prop dimensions
+  // in hub metres, even when the imported model was fitted from centimetres.
   const socket = new T.Group()
-  hand.bone.add(socket)
-  socket.position.set(-0.003, -0.256, 0.05).applyQuaternion(hand.basis.clone().invert())
-  socket.quaternion.copy(hand.basis).invert()
+  const gripNode = sockets.get('grip')
+  const mount = gripNode ?? hand.bone
+  mount.add(socket)
+  const size = mount.getWorldScale(new T.Vector3())
+  socket.scale.set(1 / size.x, 1 / size.y, 1 / size.z)
+  if (!gripNode) {
+    if (!wrist) socket.position.set(-0.003, -0.256, 0.05).applyQuaternion(hand.poseBasis.clone().invert()).divide(size)
+    socket.quaternion.copy(hand.poseBasis).invert()
+  }
   const grip = new T.Group()
   socket.add(grip)
   grip.add(item)
@@ -95,14 +102,20 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
       }
     }
   }
-  const star = quiver.finish('celestial quiver', model)
+  const quiverNode = sockets.get('quiver')
+  const star = quiver.finish('celestial quiver', quiverNode ?? model)
+  if (quiverNode) {
+    const size = quiverNode.getWorldScale(new T.Vector3())
+    star.scale.set(1 / size.x, 1 / size.y, 1 / size.z)
+  }
+
   star.visible = !!index
   const spring = new Map<string, [number, number]>()
   const move = (key: string, x: number, y: number, z: number) => {
     const r = rig.get(key)
     if (!r) return
     const rot = new T.Quaternion().setFromEuler(new T.Euler(x, y, z))
-    r.bone.quaternion.copy(r.q).multiply(r.basis.clone().invert()).multiply(rot).multiply(r.basis)
+    r.bone.quaternion.copy(r.poseQ).multiply(r.poseBasis.clone().invert()).multiply(rot).multiply(r.poseBasis)
   }
   let stride = 0,
     seat = 0,
@@ -122,6 +135,7 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
   ) {
     const dt = T.MathUtils.clamp(t - last, 0, 0.08)
     last = t
+    motion.begin()
     const approach = (a: number, b: number) => T.MathUtils.damp(a, b, 12, dt)
     stride = approach(stride, speed)
     seat = approach(seat, +sit)
@@ -146,7 +160,7 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
     move('Head', -0.014 * breath - 0.08 * stride - glance * 0.39,
       -turn * 0.82 + 0.062 * sin(t * 1.11 + index) + balance * glance, 0.027 * sin(t * 1.61 + index))
     const eyes = rig.get('Eyes')?.bone
-    if (eyes) eyes.scale.y = 1 - 0.94 * Math.pow(Math.max(0, cos(t * 1.98 + index)), 175)
+    if (eyes && !external) eyes.scale.y = 1 - 0.94 * Math.pow(Math.max(0, cos(t * 1.98 + index)), 175)
     for (const s of [-1, 1]) {
       const key = s > 0 ? 'L' : 'R'
       move(
@@ -190,15 +204,20 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
         move(id, angle, 0.04 * s, s * (0.078 + 0.062 * cos(2.48 * t + name.length + s)))
       }
     }
-    star.position.set(0.352 + rest * 0.085, 1.434 + 0.027 * breath - seat * 0.17, -0.234)
-    star.rotation.set(-0.09 + swing * 0.08, 0.21 * sin(1.54 * t), -0.33 + 0.063 * sin(t * 1.93))
+    if (!quiverNode) {
+      star.position.set(0.352 + rest * 0.085, 1.434 + 0.027 * breath - seat * 0.17, -0.234)
+      star.rotation.set(-0.09 + swing * 0.08, 0.21 * sin(1.54 * t), -0.33 + 0.063 * sin(t * 1.93))
+    }
     grip.rotation.set(
       index ? 0.13 : 0.86 + attack * 2,
       0.17 + attack * 0.96,
       index ? -0.14 + rest * 0.46 : -0.35 + attack * 2,
     )
+    const lift = motion.apply(heroState(speed, sit, attack, skill, show, air), dt)
+    model.position.y = -0.006 + (model.position.y + 0.006) * (1 - Math.min(1, lift))
+    face(t, dt, show || showcase)
     item.visible = seat < 0.5
   }
-  return { root, pose, rig, item }
+  return { root, pose, rig, item, source, motion, rejected }
 }
 export type Actor = Awaited<ReturnType<typeof actor>>

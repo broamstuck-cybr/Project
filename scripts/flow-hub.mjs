@@ -132,7 +132,19 @@ try {
   await p.waitForFunction(() => game.elevation > .3)
   await p.waitForFunction(() => game.elevation === 0)
   await key('k')
-  assert(await p.evaluate(() => game.swing > game.actionTime && game.skill === 0))
+  await p.waitForFunction(() => {
+    const state = window.__GAME_AUDIT__()
+    return state.arrows > 0 && !state.bladeTrail && game.swing > game.actionTime && game.skill === 0
+  })
+  await p.waitForFunction(() => game.swing - game.actionTime < 0.29)
+  await key('2')
+  await key('k')
+  await p.waitForFunction(() => {
+    const state = window.__GAME_AUDIT__()
+    return state.bladeTrail && state.hero === 'Gus'
+  })
+  await key('1')
+  report.samples.weaponEffects = ['Roxie arrows without blade trail', 'Gus blade trail']
   await check('dial-heroes-input-jump')
   await key('p')
   await p.locator('[data-fov]').focus()

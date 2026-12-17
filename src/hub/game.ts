@@ -1,12 +1,12 @@
-import { T, scene, pi, tau, sin, cos, Kit, A, G, light, bronze } from './kit.ts'
+import { BowVfx } from './projectile.ts'
+import { T, plan, scene, pi, tau, sin, cos, Kit, A, G, light, bronze } from './kit.ts'
 import { ground } from './world.ts'
 import { cinematic } from './cinema.ts'
 import { mission, type Actor } from './cast.ts'
-import { day, sun, ambient } from './atmosphere.ts'
 import { moveFor, save, settings, store } from './state.ts'
-import stages from '../data/stages.json'
+import { zones } from './landmarkLayout.ts'
 import data from '../data/roster.json'
-export const zones = stages.zones
+export { zones }
 let audio: AudioContext | undefined
 let bar = 0
 function tone(hz: number, gain: number, release: number) {
@@ -80,6 +80,7 @@ export class Game {
   hits = 0
   hostile = new T.Group()
   slash = new T.Group()
+  bow = new BowVfx()
   pedestal = new T.Group()
   foes: T.Group[] = []
   rings: T.Group[] = []
@@ -94,7 +95,7 @@ export class Game {
   ) {
     this.camera = cam
     this.actors = actors
-    scene.add(this.hostile, this.slash)
+    scene.add(this.hostile, this.slash, this.bow.root)
     this.hostile.visible = this.slash.visible = false
     this.dist = settings['Follow distance']
     const podium = new Kit()
@@ -210,8 +211,8 @@ export class Game {
   }
   sit() {
     this.go('sit')
-    this.player.set(16.03, 0.085, 13.866)
-    this.yaw = pi + 1.095
+    this.player.fromArray(plan.pergola.seat.pos)
+    this.yaw = plan.pergola.seat.yaw
     this.pitch = 0.17
   }
   swap(i: number) {
@@ -237,6 +238,7 @@ export class Game {
     this.elevation = this.vy = 0
     this.wave = 0
     this.swing = this.stagger = 0
+    this.bow.clear()
     this.cd.forEach(slots => slots.fill(0))
     this.hostile.visible = true
     this.next()
@@ -260,6 +262,7 @@ export class Game {
     if (this.wave < 0 || (won && this.wave !== mission.waves.length)) return
     const lost = !won && this.endurance <= 0
     this.swing = 0
+    this.bow.clear()
     this.hostile.visible = false
     this.wave = -1
     if (won) {
@@ -283,16 +286,20 @@ export class Game {
     this.skill = slot
     this.swing = this.actionTime + 0.5
     tone(213 + slot * 95, 0.13 * settings.Effects, 0.34)
+    const targets = this.wave < 0 ? [] :
+      this.foes.filter(f => f.visible && f.position.distanceTo(this.player) <= move.reach)
+    if (this.active === 1) this.bow.release(this.actors[1]!, this.camera, targets.map(f => {
+      const at = f.position.clone()
+      at.y += f.scale.y * 1.04
+      return at
+    }), this.actionTime, move.reach, slot)
     if (this.wave < 0) return
-    for (const f of this.foes) {
-      if (!f.visible) continue
-      if (f.position.distanceTo(this.player) <= move.reach) {
-        f.userData.hp -= move.damage
-        f.visible = f.userData.hp > 0
-        if (!f.visible) {
-          this.hits++
-          this.rings[this.foes.indexOf(f)]!.visible = false
-        }
+    for (const f of targets) {
+      f.userData.hp -= move.damage
+      f.visible = f.userData.hp > 0
+      if (!f.visible) {
+        this.hits++
+        this.rings[this.foes.indexOf(f)]!.visible = false
       }
     }
     if (this.foes.every((f) => !f.visible)) {
@@ -440,7 +447,7 @@ export class Game {
     }
     const near =
       this.wave < 0
-        ? zones.findIndex((z) => this.player.distanceTo(new T.Vector3().fromArray(z.pos)) < 3.1)
+        ? zones.findIndex((z) => this.player.distanceTo(new T.Vector3().fromArray(z.pos)) < z.radius)
         : -1
     if (near !== this.near) {
       this.near = near
@@ -523,15 +530,14 @@ export class Game {
         m === 'intro' || m === 'title',
       ),
     )
-    this.slash.visible = hit > 0 && m === 'play'
+    this.bow.update(this.actionTime, m === 'play')
+    this.slash.visible = this.active === 0 && hit > 0 && m === 'play'
     if (this.slash.visible) {
       this.slash.position.copy(a.position)
       this.slash.position.y += 1
       this.slash.rotation.set(pi / 2, hit * 3, 0.21)
     }
-    day.value = T.MathUtils.smoothstep(Math.cos(((this.hour - 12) * pi) / 12), -0.1, 0.37)
-    ambient.intensity = 0.96 + 0.4 * day.value
-    sun.intensity = 1.62 + 1.32 * day.value
+
   }
   photoFov = 52
 }

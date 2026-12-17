@@ -10,3 +10,11 @@
 - The original cinematic is retained separately. It is not evidence of later builds. Do not include reference images, comparison sheets or local machine paths in a release.
 
 **Open:** test the art drop-in contract, camera clearance and clock response; distinguish bow from blade; improve the coast, water and studio lighting; bake and validate; render three measured comparison passes. The plaza encounter is not a dedicated boss environment. Visual parity with the references has not been established.
+
+## Platform candidate · verified scene changes, final release gate pending
+
+- Production-catalog fixture: one VRM and one GLB selected by filename, no outside requests. Eleven live state/input checks passed (idle/walk/run/jump, four skills, weapon inspect, sit and hero switch). All seven synthetic landmark fixtures loaded at their blueprint heights. Fixtures demonstrate the contract and are **not** shipped art. Keep normal collision, stair and landing tests independent of mesh appearance.
+- Rift deck: sampled 15 sightline rays at each of 360 ring phases. The old ring blocked a ray at 83/360 phases; the corrected 14° motion blocked none and maintained 3.839 m clearance over the deck.
+- 24-hour dial: at a fixed camera, time and exposure, all 48 half-hour images changed; returning to the first setting matched its pixels. Roxie's bow and Gus's blade now expose different live effects. The four-wave plaza prototype is unchanged in scope.
+- Coast: original Poly Haven Mossy Rock color, roughness and OpenGL normal maps verified at 4096². Roughness is packed in base-color alpha; the default is 2048² and the 4096² pair is loaded only when selected. The CPU bake inputs preserve 478,040 static triangles and 89 lanterns; nonwalkable offshore stacks do not change Rapier or the static atlas packing.
+- Run three on-device visual review passes on comparable shots. Private comparisons are not copied into the repo. Main residual: the skin, garment silhouettes and hair of the bundled rigs are not sculpted art at the visual target; no approved replacement Roxie or Gus was provided. Preserve their fallback status and keep the original motion plates private.

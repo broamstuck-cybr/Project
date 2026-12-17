@@ -1,3 +1,7 @@
+import { islands } from './world.ts'
+import { socketPosition } from './landmarkLayout.ts'
+import { coastSampler, cliffPbr } from './coast-pbr.ts'
+import { skyClock } from './sky-clock.ts'
 import {
   T,
   scene,
@@ -29,9 +33,15 @@ export const activeFar = { value: 550 }
 export const clock = { value: 0 },
   day = { value: 0 },
   bounce = { value: 1 },
+  rainPools = { value: 1 },
   wind = { value: 1 },
   glint = { value: 1 }
-const uniforms = { tm: clock, day, wind }
+const night = { value: 0 }
+const solar = { value: new T.Vector4(0.76, 0.04, -0.91, 0.2) }
+const skyTone = { value: new T.Vector2() }
+const probeGain = { value: new T.Vector3(1, 1, 1) }
+const shore = { value: islands.map(([x,z,r])=>new T.Vector3(x,z,r)) }
+const uniforms = { tm: clock, day, night, wind, solar, skyTone, shore }
 const noise = `float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float clouds(vec2 p){return noise(p)*.5+noise(p*2.34)*.26+noise(p*5.24)*.14+noise(p*11.1)*.065+noise(p*21.)*.035;}
@@ -50,7 +60,7 @@ function surface(
     side,
     vertexShader: `varying vec3 wp; varying vec2 coord;uniform float tm;void main(){
  vec3 p=position;coord=uv;${vert}wp=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-    fragmentShader: `varying vec3 wp; varying vec2 coord;uniform float tm,day;${noise}void main(){${frag}
+    fragmentShader: `varying vec3 wp; varying vec2 coord; uniform float tm,day,night; uniform vec4 solar; uniform vec2 skyTone; uniform vec3 shore[${islands.length}];${noise}void main(){${frag}
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,
@@ -65,9 +75,12 @@ export function atmosphere() {
     new T.SphereGeometry(390, 46, 24),
     `
  vec3 d=normalize(wp-cameraPosition);float h=max(.001,d.y+.017);
- vec3 sun=normalize(vec3(.76,.04+day*.19,-1.));
+ vec3 sun=normalize(vec3(solar.xy,-1.));
+ vec3 moon=normalize(vec3(solar.zw,-1.));
  float a=distance(d,sun);
  vec3 horizon=mix(vec3(.91,.36,.26),vec3(1.18,.81,.47),day);
+ horizon=mix(horizon,vec3(.74,.45,.51),.58*skyTone.y);
+ horizon=mix(horizon,vec3(.79,.92,1.04),.66*skyTone.x);
  vec3 col=mix(horizon,mix(vec3(.068,.098,.276),vec3(.13,.48,.94),day),smoothstep(.0,.25,h));
  col=mix(col,mix(vec3(.014,.027,.096),vec3(.025,.19,.66),day),smoothstep(.11,.43,h));
  vec2 st=d.xz/(h+.09)*vec2(1.18,1.39);
@@ -75,7 +88,10 @@ export function atmosphere() {
  float rim=smoothstep(.54,.66,n)*smoothstep(.02,.10,h)*(1.-smoothstep(.34,.74,h));
  vec3 puff=mix(vec3(1.,.52,.36),vec3(.038,.036,.104),smoothstep(.56,.78,n));
  col=mix(col,mix(puff,puff*.57+.64,day),rim*.34);
- col+=vec3(1.4,.59,.19)*(.83*exp(-a*6.)+3.2*exp(-a*21.)+2.*(1.-smoothstep(.017,.02,a)));
+ col=mix(col,mix(vec3(.095,.126,.226),vec3(.008,.015,.057),smoothstep(.01,.3,h))+.035*rim,night);
+ float moonAngle=distance(d,moon);
+ col+=night*vec3(.61,.78,1.)*(.35*exp(-moonAngle*7.)+1.32*(1.-smoothstep(.023,.025,moonAngle)));
+ col+=(1.-night)*mix(vec3(1.4,.59,.19),vec3(1.21,1.01,.86),skyTone.x)*(.83*exp(-a*6.)+3.2*exp(-a*21.)+2.*(1.-smoothstep(.017,.02,a)));
  vec2 stars=d.xy*650.;float f=hash(floor(stars));
  col+=smoothstep(.992,1.,f)*(1.-smoothstep(.0,.5,length(fract(stars)-.5)))*smoothstep(.055,.22,h)*(1.-day);
  gl_FragColor=vec4(col,1.);`,
@@ -94,18 +110,42 @@ export function atmosphere() {
   const sea = surface(
     new T.PlaneGeometry(590, 590, 168, 168),
     `
- vec2 p=wp.xz;vec3 d=normalize(wp-cameraPosition);
- float n=clouds(p*vec2(.33,2.1)+vec2(tm*.18,tm*.29));
- float horizon=pow(1.-max(.0,-d.y),4.);
- vec3 c=mix(vec3(.018,.151,.21),vec3(.39,.28,.39),horizon);
- float wave=pow(n,6.);c+=wave*.42;
- c+=vec3(2.2,.9,.37)*pow(max(.0,dot(normalize(d.xz),normalize(vec2(.76,-1)))),54.)*(.06+7.*wave);
- c+=smoothstep(.59,.77,n)*(1.-smoothstep(23.,30.,length(p*.89)))*.46;
- gl_FragColor=vec4(c,1.);`,
-    0,
-    -11.4,
-    0,
-    'p.z+=sin(p.x*.6+tm)*.18+sin(p.y*1.1+tm*1.42)*.28;',
+ vec2 p=wp.xz; vec3 V=normalize(cameraPosition-wp);
+ float a=dot(p,vec2(.31,.42))-tm*1.34;
+ float b=dot(p,vec2(.73,-.29))-tm*1.81;
+ float q=dot(p,vec2(-.24,1.62))-tm*2.44+.52*sin(a);
+ float rough=noise(p*vec2(.57,.72)+vec2(tm*.048,-tm*.073))+.27*sin(q);
+ float ripple=sin(dot(p,vec2(3.48,-1.37))+sin(b)*1.28+3.14*rough-tm*3.67);
+ float swirl=sin(dot(p,vec2(-2.44,3.91))+cos(a)*1.61+4.2*rough-tm*2.27);
+ vec2 slope=cos(a+rough)*vec2(.041,.056)+cos(b+rough*1.72)*vec2(.062,-.024)+
+   cos(q)*vec2(-.029,.073)+vec2(ripple,swirl)*.047;
+ vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
+ float ndv=max(0.,dot(V,N));
+ vec3 R=reflect(-V,N);
+ vec3 key=normalize(vec3(mix(solar.x,solar.z,night),mix(solar.y,solar.w,night),-1.));
+ float reflectedSky=smoothstep(.0,.47,R.y);
+ vec3 horizon=mix(vec3(.64,.36,.38),vec3(.68,.81,.94),day);
+ horizon=mix(horizon,vec3(.048,.075,.136),night);
+ vec3 skyTint=mix(horizon,mix(vec3(.084,.138,.268),vec3(.14,.34,.57),day),reflectedSky);
+ vec3 depth=mix(vec3(.012,.073,.105),vec3(.026,.156,.19),day*.7);
+ depth*=mix(vec3(1.),vec3(.37,.53,.75),night);
+ float coast=100.;
+ for(int i=0;i<${islands.length};i++){ coast=min(coast,length(p-shore[i].xy)-shore[i].z+.63); }
+ float broken=noise(p*.31+vec2(.023*tm,-.015*tm));
+ float shelf=exp(-max(0.,coast)*.24);
+ depth+=shelf*vec3(.012,.031,.026)*(1.-night*.75);
+ float f=.024+.976*pow(1.-ndv,5.);
+ float spec=pow(max(0.,dot(R,key)),75.);
+ vec3 tint=mix(vec3(1.13,.54,.32),vec3(.31,.47,.82),night);
+ vec3 color=mix(depth,skyTint,f)+tint*spec*.48;
+ float foam=exp(-pow(abs(coast+1.3*(broken-.44)),1.47)*1.3);
+ foam*=smoothstep(.49,.79,noise(p*1.11+tm*.13)*.55+.3+.22*sin(5.3*coast-1.1*tm+b));
+ color+=foam*vec3(.20,.30,.31)*(1.-night*.63);
+ float haze=1.-exp(-length(cameraPosition-wp)*.0055);
+ color=mix(color,horizon,haze*.32);
+ gl_FragColor=vec4(color,1.);`,
+    0, -11.4, 0,
+    'p.z+=sin(p.x*.14+p.y*.28+tm*1.13)*.19+sin(p.y*.37-p.x*.09+tm*1.38)*.092;',
   )
   sea.rotation.x = -pi / 2
   const core = surface(
@@ -118,9 +158,7 @@ export function atmosphere() {
  c+=vec3(1.,1.,.82)*pow(.5+.5*sin(a*5.+12.*s+r*6.),17.)*.14;
  c+=vec3(.8,2.,2.8)*exp(-r*10.)+vec3(.2,1.3,2.1)*smoothstep(.89,.994,r);
  gl_FragColor=vec4(c,1.);`,
-    0,
-    11,
-    plan.rift.z,
+    ...socketPosition('rift','Vortex'),
     '',
     T.DoubleSide,
   )
@@ -131,9 +169,7 @@ export function atmosphere() {
       `float n=noise(vec2(coord.x*42.,coord.y*2.+tm*3.));
  float lace=pow(1.-coord.y,8.)+pow(coord.y,16.);
  gl_FragColor=vec4(vec3(.045,.27,.45)+n*.44+lace*.56,1.);`,
-      7.2 * s,
-      2.83,
-      -19.87,
+      ...socketPosition('rift',s < 0 ? 'WaterfallL' : 'WaterfallR'),
       'p.z+=sin(uv.x*52.+tm)*.1-2.29*pow(uv.y,9.);',
       T.DoubleSide,
     )
@@ -142,30 +178,46 @@ export function atmosphere() {
   for (const sign of [1, -1]) {
     const curve = new T.CatmullRomCurve3([
       new T.Vector3(-31, 56, -103),
-      new T.Vector3(3, 87 + sign * 4, -111),
-      new T.Vector3(39, 115 + sign * 11, -131),
-      new T.Vector3(87, 146 + sign * 13, -156),
+      new T.Vector3(4, 84 + sign * 1.4, -114),
+      new T.Vector3(41, 111 + sign * 6.8, -133),
+      new T.Vector3(87, 123 + sign * 13.8, -155),
     ])
     for (let j = 0; j < 4; j++) {
-      const tail = new T.Mesh(
-        new T.TubeGeometry(curve, 48, 0.12 + j * j * 0.32, 6, false),
-        new T.MeshBasicMaterial({
-          color: sign > 0 ? 0x21e2ff : 0xb577ff,
-          transparent: true,
-          blending: T.AdditiveBlending,
-          depthWrite: false,
-          opacity: [0.99, 0.45, 0.14, 0.048][j],
-          fog: false,
-        }),
-      )
+      const segments=64, radial=7
+      const g = new T.TubeGeometry(curve,segments,.16+j*j*.34,radial,false)
+      const pos=g.getAttribute('position')
+      const p=new T.Vector3()
+      for(let i=0;i<=segments;i++){
+        const u=i/segments, centre=curve.getPointAt(u)
+        const thickness=(.21+.79*Math.sin(Math.PI*(u*.93+.05)))*(1-.78*u*u)
+        for(let k=0;k<=radial;k++){
+          const n=i*(radial+1)+k
+          p.fromBufferAttribute(pos,n).sub(centre).multiplyScalar(thickness).add(centre)
+          pos.setXYZ(n,p.x,p.y,p.z)
+        }
+      }
+      const tail = new T.Mesh(g,new T.ShaderMaterial({
+        uniforms: {
+          tint:{value:new T.Color(sign>0 ? 0x58d9ea : 0x9c83d9)},
+          gain:{value:[.73,.29,.098,.035][j]},
+          tm:clock,
+        },
+        transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+        vertexShader:'varying vec2 st; void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:`varying vec2 st; uniform vec3 tint; uniform float gain,tm;
+          void main(){float taper=(1.-smoothstep(.54,1.,st.x))*(.71+.29*sin(38.*st.x-2.7*tm+1.2*st.y));
+          gl_FragColor=vec4(tint,gain*taper);}`,
+      }))
       comet.add(tail)
     }
-    const head = new T.Mesh(
-      new T.IcosahedronGeometry(0.57, 1),
-      new T.MeshBasicMaterial({ color: new T.Color(1.5, 4, 6), fog: false }),
-    )
-    head.position.copy(curve.getPoint(0))
-    comet.add(head)
+    if(sign>0) {
+      const head = new T.Mesh(
+        new T.IcosahedronGeometry(.41,1),
+        new T.MeshBasicMaterial({color:new T.Color(1.29,3.5,4.16),fog:false}),
+      )
+      head.position.copy(curve.getPoint(0))
+      comet.add(head)
+    }
     const sparks = []
     for (let j = 0; j < 300; j++) {
       const u = rand() ** 2 * 0.58,
@@ -222,15 +274,15 @@ export function atmosphere() {
     gl_Position=projectionMatrix*pos;}`,
       fragmentShader: `uniform float day; varying vec3 offset;varying vec3 eye;
     void main(){float r=length(cross(normalize(eye),offset));
-    float falloff=exp(-5.3*r)*(1.-smoothstep(.8,1.25,r));
-    gl_FragColor=vec4(1.45,.47,.076,falloff*(1.-day*.72));}`,
+    float falloff=exp(-6.5*r)*(1.-smoothstep(.42,1.13,r));
+    gl_FragColor=vec4(1.23,.57,.17,falloff*(1.-day*.78));}`,
     }),
     lights.length,
   )
   lights.forEach(([x, y, z], i) => halo.setMatrixAt(i, new T.Matrix4().makeTranslation(x, y, z)))
   scene.add(halo)
   ticks.push((t) => {
-    comet.position.set(1.4 * cos(t * 0.11), sin(t * 0.16), 0)
+    comet.position.set(1.24 * cos(t * 0.11), .55*sin(t*.16), 0)
     comet.visible = day.value < 0.52
     petals.position.x = 1.9 * sin(t * 0.53)
     petals.position.y = -1.8 + 1.76 * sin(t * 0.36)
@@ -247,52 +299,73 @@ export function mirror(sea: T.Mesh) {
   m.uniforms.glint = glint
   m.vertexShader = `uniform mat4 textureMatrix; varying vec4 coord; varying vec3 wp;
  void main(){coord=textureMatrix*vec4(position,1.);wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`
-  m.fragmentShader = `uniform sampler2D tDiffuse;uniform float tm,glint;varying vec4 coord;varying vec3 wp;${noise}
+  const mirrorFragment = (puddle: boolean) => `uniform sampler2D tDiffuse;uniform float tm,glint;varying vec4 coord;varying vec3 wp;${noise}
  void main(){vec2 p=wp.xz;float r=length(p);
- float a=noise(p*vec2(4.,8.)+tm*.3);
- vec2 uv=coord.xy/coord.w+vec2(a-.5,sin(a*9.+r*6.-tm))*.0023;
+ ${puddle ? 'float pool = clouds(p*.71); if(pool<.514 || r<8.55)discard; float edge=smoothstep(.514,.620,pool);' : 'float edge=1.;'}
+ float a=noise(p*vec2(3.,5.)+vec2(tm*.13,-tm*.24));
+ float d = mix(.00028,.0017,${puddle ? '.27' : '1.'});
+ vec2 uv=coord.xy/coord.w+vec2(a-.5,sin(a*9.+r*6.-tm))*d;
  vec3 refl=texture2D(tDiffuse,uv).rgb;
- float f=pow(1.-abs(normalize(cameraPosition-wp).y),3.);
- vec3 c=mix(vec3(.009,.108,.154),refl,(.44+.51*f)*glint)+vec3(.024,.066,.071)*a;
- gl_FragColor=vec4(c,1.); }`
+ float f=pow(1.-abs(normalize(cameraPosition-wp).y),4.);
+ vec3 c=mix(vec3(.014,.055,.076),refl,(.36+.58*f)*glint)+vec3(.019,.031,.034)*a;
+ gl_FragColor=vec4(c,${puddle ? 'edge*.91' : '1.'}); }`
+  m.fragmentShader = mirrorFragment(false)
   scene.add(ocean)
-  // Puddles reuse the basin mirror pass and project into the same world plane.
-  const patch = new T.ShaderMaterial({ uniforms: m.uniforms })
+  // A thinner wet margin reveals the real travertine before reaching the water.
+  const patch = new T.ShaderMaterial({ uniforms: m.uniforms, transparent:true, depthWrite:false })
   patch.vertexShader = m.vertexShader
     .replace('coord=textureMatrix*vec4(position,1.);', '')
     .replace('gl_Position=', 'coord=textureMatrix*vec4(wp.x,-wp.z,0.,1.);gl_Position=')
-  patch.fragmentShader = m.fragmentShader
-    .replace('float a=noise', 'if(clouds(p*.71)<.587 || r<8.55)discard;float a=noise')
-    .replace(',.108,.154', ',.078,.13')
+  patch.fragmentShader = mirrorFragment(true)
   const wet = new T.Mesh(new T.RingGeometry(8.51, 13.91, 72), patch)
   wet.position.y = 0.011
   wet.rotation.x = -pi / 2
   scene.add(wet)
   const reflect = ocean.onBeforeRender.bind(ocean)
-  // Sea at -11.4 m and the substructure are below the planar clip plane.
-  const submerged = [
-    sea,
-    ...scene.children.filter((o) => o.name === 'sea stacks'),
-    ...scene.children
-      .filter((o) => o.name === 'headland')
-      .flatMap((o) => o.children.filter((v) => v.userData.kind !== tiles)),
-  ]
-  const previous = submerged.map(() => true)
-  ocean.onBeforeRender = (...args) => {
+  // Keep a single real mirror pass shared by the basin and the puddles. A
+  // puddle visible without the basin must not sample a stale camera transform.
+  const submerged = [sea]
+  let frameCamera: T.PerspectiveCamera | undefined
+  let ran = false
+  function updateMirror(renderer: T.WebGLRenderer, target: T.Scene, camera: T.Camera, geometry: T.BufferGeometry,
+    material: T.Material, group: T.Group) {
+    if (ran || camera !== frameCamera) return
+    ran = true
     const prev = wet.visible
+    const visible = submerged.map(o=>o.visible)
     wet.visible = false
-    submerged.forEach((o, i) => { previous[i] = o.visible; o.visible = false })
-    try {
-      reflect(...args)
-    } finally {
+    submerged.forEach(o=>{o.visible=false})
+    try { reflect(renderer,target,camera,geometry,material,group) }
+    finally {
       wet.visible = prev
-      submerged.forEach((o, i) => { o.visible = previous[i]! })
+      submerged.forEach((o,i)=>{o.visible=visible[i]!})
     }
   }
-  return { ocean, wet }
+  ocean.onBeforeRender = updateMirror
+  wet.onBeforeRender = updateMirror
+  return { ocean, wet, beginFrame(camera: T.PerspectiveCamera) { frameCamera=camera; ran=false } }
 }
 export const sun = new T.DirectionalLight(0xffd5a2, 1.62),
   ambient = new T.HemisphereLight(0xa1b8ff, 0x796a87, 0.96)
+// Update the rendered sky, shadows, ambient key and water together. Standard
+// lightmaps stay baked; scale and cool them at night instead of claiming a rebake.
+const noon = new T.Color(0xfff5df), moon = new T.Color(0xa0bcf7)
+const nightFog = new T.Color(0x30375a), noonFog = new T.Color(0x96abc1)
+export function setSkyHour(hour: number) {
+  const c = skyClock(hour)
+  day.value = c.daylight
+  night.value = c.night
+  solar.value.set(c.sunX, c.sunY, c.moonX, c.moonY)
+  skyTone.value.set(c.midday, c.dawn)
+  probeGain.value.set(1 - .66 * c.night, 1 - .56 * c.night, 1 - .32 * c.night)
+  sun.position.set(c.keyX, c.keyY, -25)
+  sun.color.setHex(0xffd5a2).lerp(noon, c.midday).lerp(moon, c.night)
+  sun.intensity = c.keyPower
+  ambient.intensity = c.skyPower
+  const fog = scene.fog as T.FogExp2
+  fog.color.setHex(0x967f95).lerp(noonFog, c.midday).lerp(nightFog, c.night)
+  scene.environmentIntensity = c.environment
+}
 export function lighting() {
   sun.position.set(43, 25, -25)
   sun.castShadow = true
@@ -305,10 +378,10 @@ export function lighting() {
   scene.add(sun, ambient)
   scene.fog = new T.FogExp2(0x967f95, 0.0114)
   for (const [x, y, z, c, power] of [
-    [0, 8, -22, 0x12dbff, 19],
-    [-18, 2, 12, 0xff803a, 18],
-    [0, 2, 10, 0xffac63, 2],
-    [13, 3, 13, 0xffad66, 14],
+    [...socketPosition('rift','Light'), 0x12dbff, 19],
+    [...socketPosition('forge','Light'), 0xff803a, 18],
+    [...plan.plaza.light as [number,number,number], 0xffac63, 2],
+    [...socketPosition('pergola','Light'), 0xffad66, 14],
   ] as const) {
     const l = new T.PointLight(c, power, 13)
     l.position.set(x, y, z)
@@ -345,9 +418,12 @@ export async function gi() {
         directAtlas: { value: direct },
         indirectAtlas: { value: indirect },
         grid: { value: probes },
+        probeGain,
         bounce,
+        rainPools,
         tm: clock,
         wind,
+        ...(k === 7 ? coastSampler : {}),
       })
       s.vertexShader =
         'varying vec3 wp;varying vec2 chart;uniform float tm,wind;\n' +
@@ -358,28 +434,43 @@ export async function gi() {
  wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
  #endif
  chart=vec2(-1.);
- #ifdef USE_UV1
- chart=uv1;
- #endif
+${k >= 0 ? '#ifdef USE_UV1\n chart=uv1;\n #endif' : ''}
  ${k === green ? 'transformed.x+=.109*wind*sin(1.5*tm+wp.y+wp.x);' : ''}
  #include <project_vertex>`,
         )
       s.fragmentShader =
-        `varying vec3 wp;varying vec2 chart;uniform sampler2D directAtlas,indirectAtlas;uniform highp sampler3D grid;uniform float bounce;${noise}\n` +
+        `varying vec3 wp;varying vec2 chart;uniform sampler2D directAtlas,indirectAtlas;uniform highp sampler3D grid;uniform vec3 probeGain;uniform float bounce,rainPools;${noise}\n` +
         s.fragmentShader
+      if (k === 7) {
+        s.fragmentShader = cliffPbr + '\n' + s.fragmentShader
+        // Ensure sampleCliff can see the random function and material uniforms.
+        s.fragmentShader = s.fragmentShader.replace('uniform sampler2D coastSRGB, coastNormal;',
+          'float noise(vec2 p);\nuniform sampler2D coastSRGB, coastNormal;')
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+vec3 surfaceNormal = inverseTransformDirection(normal, viewMatrix);
+CliffSample cliff = sampleCliff(wp,surfaceNormal,diffuseColor.rgb);
+diffuseColor.rgb = cliff.color;
+roughnessFactor = cliff.roughness;
+normal = normalize(mat3(viewMatrix)*cliff.normal);`)
+      }
       s.fragmentShader = s.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
- ${k === light ? 'totalEmissiveRadiance=diffuseColor.rgb*vec3(2.36,1.58,1.35)*(.71+.29*noise(wp.xy*1.4+wp.z));' : ''}
+ ${k === light ? `float tintWarm=smoothstep(.02,.26,diffuseColor.r-diffuseColor.b);
+ float shade=0.65+0.35*smoothstep(.27,.71,noise(wp.xy*.66+wp.z*.11));
+ vec3 source=mix(vec3(2.26,1.56,1.42),vec3(1.96,1.51,1.39),tintWarm);
+ totalEmissiveRadiance=diffuseColor.rgb*source*(.81+.19*noise(wp.xy*1.4+wp.z))*mix(1.,shade,tintWarm);` : ''}
  ${
    k === tiles
      ? `vec2 xy=wp.xz*vec2(.78,1.24);xy.x+=.5*mod(floor(xy.y),2.);
  vec2 edge=abs(fract(xy)-.5);float joint=max(edge.x,edge.y);
- float wet=1.-smoothstep(.0,1.58,abs(length(wp.xz)-8.4));
- diffuseColor.rgb*=.84+.2*hash(floor(xy))-.31*smoothstep(.463,.499,joint)-.31*wet;`
+ float ring=length(wp.xz);
+ float wet=1.-smoothstep(.02,.83,abs(ring-8.34));
+ if(ring>8.43 && ring<14. && rainPools>.5) wet=max(wet,smoothstep(.446,.575,clouds(wp.xz*.71))*.82);
+ diffuseColor.rgb*=.84+.2*hash(floor(xy))-.31*smoothstep(.463,.499,joint)-.34*wet;`
      : ''
  }
- ${k === 7 ? 'diffuseColor.rgb*=.41+clouds(wp.xz*1.45+wp.y*.067)+.19*noise(wp.xz*11.+wp.y);' : ''}
  ${
    k === 5
      ? `float petal=noise((wp.xz+wp.y*.61)*18.);
@@ -387,7 +478,7 @@ export async function gi() {
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.64,.39),.18*smoothstep(.67,.76,petal));`
      : ''
  }
- ${[0, 2, 6, 7].includes(k) ? 'diffuseColor.rgb*=.69+.27*noise((wp.xy+wp.z*.71)*4.)+.16*noise((wp.xz+wp.y)*51.);' : ''}`,
+ ${[0, 2, 6].includes(k) ? 'diffuseColor.rgb*=.69+.27*noise((wp.xy+wp.z*.71)*4.)+.16*noise((wp.xz+wp.y)*51.);' : ''}`,
       )
       if (k === -1)
         s.fragmentShader = s.fragmentShader.replace(
@@ -407,13 +498,17 @@ export async function gi() {
             `#include <normal_fragment_maps>
  normal=normalize(normal+mat3(viewMatrix)*vec3(sign(fract(xy.x)-.5)*smoothstep(.434,.484,edge.x),0.,sign(fract(xy.y)-.5)*smoothstep(.434,.484,edge.y))*.28);`,
           )
+      if (k === 7) s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>
+ float distanceToLand=length(cameraPosition-wp);
+ float seaMist=smoothstep(24.,139.,distanceToLand)*(1.-smoothstep(-10.4,4.5,wp.y));
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.31,.34,.405),seaMist*.27);`)
       s.fragmentShader = s.fragmentShader.replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
  vec3 indirect;
- if(chart.x>=0.){indirect=texture2D(indirectAtlas,chart).rgb;reflectedLight.indirectDiffuse+=.31*texture2D(directAtlas,chart).rgb*diffuseColor.rgb;}
+ if(chart.x>=0.){indirect=texture2D(indirectAtlas,chart).rgb;reflectedLight.indirectDiffuse+=probeGain*.31*texture2D(directAtlas,chart).rgb*diffuseColor.rgb;}
  else { indirect=texture(grid,((wp-vec3(-28.,.6,-36.8))/vec3(4.,3.,1.6)+.5)/vec3(15.,7.,39.)).rgb; }
- reflectedLight.indirectDiffuse+=bounce*indirect*diffuseColor.rgb*1.8;`,
+ reflectedLight.indirectDiffuse+=probeGain*bounce*indirect*diffuseColor.rgb*1.8;`,
       )
     }
     if (k >= 0) m.defines = { ...m.defines, USE_UV1: 1 }

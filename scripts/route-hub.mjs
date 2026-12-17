@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { preview } from 'vite'
 import { launchHubBrowser, requireBackend } from './hub-browser.mjs'
 import { measureHub, checkTiming } from './hub-timing.mjs'
-import { hubManifest } from './hub-manifest.mjs'
+import { hubManifest, isOnDemandAsset } from './hub-manifest.mjs'
 
 const server = await preview({ configFile: 'vite.hub.config.ts', preview: { host: '127.0.0.1', port: 43621, strictPort: true } })
 const origin = new URL(server.resolvedUrls.local[0])
@@ -73,7 +73,8 @@ try {
   await p.keyboard.press('Escape')
   await p.keyboard.press('Escape')
   await measure('menu','system')
-  for (const f of Object.keys(allowed.files)) if (!requests.has(f)) errors.push('Missing asset: ' + f)
+  for (const f of Object.keys(allowed.files)) if (!requests.has(f) && !isOnDemandAsset(f,allowed.files))
+    errors.push('Missing core asset: ' + f)
 } catch(e) {
   errors.push(String(e).slice(0,300))
 } finally {

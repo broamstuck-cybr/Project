@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sites, socketPosition, type Site } from './landmarkLayout.ts'
 import plan from '../data/hub_layout.json' with { type: 'json' }
 export { T, plan }
 export type P = [number, number, number]
@@ -121,6 +122,7 @@ const matrix = new T.Matrix4(),
   vec = new T.Vector3(),
   col = new T.Color()
 export class Kit {
+  site?: Site
   frame = new T.Matrix4()
   foliage: { m: T.Matrix4; c: number }[] = []
   bins = new Map<number, { pos: number[]; norm: number[]; rgb: number[]; uv: number[]; ix: number[] }>()
@@ -283,7 +285,6 @@ export class Kit {
     this.cyl(x, y + h - 0.4, z, w * 0.52, 0.09, G, bronze, 12)
     this.cyl(x, y + h - 0.27, z, w * 0.49, 0.22, I, 0, 12, 1.28)
     this.box(x, y + h - 0.09, z, w * 1.4, 0.18, w * 1.4, C)
-    this.path(x, y, z, w, w, 0, h)
   }
   rail(a: P, b: P, timber = false) {
     const len = v(a).distanceTo(v(b)),
@@ -312,7 +313,6 @@ export class Kit {
       this.box(0, h - 0.12, z, w, 0.24, run / n + 0.015, timber ? W : C, k)
       this.box(0, h - 0.038, z + (run / n) * 0.49, w, 0.062, 0.072, timber ? B : I, k)
     }
-    this.path(0, rise * 0.5, -run * 0.5, w, run + 0.16, rise)
     for (const s of [-1, 1]) {
       const x = s * (w / 2 + 0.12)
       for (const offset of [-0.18, 0.12])
@@ -375,19 +375,34 @@ export const materials = Array.from(
       ...(k === glass ? { transparent: true, opacity: 0.58, side: T.DoubleSide, depthWrite: false } : {}),
     }),
 )
-export function animate(base: Kit, p: P, draw: (b: Kit) => void, update: (g: T.Group, t: number) => void) {
+export function animate(base: Kit, p: P | string, draw: (b: Kit) => void, update: (g: T.Group, t: number) => void) {
   const b = new Kit()
   draw(b)
   const g = b.finish('kinetic')
-  g.position.set(...base.point(...p))
+  const anchor = typeof p === 'string' ? socketPosition(base.site!, p) : base.point(...p)
+  g.position.fromArray(anchor)
   g.quaternion.setFromRotationMatrix(base.frame)
-  ticks.push((t) => update(g, t))
+  ticks.push((t) => {
+    if (typeof p === 'string') g.position.fromArray(anchor)
+    update(g, t)
+  })
   return g
 }
 export function landmark(name: keyof typeof plan) {
   const site = plan[name] as { x: number; z: number; yaw?: number }
   const k = new Kit()
   k.frame.makeRotationY(site.yaw || 0).setPosition(site.x, 0, site.z)
+  const id = sites.find(id => id === name)
+  if (id) {
+    k.site = id
+    // One local-space contract for both ground() and Rapier. The model only changes the art.
+    for (const row of plan[id].colliders) {
+      const [x, y, z, yaw, w, d, rise, block] = row as [number, number, number, number, number, number, number, number]
+      k.at(x, y, z, yaw, () => k.path(0, 0, 0, w, d, rise, block))
+    }
+    for (const socket of Object.keys(plan[id].sockets))
+      if (socket.startsWith('Lantern')) lights.push(socketPosition(id, socket))
+  }
   regions.push(name)
   return k
 }

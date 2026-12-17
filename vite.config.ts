@@ -1,6 +1,8 @@
+import { localModelCatalogue } from './tools/hub/modelVite.ts'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  plugins: [localModelCatalogue()],
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/.cache/**', '**/refs/**', '**/private/**', '**/raw_apk/**', '**/src/data/{verticalSlice,apkAudit}.json'] } },
   build: {
     rolldownOptions: {

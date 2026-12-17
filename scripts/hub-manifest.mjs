@@ -1,13 +1,25 @@
+import { isModelKey } from '../src/hub/modelPolicy.ts'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 
+export const isOnDemandAsset = (path, files={}) => /^assets\/coast_4k_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(path) ||
+  /^assets\/three-vrm\.module-[A-Za-z0-9_-]+\.js$/.test(path) ||
+  (path.startsWith('models/') && path !== 'models/catalog.json') ||
+  ['Roxie','Gus'].some(name => path.startsWith('assets/' + name + '-') &&
+    ['vrm','glb'].some(ext => Object.hasOwn(files, 'models/characters/' + name + '.' + ext)))
 const digest = data => createHash('sha256').update(data).digest('hex')
 export function hubManifest() {
   const base = '.cache/hub-build'
-  const list = ['hub.html']
+  const list = ['hub.html', 'models/catalog.json']
+  const catalog = JSON.parse(readFileSync(join(base, 'models/catalog.json'), 'utf8'))
+  if (catalog.version !== 1 || !Array.isArray(catalog.files) || !catalog.files.every(isModelKey) ||
+      new Set(catalog.files).size !== catalog.files.length) throw Error('Unreviewed model catalog entry')
+  for (const key of catalog.files) list.push('models/' + key)
   for (const file of readdirSync(join(base,'assets'))) {
-    if (!/^(hub|Roxie|Gus|coastal|rapier_wasm3d_bg)-[A-Za-z0-9_-]+\.(js|css|glb|wasm)$/.test(file))
+    if (!/^(hub|Roxie|Gus|coastal|rapier_wasm3d_bg)-[A-Za-z0-9_-]+\.(js|css|glb|wasm)$/.test(file) &&
+        !/^three(?:-vrm)?\.module-[A-Za-z0-9_-]+\.js$/.test(file) &&
+        !/^coast_(2k|4k)_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(file))
       throw Error('Unreviewed game asset')
     list.push('assets/' + file)
   }

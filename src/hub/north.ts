@@ -23,7 +23,8 @@ import {
   lights,
   type P,
 } from './kit.ts'
-export function crystal(k: Kit, p: P, h: number) {
+export function crystal(k: Kit, p: string, h: number) {
+  const phase = (plan[k.site!].sockets as Record<string, number[]>)[p]![0]!
   animate(
     k,
     p,
@@ -46,12 +47,12 @@ export function crystal(k: Kit, p: P, h: number) {
       b.band(0, 0, 0, h * 0.19, 0.042, 0.06, G, bronze, -pi, pi, 12)
     },
     (g, t) => {
-      g.position.y = p[1] + 0.095 * sin(t * 1.4 + p[0])
+      g.position.y += 0.095 * sin(t * 1.4 + phase)
       g.rotation.y = 0.42 * t
     },
   )
 }
-function astrolabe(k: Kit, p: P, r: number, tilt: number, orrery = false) {
+function astrolabe(k: Kit, p: string, r: number, tilt: number, orrery = false) {
   for (const s of [-1, 1])
     animate(
       k,
@@ -67,7 +68,13 @@ function astrolabe(k: Kit, p: P, r: number, tilt: number, orrery = false) {
           }),
         )
       },
-      (g, t) => g.rotation.set((orrery ? 0.31 : tilt) * s, 0.13 * s * t, s * (orrery ? 0.4 : 0.58), 'YXZ'),
+      // Inclination is measured from the horizontal. A second Z tilt used to
+      // carry a bronze band through the head and sightline at the Rift landing.
+      // Keeping the planes opposite and precessing avoids coplanar overlap.
+      (g, t) => {
+        if (orrery) g.rotation.set(0.31 * s, 0.13 * s * t, 0.4 * s, 'YXZ')
+        else g.rotation.set(tilt * s, 0.13 * t, 0, 'YXZ')
+      },
     )
 }
 export function rift() {
@@ -78,7 +85,6 @@ export function rift() {
     run = h / Math.tan((u.slope * pi) / 180)
   k.cyl(0, h / 2, 0, r, h, C, 0, 48)
   k.cyl(0, h - 0.2, 0, r + 0.2, 0.4, I, 0, 48)
-  k.path(0, h, 0, 9.3, 9.3)
   k.band(0, h + 0.01, 0, 5.9, 0.04, 0.1, G, bronze)
   k.at(0, 0, 5.3 + run, 0, () => {
     k.stairs(u.width, run, h)
@@ -95,7 +101,6 @@ export function rift() {
       lamp(k, x, y + 0.6, z)
     }
   }
-  k.path(0, h, 4.92, 7.5, 0.77)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 32; i++) {
       const a = rand() * pi * 2,
@@ -135,19 +140,17 @@ export function rift() {
         -a * s,
       )
     }
-    crystal(k, [s * 8.02, 7.72, 3.4], 3.76)
-    crystal(k, [s * 4.38, 6.54, 4.28], 1.86)
+    crystal(k, s < 0 ? 'CrystalOuterL' : 'CrystalOuterR', 3.76)
+    crystal(k, s < 0 ? 'CrystalInnerL' : 'CrystalInnerR', 1.86)
     for (const x of [4.38, 8.02]) {
       k.cyl(s * x, 5.28, x < 5 ? 4.28 : 3.4, 0.66, 0.29, G, bronze)
       k.cyl(s * x, 5.45, x < 5 ? 4.28 : 3.4, 0.53, 0.05, A, light)
     }
     k.cyl(s * 7, 0.07, 5.38, 3.14, 0.27, C)
     k.cyl(s * 7, 0.22, 5.38, 2.92, 0.05, 0x499daa, glass)
-    k.path(s * 7, 0, 4, 5.9, 8, 0, 5.2)
   }
-  k.path(0, 5.2, 0, 10, 1.6, 0, 10)
-  crystal(k, [0, u.height - 1.68, 0], 3.18)
-  astrolabe(k, [0, 11, 0], 7.22, (u.inclination * pi) / 180)
+  crystal(k, 'CrystalCrown', 3.18)
+  astrolabe(k, 'Rings', 7.22, (u.inclination * pi) / 180)
   k.finish('rift')
 }
 function glazing(k: Kit, r: number, y: number, h: number, w: number) {
@@ -233,15 +236,11 @@ export function spire() {
   k.cyl(0, 28, 0, 0.99, 0.5, G, bronze, 12, 0.68)
   k.ball(0, 28.65, 0, 0.63, 0.78, 0.63, G, bronze)
   k.cyl(0, 31.45, 0, 0.26, u.height - 28.4, G, bronze, 10, 0.01)
-  astrolabe(k, [0, 25.2, 0], 6.78, 0.42, true)
-  circle(18, (a) => k.at(0, 0, 0, a, () => k.path(0, h, 6.31, 2.63, 2.31)))
+  astrolabe(k, 'Rings', 6.78, 0.42, true)
   const route = new Kit()
   u.approach.forEach((e, i) => {
     const [x, z, y] = e as P
     route.cyl(x, y - 0.24, z, 1.7, 0.48, C)
-    route.at(x, y, z, i ? Math.atan2(u.approach[i - 1]![0]! - x, u.approach[i - 1]![1]! - z) : 0, () =>
-      route.path(0, 0, 0, 2.66, 2.61),
-    )
     const next = u.approach[i + 1]
     if (!next) return
     const [nx, nz, ny] = next as P,
@@ -291,6 +290,6 @@ export function lamp(k: Kit, x: number, y: number, z: number, post = false) {
     k.cyl(x, y - 0.181, z, 0.048, 0.155, 0xb33624, 0, 7, 0.31)
   }
   k.cyl(x, y + 0.696, z, 0.25, 0.23, B, bronze, 6, 0.14)
-  lights.push(k.point(x, y + 0.27, z))
+  if (!k.site) lights.push(k.point(x, y + 0.27, z))
 }
 export { glazing }

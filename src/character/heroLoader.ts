@@ -1,0 +1,276 @@
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import type { VRM } from '@pixiv/three-vrm'
+import { modelCatalog, readModelFile } from '../hub/modelCatalog.ts'
+import { heroMotion, indexRig, relaxArms, states } from './heroMotion.ts'
+import type { State, Take } from './heroMotion.ts'
+
+type HeroName = 'Gus' | 'Roxie'
+type Connect = (material: T.MeshStandardMaterial, probe: number) => void
+type AssetReader = {
+  modelCatalog: () => Promise<ReadonlySet<string>>
+  readModelFile: (key: string) => Promise<ArrayBuffer>
+}
+
+const production = { modelCatalog, readModelFile }
+const limits = {
+  skin: [0.52, 0.60], eye: [0.22, 0.32], hair: [0.55, 0.72],
+  cloth: [0.85, 0.95], satin: [0.72, 0.88], leather: [0.65, 0.80],
+  metal: [0.30, 0.45], brass: [0.28, 0.38],
+} as const
+type Surface = keyof typeof limits | 'atlas' | 'emitter' | 'untagged'
+export function heroSurface(m: T.Material): Surface {
+  const tag = m.userData.sanctuarySurface
+  if (typeof tag === 'string' && (Object.hasOwn(limits, tag) || tag === 'atlas' || tag === 'emitter'))
+    return tag as Surface
+  const label = m.name.toLowerCase().replace(/[._-]/g, ' ')
+  if (/^(?:rune|crystal|cyan crystal)$/.test(label)) return 'emitter'
+  if (/\b(?:cornea|eyeball|iris|eye|eyes)\b/.test(label)) return 'eye'
+  if (/\b(?:skin|face)\b/.test(label)) return 'skin'
+  if (/\b(?:hair|bangs|ponytail)\b/.test(label)) return 'hair'
+  if (/\b(?:leather|boot|glove)\b/.test(label)) return 'leather'
+  if (/\b(?:filigree|champagne|brass)\b/.test(label)) return 'brass'
+  if (/\b(?:armor|armour|metal|silver|gold|bronze|steel)\b/.test(label)) return 'metal'
+  if (/\b(?:satin|silk)\b/.test(label)) return 'satin'
+  if (/\b(?:cloth|fabric|coat|ribbon|scarf|linen)\b/.test(label)) return 'cloth'
+  return 'untagged'
+}
+export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect) {
+  const type = heroSurface(m)
+  const range = type in limits ? limits[type as keyof typeof limits] : undefined
+  if (type !== 'emitter') {
+    m.emissive.setRGB(0, 0, 0)
+    m.emissiveIntensity = 0
+  }
+  if (range) {
+    m.roughness = type === 'skin' ? 0.55 : T.MathUtils.clamp(m.roughness, range[0], range[1])
+    if (type === 'metal' || type === 'brass') {
+      if (!m.metalnessMap) m.metalness = type === 'brass' ? 0.9 : T.MathUtils.clamp(m.metalness, 0.78, 0.94)
+    } else m.metalness = 0
+    if (m instanceof T.MeshPhysicalMaterial) {
+      if (type !== 'eye') m.clearcoat = 0
+      if (type === 'skin') m.specularIntensity = Math.min(m.specularIntensity, 0.65)
+    }
+  }
+  connect(m, -1)
+  if ((range && m.roughnessMap) || type === 'skin') {
+    const original = m.onBeforeCompile
+    const key = m.customProgramCacheKey()
+    m.customProgramCacheKey = () => key + ':hero-pbr:' + type
+    m.onBeforeCompile = (s, renderer) => {
+      original.call(m, s, renderer)
+      if (range && m.roughnessMap)
+        s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+           roughnessFactor = mix(${range[0]}, ${range[1]}, clamp(roughnessFactor, 0., 1.));`)
+      // Area-averaged diffuse wrap adds a warm, bounded terminator, not flat
+      // self-illumination. Leave authored normal/AO textures and probe GI intact.
+      if (type === 'skin')
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+           #if NUM_DIR_LIGHTS > 0
+             float heroNdotL = dot(normal, directionalLights[0].direction);
+             float heroWrap = max(0., (heroNdotL + .42) / 1.42 - max(0., heroNdotL));
+             reflectedLight.indirectDiffuse += .075 * heroWrap * directionalLights[0].color *
+               diffuseColor.rgb * vec3(1., .73, .61);
+           #endif`)
+    }
+    m.needsUpdate = true
+  }
+  return m
+}
+function standardize(m: T.Material): T.MeshStandardMaterial {
+  if (m instanceof T.MeshStandardMaterial) return m
+  if (!(m instanceof T.MeshBasicMaterial)) throw Error('Unsupported character material type')
+  const p = new T.MeshStandardMaterial({
+    name: m.name, color: m.color, map: m.map, alphaMap: m.alphaMap, side: m.side,
+    transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest,
+    depthTest: m.depthTest, depthWrite: m.depthWrite, vertexColors: m.vertexColors,
+    aoMap: m.aoMap, aoMapIntensity: m.aoMapIntensity, roughness: 0.8, metalness: 0,
+  })
+  // Preserve references used by VRM material and texture expression tracks.
+  p.color = m.color
+  p.userData = m.userData
+  return p
+}
+
+async function parseHero(bytes: ArrayBuffer, isVRM: boolean) {
+  const loader = new GLTFLoader()
+  if (!isVRM) return { gltf: await loader.parseAsync(bytes, ''), vrm: undefined }
+  const api = await import('@pixiv/three-vrm')
+  // Keep VRM rigging, expression binds and spring physics. Load base colour,
+  // normals and texture transforms via standard glTF so GI remains PBR.
+  class PBRMToon extends api.MToonMaterialLoaderPlugin {
+    override getMaterialType() { return null }
+    override extendMaterialParams() { return null }
+    override loadMesh(index: number) { return this.parser.loadMesh(index) }
+  }
+  loader.register(parser => new api.VRMLoaderPlugin(parser, {
+    autoUpdateHumanBones: false,
+    mtoonMaterialPlugin: new PBRMToon(parser),
+  }))
+  const gltf = await loader.parseAsync(bytes, '')
+  const vrm = gltf.userData.vrm as VRM | undefined
+  if (!vrm) throw Error('VRM metadata and humanoid rig required')
+  api.VRMUtils.rotateVRM0(vrm)
+  return { gltf, vrm }
+}
+type ClipSource = { animations: T.AnimationClip[]; rig: ReturnType<typeof indexRig> }
+const clipCache = new WeakMap<AssetReader, Map<string, Promise<ClipSource>>>()
+function sharedClip(assets: AssetReader, key: string) {
+  let cache = clipCache.get(assets)
+  if (!cache) clipCache.set(assets, cache = new Map())
+  let pending = cache.get(key)
+  if (!pending) {
+    pending = assets.readModelFile(key).then(async bytes => {
+      const { animations, scene } = await new GLTFLoader().parseAsync(bytes, '')
+      // The optional exporter may pack an example costume. No source costume
+      // participates in the runtime; keep only transform data and keyframes.
+      const rig = indexRig(scene, undefined, true)
+      const renderables: T.Mesh[] = []
+      const geometry = new Set<T.BufferGeometry>()
+      const materials = new Set<T.Material>()
+      scene.traverse(node => {
+        if (!(node instanceof T.Mesh)) return
+        renderables.push(node)
+        geometry.add(node.geometry)
+        for (const material of Array.isArray(node.material) ? node.material : [node.material]) materials.add(material)
+      })
+      const textures = new Set<T.Texture>()
+      for (const material of materials) {
+        for (const value of Object.values(material)) if (value instanceof T.Texture) textures.add(value)
+        material.dispose()
+      }
+      for (const texture of textures) {
+        if (typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap) texture.image.close()
+        texture.dispose()
+      }
+      for (const buffer of geometry) buffer.dispose()
+      for (const node of renderables) node.removeFromParent()
+      for (const [name, joint] of rig) if (joint.bone instanceof T.Mesh) rig.delete(name)
+      return { animations, rig }
+    })
+    cache.set(key, pending)
+  }
+  return pending
+}
+const ascii = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+function selectedClip(animations: T.AnimationClip[], state: State, separate: boolean) {
+  return animations.find(clip => ascii(clip.name.split(/[|:/]/).at(-1) ?? clip.name) === ascii(state)) ??
+    (separate && animations.length === 1 ? animations[0] : undefined)
+}
+function facialMotion(model: T.Object3D, vrm?: VRM) {
+  const expressions = vrm?.expressionManager
+  const blink = ['blink', 'blinkLeft', 'blinkRight'].filter(name => expressions?.getExpression(name))
+  if (blink.includes('blink')) blink.splice(1)
+  const shapes: { influences: number[]; index: number }[] = []
+  if (!blink.length) model.traverse(node => {
+    if (!(node instanceof T.Mesh) || !node.morphTargetDictionary || !node.morphTargetInfluences) return
+    for (const [name, index] of Object.entries(node.morphTargetDictionary))
+      if (/^((?:eye)?blink(?:left|right|l|r)?|eyeclose(?:left|right|l|r)?|fclallblink|fcleyeclose)$/.test(ascii(name)))
+        shapes.push({ influences: node.morphTargetInfluences, index })
+  })
+  return (time: number, delta: number, inspect: boolean) => {
+    const phase = (time + .62) % 4.31
+    const value = phase < .16 ? Math.sin(Math.PI * phase / .16) : 0
+    for (const name of blink) expressions!.setValue(name, value)
+    for (const shape of shapes) shape.influences[shape.index] = value
+    if (expressions?.getExpression('relaxed'))
+      expressions.setValue('relaxed', T.MathUtils.damp(expressions.getValue('relaxed') ?? 0, inspect ? .14 : 0, 9, delta))
+    // SpringBone measures the current length from child world matrices.
+    // Refresh both the actor transform and its descendants before simulation.
+    if (vrm?.springBoneManager?.joints.size) model.updateWorldMatrix(true, true)
+    vrm?.update(delta)
+  }
+}
+const core = [
+  'Hips', 'Spine', 'Head', 'ArmL', 'ArmR', 'ElbowL', 'ElbowR', 'ThighL', 'ThighR', 'CalfL', 'CalfR',
+]
+
+export async function loadHero(name: HeroName, bundledURL: string, connect: Connect, assets: AssetReader = production) {
+  const files = await assets.modelCatalog()
+  const candidates = [`characters/${name}.vrm`, `characters/${name}.glb`]
+  const selected = candidates.find(key => files.has(key))
+  const source = selected ?? `kit/${name}.glb`
+  // A broken installed model is not "absent": report it without silently
+  // dropping to a different costume or fetching a second external model.
+  const { gltf, vrm } = await (selected
+    ? assets.readModelFile(selected).then(bytes => parseHero(bytes, selected.endsWith('.vrm')))
+    : new GLTFLoader().loadAsync(bundledURL).then(gltf => ({ gltf, vrm: undefined })))
+    .catch((cause: unknown) => { throw Error('Could not load ' + source, { cause }) })
+  const skin = gltf.scene
+  const model = new T.Group()
+  model.add(skin)
+  if (selected) {
+    const box = new T.Box3().setFromObject(skin, true)
+    const size = box.getSize(new T.Vector3())
+    if (!size.toArray().every(Number.isFinite) || size.y < .001) throw Error('Invalid character bounds: ' + source)
+    const height = 1.8 / size.y
+    // Keep this fit transform separate from the hub's per-frame model pivot.
+    const fit = new T.Group()
+    fit.scale.setScalar(height)
+    fit.position.set(-(box.max.x + box.min.x) * .5 * height, -box.min.y * height,
+      -(box.max.z + box.min.z) * .5 * height)
+    fit.add(skin)
+    model.add(fit)
+  }
+  if (vrm?.springBoneManager) {
+    const springs = vrm.springBoneManager
+    // Keep authored centres. Legacy world-space tails would otherwise drag
+    // through the scene when the same live actor moves onto the [C] podium.
+    for (const joint of springs.joints) if (!joint.center) joint.center = model
+    model.updateMatrixWorld(true)
+    springs.reset()
+  }
+  const rig = indexRig(model, vrm)
+  const skinBones = new Set<T.Object3D>()
+  const materials = new Map<T.Material, T.MeshStandardMaterial>()
+  const sockets = new Map<string, T.Object3D>()
+  skin.traverse(node => {
+    const socket = node.userData.sanctuarySocket
+    if ((socket === 'grip' || socket === 'quiver') && !sockets.has(socket)) sockets.set(socket, node)
+    if (!(node instanceof T.Mesh)) return
+    if (node instanceof T.SkinnedMesh) for (const bone of node.skeleton.bones) skinBones.add(bone)
+    if (!selected) return
+    node.castShadow = node.receiveShadow = true
+    if (node instanceof T.SkinnedMesh) node.frustumCulled = false
+    function resolve(material: T.Material) {
+      let tuned = materials.get(material)
+      if (!tuned) {
+        tuned = tuneHeroMaterial(standardize(material), connect)
+        materials.set(material, tuned)
+      }
+      return tuned
+    }
+    node.material = Array.isArray(node.material) ? node.material.map(resolve) : resolve(node.material)
+  })
+  if (!skinBones.size || core.some(id => !skinBones.has(rig.get(id)?.bone ?? model)))
+    throw Error('Character needs a skinned humanoid rig: ' + source)
+  if (selected) for (const joint of [...rig.values()].map(joint => joint.bone).concat([...sockets.values()])) {
+    if (!joint.getWorldScale(new T.Vector3()).toArray().every(n => Number.isFinite(n) && Math.abs(n) > 1e-8))
+      throw Error('Invalid character joint scale: ' + source)
+  }
+
+  if (selected) relaxArms(rig)
+  const takes = new Map<State, Take>()
+  const rejected: string[] = []
+  // Serial I/O prevents a full 10-clip wardrobe from spiking memory.
+  for (const state of states) {
+    const key = `animations/${state}.glb`
+    if (files.has(key)) try {
+      const animation = await sharedClip(assets, key)
+      const clip = selectedClip(animation.animations, state, true)
+      if (!clip) throw Error('No named or single animation take')
+      takes.set(state, { clip, rig: animation.rig })
+      continue
+    } catch {
+      rejected.push(key)
+    }
+    const clip = selectedClip(gltf.animations, state, false)
+    if (clip) takes.set(state, { clip, rig })
+  }
+  const motion = heroMotion(rig, takes)
+  rejected.push(...motion.rejected)
+  const face = selected ? facialMotion(model, vrm) : () => {}
+  return { skin, model, rig, source, external: !!selected, sockets, motion, rejected, face }
+}

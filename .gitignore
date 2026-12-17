@@ -38,3 +38,9 @@ extracted/
 
 # Private visual source plates and footage
 /refs/
+
+# Locally owned drop-ins. Public release requires asset/licence review.
+/public/models/characters/*
+/public/models/animations/*
+/public/models/landmarks/*
+/qa/*_diff_*.png

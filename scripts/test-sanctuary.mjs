@@ -2,11 +2,11 @@ import { strict as assert } from 'node:assert'
 import fs from 'node:fs'
 import { readKit, plan, regions } from '../src/hub/kit.ts'
 import { ground, buildWorld } from '../src/hub/world.ts'
-import stages from '../src/data/stages.json' with { type: 'json' }
+import { zones } from '../src/hub/landmarkLayout.ts'
 import roster from '../src/data/roster.json' with { type: 'json' }
 readKit(fs.readFileSync('src/hub/kit/coastal.glb').buffer)
 buildWorld()
-for (const zone of stages.zones) {
+for (const zone of zones) {
   assert(regions.includes(zone.id))
   const y = ground(...zone.pos)
   assert(y !== null && Math.abs(y - zone.pos[1]) < 1e-5, zone.id)
