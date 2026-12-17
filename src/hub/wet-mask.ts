@@ -39,21 +39,3 @@ export function wetMask() {
   cached.needsUpdate=true
   return cached
 }
-
-// Distance to the layout's actual coast, not a visual source plate. Store
-// metres in filterable R16F; interpolation error near the surf is sub-decimetre.
-export const coastBounds=144
-export function shoreDistance(islands: ReadonlyArray<ReadonlyArray<number>>) {
-  const pixels=new Uint16Array(size*size)
-  for(let z=0;z<size;z++)for(let x=0;x<size;x++){
-    const u=(x+.5)*coastBounds/size-coastBounds/2
-    const v=(z+.5)*coastBounds/size-coastBounds/2
-    let dist=60
-    for(const [a=0,b=0,r=1] of islands) dist=Math.min(dist,Math.hypot(u-a,v-b)-r+.63)
-    pixels[z*size+x]=T.DataUtils.toHalfFloat(dist)
-  }
-  const t=new T.DataTexture(pixels,size,size,T.RedFormat,T.HalfFloatType)
-  t.magFilter=t.minFilter=T.LinearFilter
-  t.needsUpdate=true
-  return t
-}

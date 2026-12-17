@@ -14,7 +14,7 @@ Chỉ nâng chất lượng hình ảnh môi trường. Ưu tiên ánh sáng xi�
 
 ## Đang làm
 
-1. Vách đá và mép nước. Bọt hiện bám đường tròn của đảo trong `src/hub/wet-mask.ts`. Đo theo giao tuyến của lưới đá với mực biển, kiểm tra góc `coast` và `sea`.
+1. Đã ghép bãi đá 3D và bọt sóng theo giao tuyến của lưới đá với mực biển −11,4 m. `npm run test:light` và `npm run build:hub` đều đạt. Hai góc thử 768 × 432 cho `coast` và `sea` có 336 và 232 lệnh vẽ, không lỗi WebGL. Chưa phát hành web cho mốc này. Chạy `node scripts/check-coastal-light.mjs --terrain` sau khi dựng để kiểm tra đủ sáu góc.
 2. Cây ven hồ. Đối chiếu ảnh phố đêm và tán cây ở quảng trường. Kiểm tra ánh sáng xuyên lá ở mặt khuất và phản chiếu trong nước.
 3. Dùng chung xử lý ánh sáng phù hợp ở đèo ánh trăng. Chụp trước và sau bằng đúng góc máy. Phân biệt kết quả ở hub với kết quả của đèo.
 
