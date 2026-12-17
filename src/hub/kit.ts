@@ -162,6 +162,7 @@ export class Kit {
     c: number,
     k = 0,
     q?: T.Quaternion,
+    useTint = false,
   ) {
     let b = this.bins.get(k)
     if (!b) {
@@ -176,7 +177,8 @@ export class Kit {
     const offset = b.pos.length / 3,
       p = g.getAttribute('position'),
       n = g.getAttribute('normal'),
-      uv = g.getAttribute('uv')
+      uv = g.getAttribute('uv'),
+      tint = useTint ? g.getAttribute('color') : undefined
     const chart =
       g === cube &&
       (k === stone || k === tiles || k === wood) &&
@@ -191,7 +193,7 @@ export class Kit {
       vec.fromBufferAttribute(n, i).applyNormalMatrix(normal)
       b.norm.push(vec.x, vec.y, vec.z)
       const f = 1 - 0.13 * Math.max(0, -vec.y)
-      b.rgb.push(col.r * f, col.g * f, col.b * f)
+      b.rgb.push(col.r * f * (tint?.getX(i) ?? 1), col.g * f * (tint?.getY(i) ?? 1), col.b * f * (tint?.getZ(i) ?? 1))
       if (chart >= 0) {
         const cell = chart + Math.floor(i / 4)
         b.uv.push(

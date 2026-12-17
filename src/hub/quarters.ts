@@ -49,9 +49,29 @@ const frontAperture = rectangle(1.25,1.78,.32)
 const deepReturns = windowRing(frontAperture, rectangle(1.196,1.727,.006))
 const dressedCasing = windowRing(rectangle(1.36,1.89,.327),frontAperture)
 const sillStone = new T.BoxGeometry()
+// A matte diffuser over two interior sources. This is emitted radiance for
+// four existing panes only, not a grade, texture decal, or new world light.
+function windowDiffuser(offset: number) {
+  const pane = new T.PlaneGeometry(1, 1, 16, 24)
+  const p = pane.getAttribute('position'), shades = []
+  for (let i=0; i<p.count; i++) {
+    const x=p.getX(i), y=p.getY(i)
+    const falloff=(x0:number,y0:number)=>1/(1 + 23*(x-x0)**2 + 7*(y-y0)**2)
+    const interior = Math.max(falloff(-.22+offset,-.11),.82*falloff(.22+offset,-.23))
+    const edge = T.MathUtils.smoothstep(.5-Math.abs(x),.0,.08)
+    const transom = T.MathUtils.smoothstep(.48-y,.045,.32)
+    const rolledGlass=1 + .055*Math.sin(49*x+7*y)*Math.sin(19*y-3*x)
+    const luminance = (.13+.78*interior)*(.70+.30*edge)*(.56+.44*transom)*rolledGlass
+    shades.push(luminance, luminance*(.91+.09*interior), luminance*(.85+.15*interior))
+  }
+  pane.setAttribute('color',new T.Float32BufferAttribute(shades,3))
+  return pane
+}
+const westDiffuser=windowDiffuser(-.058),eastDiffuser=windowDiffuser(.061)
+
 function pavilionRecess(k: Kit, x: number, y: number) {
   // The pane backs up to z=2.09, leaving an air gap to the backing at 2.075.
-  k.box(x,y,2.105,2.403,3.470,.030,L,light)
+  k.add(x<0 ? westDiffuser : eastDiffuser,x,y,2.12,2.403,3.470,1,L,light,undefined,true)
   k.add(deepReturns,x,y,2.1,1,1,1,0xad967f)
   k.add(dressedCasing,x,y,2.1,1,1,1,0xd9c2a5)
   k.add(sillStone,x,y-1.826,2.33,2.78,.095,.335,0xcbaf8b)
