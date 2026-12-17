@@ -12,3 +12,9 @@ Nhánh tích hợp `work/coastal-sanctuary` tách từ `233c7c0` để bảo to�
 ## 02 • Hình học
 
 Hai mô-đun north.ts và quarters.ts chứa bảy công trình, cửa vòm, bàn ghế, mái vòm, hai kính thiên văn, năm tinh thể, cơ cấu thiên văn và các vùng đi bộ. Đã chạy kiểm tra kiểu. Cần lắp cảnh, bổ sung địa hình và kiểm tra từ camera trước khi đánh giá tỷ lệ.
+
+## 03 • Ánh sáng và bản dựng WebGL2
+
+Chạy `npm run build:hub`, `npm run dev:hub`. Dùng `node tools/hub/bake.mjs --spp 32 --bounces 3` để cập nhật ánh sáng sau thay đổi hình học. Dữ liệu hub ở public/lighting/hub, không ghi lên bản đồ cũ. Cơ chế phản chiếu dùng chung mặt phẳng nước và tắt các vũng nước trong lượt vẽ gương để tránh đọc và ghi cùng đích.
+
+Lượt chụp đầu cho thấy vách xa hình trụ lấn đường chân trời, đầu tháp chạm khung, cây quá đặc, nước xuyên đá, hàng đèn che cổng và độ sáng cửa sổ làm mất song cửa. Đã hạ đảo xa, mở trường nhìn, tách các cụm hoa, đổi mép thác, mở trục giữa và giảm sáng. Bản đầu có lỗi WebGL 1282 do phản hồi đích vẽ, ảnh chụp lại qua cả bốn góc không còn lỗi. Cần làm tiếp góc nhìn chi tiết, đạo cụ, nhân vật và kiểm định. Bản bake này cần cập nhật sau vòng sửa hình tiếp.
