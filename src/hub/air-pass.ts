@@ -22,7 +22,7 @@ uniform highp sampler2DShadow keyShadow;
 uniform mat4 eyeWorld,eyeShadow;
 uniform bool contact,shafts;
 uniform vec3 toKey;
-uniform float air,lamps;
+uniform float air,lamps,blueHour;
 uniform vec3 glow[8];
 float column(vec3 ray,vec3 center,float range,float radius){
   // Integrate a compact radial kernel along the visible chord, truncated
@@ -63,7 +63,7 @@ void main(){
     float ds=min(lengthToPixel,46.)/24.;
     vec3 worldRay=mat3(eyeWorld)*ray;
     for(int k=0;k<8;k++)local+=column(worldRay,glow[k],lengthToPixel,1.68);
-    local*=air*lamps*1.98;
+    local*=air*lamps*(1.98+.36*blueHour);
     float phase=pow(max(0.,dot(worldRay,toKey)),5.);
     float offset=fract(dot(gl_FragCoord.xy,vec2(.75487767,.56984029)));
     for(int j=0;j<24;j++){
@@ -76,10 +76,14 @@ void main(){
         vec2 fall=vec2(abs(quay.x)-7.,quay.y+19.9);
         float spray=exp(-dot(fall,fall)*.129-max(0.,alt)*.72);
         float density=exp(-.085*max(0.,alt)-s*.028)*(1.+spray*4.7);
+        // Thin, illuminated maritime haze: local to the lowest street and the
+        // spray inlets. The sampled key shadow still gates every contribution.
+        float lowAir=exp(-.67*max(0.,alt))*smoothstep(-1.6,-.2,alt);
+        density+=blueHour*.69*lowAir*exp(-s*.043);
         lit+=texture(keyShadow,q-vec3(0.,0.,.00022))*density;
       }
     }
-    lit*=ds*air*(.085+.73*phase);
+    lit*=ds*air*(.085+(.73+.23*blueHour)*phase);
   }
   gl_FragColor=vec4(lit,shade,local,-p.z);
 }`
@@ -124,14 +128,14 @@ export class CoastalAirPass extends Pass {
   density=.0114
   private nearest:T.Vector3[]
   private glow=Array.from({length:8},()=>new T.Vector3())
-  constructor(private lens:T.PerspectiveCamera,private key:T.DirectionalLight,points:number[][],lampPower:{value:number}){
+  constructor(private lens:T.PerspectiveCamera,private key:T.DirectionalLight,points:number[][],lampPower:{value:number},blueHour:{value:number}={value:0}){
     super('Coastal air')
     this.visibility=new HarborVisibility(lens)
     this.nearest=points.map(p=>new T.Vector3().fromArray(p))
     this.needsDepthTexture=true
     const shared={sceneZ:this.z,unproject:{value:lens.projectionMatrixInverse}}
     this.field.uniforms={...shared,eyeWorld:{value:lens.matrixWorld},eyeShadow:{value:this.shadowMatrix},
-      glow:{value:this.glow},lamps:lampPower,toKey:{value:this.toKey},keyShadow:{value:null},air:{value:0},contact:{value:true},shafts:{value:true}}
+      glow:{value:this.glow},lamps:lampPower,blueHour,toKey:{value:this.toKey},keyShadow:{value:null},air:{value:0},contact:{value:true},shafts:{value:true}}
     this.gather.uniforms={...shared,medium:{value:this.target.texture},beam:{value:this.tint},image:{value:null}}
     this.fullscreenMaterial=this.field
   }

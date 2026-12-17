@@ -51,7 +51,7 @@ export const fieldGLSL=/* glsl */`
 uniform sampler2D directAtlas, indirectAtlas;
 uniform highp sampler3D grid;
 uniform vec3 probeGain;
-uniform float bounce, day, night, lampPower;
+uniform float bounce, day, night, lampPower, nocturne;
 struct Field { vec3 energy; float openSky; float lamp; };
 
 void lobe(inout Field f, vec3 p, float axis, float weight) {
@@ -101,6 +101,16 @@ reflectedLight.indirectSpecular*=mix(.31+.69*access,1.,pow(1.-viewCos,4.));
 vec3 skyReturn=mix(vec3(.072,.106,.20),vec3(.115,.165,.228),day)*probeGain*access;
 vec3 amber=vec3(1.,.39,.105)*lampPower*min(1.7,transport.lamp);
 vec3 reflectedEnergy=transport.energy*probeGain*bounce*1.42;
+// Twilight separation comes from baked transport, not global exposure.
+// Preserve open surfaces and lamp pools while letting enclosed stone fall away.
+float lampPool=smoothstep(.08,.68,transport.lamp*lampPower);
+float unlitShading=nocturne*(1.-smoothstep(.16,.82,access))*(1.-.73*lampPool);
+reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.57,.69,.88),unlitShading);
+reflectedLight.indirectSpecular*=1.-.18*unlitShading;
+skyReturn*=mix(vec3(1.),vec3(.73,.85,1.03),unlitShading);
+reflectedEnergy*=mix(vec3(1.),vec3(.76,.86,.98),unlitShading);
+amber*=1.+.12*lampPool*nocturne;
+
 reflectedLight.indirectDiffuse+=material.diffuseContribution*(skyReturn+reflectedEnergy+amber);
 vec3 reflectedRay=reflect(normalize(wp-cameraPosition),nWorld);
 float horizonReflect=1.-abs(reflectedRay.y);

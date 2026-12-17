@@ -51,6 +51,8 @@ export const clock = { value: 0 },
 const night = { value: 0 }
 const solar = { value: new T.Vector4(0.76, 0.343, -0.91, 0.2) }
 const skyTone = { value: new T.Vector2() }
+const nocturneOptIn = new URLSearchParams(globalThis.location?.search).get('lightProfile') === 'nocturne'
+const nocturne = { value: 0 }
 const probeGain = { value: new T.Vector3(1, 1, 1) }
 const lampPower={value:1}, cloudCover={value:.48}
 const flash={value:0}
@@ -521,6 +523,7 @@ export function setSkyHour(hour: number, climate:ReturnType<typeof weather> & {f
   cloudCover.value=climate.cloud
   lampPower.value=lanternSchedule(hour)
   const c = skyClock(hour)
+  nocturne.value=nocturneOptIn ? lampPower.value*(1.-T.MathUtils.smoothstep(c.daylight,.32,.91))*(1.-.78*climate.flash) : 0
   const light = lightPeriods(hour)
   periods.value.set(light.sunrise,light.day,light.sunset,light.night)
   day.value = c.daylight
@@ -582,7 +585,7 @@ export async function gi() {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, {
         ...fields,roomGain, relief:detail(k), lampPower, day, night,
-        probeGain,
+        probeGain, nocturne,
         bounce,
         rainPools,
         ...(k === tiles ? {wetMask:{value: wetMask()}} : {}),
@@ -708,7 +711,7 @@ export function post(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
   )
   const aa = new EffectPass(camera, new SMAAEffect())
   composer.addPass(new RenderPass(scene, camera))
-  const medium=new CoastalAirPass(camera,sun,lights,lampPower)
+  const medium=new CoastalAirPass(camera,sun,lights,lampPower,nocturne)
   composer.addPass(medium)
   composer.addPass(
     new EffectPass(camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })),
