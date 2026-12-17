@@ -55,8 +55,7 @@ export function foliageLOD() {
     g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
     g.setAttribute('uv1', new T.Float32BufferAttribute(new Float32Array(p.count * 2).fill(-1), 2))
   }
-  const fine = new URLSearchParams(globalThis.location?.search).get('autumnLeafMesh') === 'slender'
-  const batches = (fine ? [coarse, mid, high, slenderAutumnTuft()] : [coarse, mid, high]).map((g, i) => {
+  const batches = [coarse, mid, high, slenderAutumnTuft()].map((g, i) => {
     const o = new T.InstancedMesh(g, materials[green]!, entries.length)
     o.name = 'Foliage LOD ' + i
     o.setColorAt(0, new T.Color())
@@ -95,7 +94,7 @@ export function foliageLOD() {
       const radius = ((direct ? 1 : mirror ? 0.55 : 0) * scale * e.radius) / dist
       // Hysteresis prevents flicker around a threshold during a slow orbit.
       e.detail = radius > (e.detail === 2 ? 8 : 10) ? 2 : radius > (e.detail > 0 ? 3 : 4) ? 1 : 0
-      const fineCrown = fine && e.detail===2 && isAutumnPigment(e.color)
+      const fineCrown = e.detail===2 && isAutumnPigment(e.color)
       const mesh = batches[fineCrown ? 3 : e.detail]!
       mesh.setMatrixAt(mesh.count, e.matrix)
       mesh.setColorAt(mesh.count++, e.previewColor ?? e.color)

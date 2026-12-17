@@ -9,13 +9,13 @@ import { loadLandmarks } from '../../src/hub/landmarkLoader.ts'
 import { listModelFiles, readLocalModel } from './modelFiles.ts'
 
 const packOnly = process.argv.includes('--pack-only')
-const testSlender = process.argv.includes('--autumn-slender')
-if (testSlender && !packOnly) throw new Error('--autumn-slender is a pack-only geometry audit')
-const slender = testSlender ? slenderAutumnTuft() : null
+const legacyAudit = process.argv.includes('--legacy-foliage')
+if (legacyAudit && !packOnly) throw new Error('--legacy-foliage is a pack-only comparison')
+const slender = legacyAudit ? null : slenderAutumnTuft()
 let changedCrowns = 0
 
 readKit(fs.readFileSync('src/hub/kit/coastal.glb').buffer)
-buildWorld({ copperCanopy: testSlender })
+buildWorld({ copperCanopy: !legacyAudit })
 const inventory = new Set(listModelFiles())
 const swaps = await loadLandmarks(inventory, async key => readLocalModel(key), {
   headless: true,
@@ -101,12 +101,12 @@ scene.traverse((o) => {
     out[2]++
   }
 })
-const dir = testSlender ? '.cache/hub-bake-slender-audit' : '.cache/hub-bake'
+const dir = legacyAudit ? '.cache/hub-bake-legacy-audit' : '.cache/hub-bake'
 fs.mkdirSync(dir + '/.cache', { recursive: true })
 fs.writeFileSync(dir + '/.cache/pass.bin', new Float32Array(out))
 console.log('Packed', out[2], 'triangles,', lights.length, 'lanterns and',
   swaps.filter(row => row.status === 'loaded').length, 'drop-in landmarks')
-if (testSlender) console.log('Preview shadow geometry for',changedCrowns,'autumn crowns (matched copper pigment)')
+if (slender) console.log('Packed shadow geometry for',changedCrowns,'autumn crowns (matched copper pigment)')
 if (packOnly) process.exit(0)
 fs.mkdirSync('public/lighting/hub', { recursive: true })
 fs.mkdirSync(dir + '/public/lighting', { recursive: true })
