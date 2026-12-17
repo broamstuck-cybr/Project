@@ -1,32 +1,54 @@
 import {scene,T,readKit,ticks,plan,regions} from './kit.ts'
 import {actor} from './cast.ts'
 import {cinematic} from './cinema.ts'
+import {Game,settings} from './game.ts'
+import {shell} from './shell.ts'
 import kitURL from './kit/coastal.glb?url'
 import {buildWorld} from './world.ts'
-import {atmosphere,lighting,gi,mirror,post,clock} from './atmosphere.ts'
+import {atmosphere,lighting,gi,mirror,post,clock,bounce,wind,sun} from './atmosphere.ts'
 const canvas=document.querySelector('canvas')!
 const renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',preserveDrawingBuffer:true})
 renderer.info.autoReset=false
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
 const camera=new T.PerspectiveCamera(50,innerWidth/innerHeight,.055,550)
-readKit(await (await fetch(kitURL)).arrayBuffer());buildWorld();atmosphere();lighting();const connect=await gi();mirror()
+readKit(await (await fetch(kitURL)).arrayBuffer());buildWorld();const air=atmosphere();lighting();const connect=await gi();const water=mirror()
 const team=await Promise.all([actor(0,connect),actor(1,connect)])
 team.forEach((c,i)=>c.root.position.set(i?.63:-.63,0,9.24))
 const key=new T.DirectionalLight(0xffead3,.61);key.position.set(-4,7,6);scene.add(key)
-const {composer}=post(renderer,camera)
+const {composer,bloom,aa,sharp}=post(renderer,camera)
+const game=new Game(camera,team)
 const resize=()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2)*settings['Render scale']);renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)
 }
-resize();addEventListener('resize',resize)
+game.apply=()=>{
+ resize()
+ renderer.toneMappingExposure=settings.Exposure
+ bloom.intensity=settings.Bloom
+ aa.enabled=settings.SMAA
+ sharp.uniforms.get('amount')!.value=settings.Sharpness
+ bounce.value=+settings['Bounced light']
+ wind.value=+settings.Wind
+ water.ocean.visible=settings.Reflections;water.wet.visible=settings.Reflections&&settings['Rain pools']
+ air.petals.visible=settings.Petals
+ renderer.shadowMap.enabled=settings.Shadows
+ sun.shadow.mapSize.setScalar(+settings['Shadow atlas'])
+ if(sun.shadow.map&&sun.shadow.map.width!==+settings['Shadow atlas']){sun.shadow.map.dispose();sun.shadow.map=null}
+ renderer.shadowMap.needsUpdate=true
+ ;(scene.fog as T.FogExp2).density=settings.Atmosphere
+ camera.far=settings['View distance'];camera.updateProjectionMatrix()
+ game.dist=settings['Follow distance']
+}
+game.apply();addEventListener('resize',resize)
+const hud=shell(game,canvas)
 let movie=false
 function probe(id:keyof typeof plan.views){
- movie=String(id)==='intro';if(movie)return
+ game.mode='probe';game.paint();movie=String(id)==='intro';if(movie)return;team.forEach((c,i)=>{c.root.visible=true;c.root.position.set(i?.86:-.86,0,9.24);c.root.rotation.y=0})
  if(String(id)==='cast'){camera.fov=35;camera.position.set(.65,1.34,10.97);camera.lookAt(.64,1.29,9.29);camera.updateProjectionMatrix();return}
  const [a,b,fov]=plan.views[id] as [number[],number[],number]
  camera.fov=fov;camera.position.fromArray(a);camera.lookAt(new T.Vector3().fromArray(b));camera.updateProjectionMatrix()
 }
-probe('master')
+
 const gl=renderer.getContext()
 function audit(){
  let videos=0,blocked=0
@@ -38,16 +60,18 @@ function audit(){
  if(m.uniforms)Object.values(m.uniforms as Record<string,T.Uniform>).forEach(u=>inspect(u.value))
  }})
  inspect(scene.background);inspect(scene.environment)
- return {regions,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,gl:gl.getError(),noVideoTextures:!videos,noRefsLoadedAsTextures:!blocked,device:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL??gl.RENDERER)}
+ return {regions,mode:game.mode,hero:team[game.active]!.root.name,skinnedBones:team[game.active]!.rig.size,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,gl:gl.getError(),noVideoTextures:!videos,noRefsLoadedAsTextures:!blocked,device:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL??gl.RENDERER)}
 }
 const manual=new URLSearchParams(location.search).has('manual')
 function frame(t:number){
- if(movie)cinematic(t,camera,team)
+ if(game.mode!=='probe')game.update(t,manual)
+ else if(movie)cinematic(t,camera,team)
  clock.value=t;ticks.forEach(fn=>fn(t))
- team.forEach(c=>c.pose(t,0,false,0,0,false))
+ if(game.mode==='probe')team.forEach(c=>c.pose(t,0,false,0,0,false))
+ hud()
  renderer.info.reset()
  composer.render(1/60)
 }
 frame(0)
-Object.assign(window,{__GAME_AUDIT__:audit,__SET_CAMERA_PROBE__:probe,frame})
+Object.assign(window,{game,camera,__GAME_AUDIT__:audit,__SET_CAMERA_PROBE__:probe,frame})
 if(!manual){const start=performance.now();renderer.setAnimationLoop(()=>frame((performance.now()-start)/1000))}

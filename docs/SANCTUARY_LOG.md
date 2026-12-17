@@ -26,3 +26,9 @@ Blender tạo Gus.glb và Roxie.glb bằng tools/hub/heroes.py. Mỗi nhân vậ
 ## 05 • Máy quay
 
 Kiểm tra 15 vị trí đường Catmull–Rom cho thấy máy đi sát cây ở giây 11 và 15, Gus xuất hiện giữa quảng trường quá sớm. Đã chỉnh hai đường cong, vị trí mở đầu và thời điểm nhân vật trở lại khung. Đã bake lại với 275.928 tam giác. `npm run build:hub && node scripts/record-hub.mjs` ghi tuần tự 480 khung hình WebGL thật, 1280 × 720, phát 24 fps. Tốc độ phát của phim độc lập với tốc độ vẽ thời gian thực.
+
+## 06 • Menu và điều khiển
+
+Kéo chuột xoay, cuộn thu phóng, WASD di chuyển, Shift chạy, Space nhảy, 1 Roxie, 2 Gus, Tab đổi tướng. F tương tác, E tùy cấu hình. C nhân vật, M dịch chuyển, J chiến dịch, B túi đồ, P ảnh, T thời gian, G ánh sáng dội và Esc hệ thống. Chuột trái đánh thường. Q, X, E, R lần lượt dùng bốn kỹ năng. Dùng X cho kỹ năng W để giữ phím W đi tới.
+
+Bản đầu menu bị NPC và chậu cây chắn nhân vật. Chuyển nhân vật lên bệ riêng trong cùng cảnh khi xem. Đã kiểm tra cao độ 7 vị trí dịch chuyển. Chỉ số đòn đánh, hồi chiêu, mã quái và thứ tự đợt đọc từ roster.json. Luật giao tranh, ba lượt chịu đòn, thưởng, nâng cấp và ngoại hình lính canh là thiết kế thử nghiệm của dự án. Không coi chúng là thông số gốc APK. Hai bản nhạc dùng tổng hợp âm trực tiếp sau thao tác đầu.

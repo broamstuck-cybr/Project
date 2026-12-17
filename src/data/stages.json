@@ -1,0 +1,11 @@
+{
+ "zones":[
+ {"id":"rift","name":"Rift Gate","vi":"Cổng Khe Nứt","pos":[0,5.2,-22.5],"yaw":0},
+ {"id":"spire","name":"Observatory","vi":"Đài thiên văn","pos":[15.9,14.2,-26],"yaw":-1.36},
+ {"id":"pavilion","name":"Hero Armory","vi":"Võ đường","pos":[-17,1.2,-13.1],"yaw":0.65},
+ {"id":"garden","name":"Ruin Garden","vi":"Vườn cổ","pos":[-17,0,1.3],"yaw":1.37},
+ {"id":"forge","name":"Arcane Forge","vi":"Lò rèn","pos":[-13.15,0,15.85],"yaw":0.96},
+ {"id":"cafe","name":"Cliffside Café","vi":"Quán bên vách đá","pos":[19.18,0,2],"yaw":-1.27},
+ {"id":"pergola","name":"Sunset Pergola","vi":"Vọng Hải Đài","pos":[14.54,0,14.01],"yaw":-2.37}
+ ]
+}

@@ -106,14 +106,27 @@ function street(){
  }
  k.finish('streets')
  for(let i=0;i<8;i++){
- const a=i*pi/4
+ const a=.39+i*pi/4
  animate(k,[0,0,0],b=>{
  const cloth=pick([0x95454b,0x354766,0x6e988a,0x806581])
- b.cyl(0,.85,0,.29,.87,cloth,0,9,.63)
- b.ball(0,1.45,0,.158,.205,.173,0xd99869)
- b.ball(0,1.56,-.04,.19,.184,.2,B)
+ b.cyl(0,.72,0,.302,.67,cloth,0,12,.55)
+ b.cyl(0,1.16,0,.16,.29,cloth,0,12,1.37)
+ b.cyl(0,1.035,0,.185,.093,B,wood,12)
+ b.cyl(0,.41,0,.312,.042,G,bronze,12)
+ b.cyl(0,1.319,0,.21,.076,I,0,12,.52)
+ b.cyl(0,1.37,0,.087,.115,0xd99869,0,9)
+ for(const s of [-1,1]){
+ b.beam([s*.172,1.259,0],[s*.291,.97,.05],.16,.16,cloth,0,true)
+ b.beam([s*.291,.986,.05],[s*.233,.804,.13],.115,.11,I,0,true)
+ b.ball(s*.233,.79,.13,.062,.065,.055,0xd99869)
+ b.ball(s*.055,1.479,.149,.019,.013,.016,B)
+ b.ball(s*.117,1.459,-.076,.076,.148,.113,B)
+ b.ball(s*.113,.058,.027,.099,.078,.143,B)
+ }
+ b.ball(0,1.48,0,.158,.194,.173,0xd99869)
+ b.ball(0,1.58,-.04,.19,.166,.2,B)
  for(const s of [-1,1]){b.cyl(s*.11,.27,0,.086,.58,D,0,7);b.beam([s*.18,1.23,0],[s*.27,.72,.09],.146,.14,cloth,0,true)}
- },(g,t)=>{const f=a+.17*sin(t*.27+i);g.position.set(11.92*sin(f),.024*Math.abs(sin(t*3)),11.92*cos(f));g.rotation.y=pi/2+f+(cos(t*.27+i)<0?pi:0)})
+ },(g,t)=>{const f=a+.065*sin(t*.61+i);g.position.set(11.92*sin(f),.024*Math.abs(sin(t*3)),11.92*cos(f));g.rotation.y=pi/2+f+(cos(t*.27+i)<0?pi:0)})
  }
 }
 export function buildWorld(){coast();plaza();rift();spire();pavilion();garden();forge();cafe();pergola();street()}
