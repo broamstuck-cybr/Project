@@ -1,89 +1,64 @@
 import { T, pi, type P } from './kit.ts'
 import type { Actor } from './cast.ts'
+
 const curve = (points: P[]) =>
-  new T.CatmullRomCurve3(
-    points.map((p) => new T.Vector3(...p)),
-    false,
-    'centripetal',
-  )
-// Three uninterrupted takes with matched directions at the editorial cuts.
+  new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)), false, 'centripetal')
+
+// Three 3D dolly shots. Start out at sea so the roof never hides the horizon.
+// Match the lantern line and Rift to the right of centre across the second cut.
 const takes = [
   {
-    start: 0,
-    duration: 7,
+    start: 0, duration: 7, from: 40, to: 38,
     lens: curve([
-      [15.89, 1.48, 14.23],
-      [15.49, 1.56, 14.76],
-      [14.81, 1.67, 15.32],
-      [13.8, 1.94, 15.4],
-      [11.7, 2.32, 14.6],
+      [35.1, 4.75, 15.05], [34.2, 4.35, 15.93], [33.32, 3.94, 16.84],
+      [32.43, 3.54, 17.69], [31.55, 3.18, 18.46],
     ]),
     focus: curve([
-      [6, 2.65, 5],
-      [6.96, 3.14, 5],
-      [7.54, 4.03, 4],
-      [6.22, 4.74, 3],
-      [2.71, 6.2, 1],
+      [15, 1.04, 15.12], [14.67, 1.14, 14.92], [14.36, 1.23, 14.76],
+      [14.01, 1.31, 14.57], [13.74, 1.4, 14.3],
     ]),
   },
   {
-    start: 7,
-    duration: 7,
+    start: 7, duration: 7, from: 44, to: 48,
     lens: curve([
-      [-3.1, 2.1, 11.85],
-      [-5.52, 2.2, 9.78],
-      [-5.7, 2.41, 5.18],
-      [-3.61, 1.76, 4.81],
-      [-0.37, 1.35, 5.54],
-      [1.41, 1.62, 6.4],
+      [-3.55, 1.16, 7.12], [-2.63, 1.27, 6.81], [-1.64, 1.43, 6.52],
+      [-0.64, 1.64, 6.35], [0.19, 1.76, 6.22],
     ]),
     focus: curve([
-      [-20, 2.55, 7.55],
-      [-19, 2.91, 1],
-      [-15, 3.95, -9],
-      [-5, 4.8, -17],
-      [8.92, 3.98, -7],
-      [17, 3.31, -0.7],
+      [-14.91, 4.5, -15.6], [-11.62, 4.64, -15.76], [-8.95, 4.77, -15.51],
+      [-6.36, 4.88, -14.83], [-4.34, 4.94, -14.22],
     ]),
   },
   {
-    start: 14,
-    duration: 6,
+    start: 14, duration: 6, from: 52, to: 65,
     lens: curve([
-      [0.39, 1.26, 11.47],
-      [0.34, 1.32, 12.2],
-      [0.22, 1.57, 13.41],
-      [0.02, 2.01, 14.7],
-      [0, 2.41, 15.2],
-      [0, 2.53, 15.58],
+      [0.42, 1.17, 12.94], [0.34, 1.22, 13.19], [0.24, 1.32, 13.54],
+      [0.15, 1.43, 13.92], [0.06, 1.52, 14.19], [0, 1.55, 14.35],
     ]),
     focus: curve([
-      [0, 3.14, -7],
-      [0, 3.67, -8],
-      [0, 4.28, -9],
-      [0, 5.09, -10],
-      [0, 5.3, -11],
-      [0, 5.43, -12],
+      [-3.44, 3.41, -14.6], [-2.89, 3.74, -13.93], [-2.14, 4.25, -13.2],
+      [-1.26, 4.94, -12.61], [-0.52, 5.6, -12.24], [0, 5.98, -12],
     ]),
   },
 ]
+const target = new T.Vector3()
+export function takeIndex(t: number) {
+  return t < 7 ? 0 : t < 14 ? 1 : 2
+}
 export function cinematic(t: number, cam: T.PerspectiveCamera, team: Actor[]) {
-  const take = takes[t < 7 ? 0 : t < 14 ? 1 : 2]!
+  const i = takeIndex(t)
+  const take = takes[i]!
   const u = T.MathUtils.clamp((t - take.start) / take.duration, 0, 1)
-  const s = t < 14 ? u : 1 - (1 - u) ** 1.65
-  cam.position.copy(take.lens.getPoint(s))
-  if (t > 20) cam.position.x += 0.3 * (1 - Math.cos((t - 20) * 0.175))
-  cam.lookAt(take.focus.getPoint(s))
-  cam.fov = 50 + T.MathUtils.smoothstep(t, 2, 7) * 7 + 5 * T.MathUtils.smoothstep(t, 14, 19.6)
+  const s = i === 2 ? 1 - (1 - u) ** 1.72 : u + 0.31 * u * (1 - u) * (2 * u - 1)
+  take.lens.getPointAt(s, cam.position)
+  if (t > 20) cam.position.x += 0.22 * (1 - Math.cos((t - 20) * 0.175))
+  cam.lookAt(take.focus.getPointAt(s, target))
+  cam.fov = T.MathUtils.lerp(take.from, take.to, T.MathUtils.smoothstep(u, 0, 1))
   cam.updateProjectionMatrix()
-  team.forEach((c, i) => {
-    c.root.visible = t < 7 ? !i : t >= 14
-    if (!i && t < 7) {
-      c.root.position.set(14.36, 0.015, 13.07)
-      c.root.rotation.y = pi + 0.71
-    } else {
-      c.root.position.set(i ? 0.86 : -0.86, 0, 9.24)
-      c.root.rotation.y = pi + (i ? 0.13 : -0.13)
-    }
+  team.forEach((actor, j) => {
+    actor.root.visible = i === 2
+    if (i !== 2) return
+    actor.root.position.set(j ? 0.84 : -0.84, 0, j ? 9.34 : 9.08)
+    actor.root.rotation.y = pi + (j ? 0.23 : -0.16)
   })
 }

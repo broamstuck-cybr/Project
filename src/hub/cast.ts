@@ -1,3 +1,4 @@
+import { batchCostume } from './palette.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Kit, T, G, A, D, bronze, light, scene, cos, sin, pi } from './kit.ts'
 import gus from './kit/Gus.glb?url'
@@ -45,6 +46,7 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
   scene.add(root)
   const rig = new Map<string, { bone: T.Bone; q: T.Quaternion; basis: T.Quaternion }>()
   model.updateMatrixWorld(true)
+  batchCostume(model)
   model.traverse((o) => {
     if (o instanceof T.Bone)
       rig.set(o.name, { bone: o, q: o.quaternion.clone(), basis: o.getWorldQuaternion(new T.Quaternion()) })
@@ -71,11 +73,29 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
   socket.add(grip)
   grip.add(item)
   if (!index) item.position.y = -0.22
+  // A brass astrolabe keeps three independently fletched shafts at the archer's shoulder.
   const quiver = new Kit()
-  quiver.arch(0, 0, 0, 0.16, 0.018, 0.026, G, bronze, -pi, pi)
-  quiver.arch(0, 0, 0, 0.13, 0.011, 0.025, A, light, -pi, pi)
-  quiver.ball(0, 0, 0, 0.045, 0.095, 0.035, A, light)
-  const star = quiver.finish('halo', model)
+  if (index) {
+    quiver.arch(0, 0, 0, 0.143, 0.013, 0.019, G, bronze, -pi, pi, 48)
+    for (let j = 0; j < 4; j++) {
+      const a = j * pi * 0.5
+      quiver.arch(0, 0, 0, 0.117, 0.006, 0.011, A, light, a + 0.09, a + 1.34, 14)
+      quiver.beam([0.138 * sin(a), 0.138 * cos(a), 0], [0.172 * sin(a), 0.172 * cos(a), 0],
+        0.018, 0.016, G, bronze)
+    }
+    for (const i of [-1, 0, 1]) {
+      const x = 0.052 * i, top = 0.223 - 0.038 * Math.abs(i), z = -0.013 * Math.abs(i)
+      quiver.beam([x * 0.44, -0.207, z], [x * 1.47, top, z], 0.01, 0.01, 0xa5acbf, bronze, true)
+      for (const side of [-1, 1]) {
+        const wing = x * 1.47 + side * 0.019
+        quiver.beam([x * 1.26, top - 0.097, z], [wing, top - 0.025, z],
+          0.012, 0.007, i ? 0x68d5fc : 0xffecd2, light)
+        quiver.beam([x * 1.47, top, z], [wing, top - 0.025, z], 0.009, 0.007, G, bronze)
+        quiver.beam([x * 0.44, -0.207, z], [x * 0.49 + side * 0.011, -0.167, z], 0.009, 0.008, G, bronze)
+      }
+    }
+  }
+  const star = quiver.finish('celestial quiver', model)
   star.visible = !!index
   const spring = new Map<string, [number, number]>()
   const move = (key: string, x: number, y: number, z: number) => {
@@ -98,6 +118,7 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
     show: boolean,
     air = false,
     showcase = false,
+    cinema = false,
   ) {
     const dt = T.MathUtils.clamp(t - last, 0, 0.08)
     last = t
@@ -108,47 +129,52 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
     phase += dt * (6 + speed * 4)
     const breath = sin(t * 2.35 + index),
       swing = sin(phase) * stride
-    // In the gallery the weight rests on the right leg. Breathing stays in the torso.
-    const rest = showcase ? 1 : 0
-    const turn = rest * (index ? -0.23 : 0.26)
-    model.position.y = 0.009 + Math.abs(swing) * 0.064 - 0.351 * seat
+    // Different supporting legs and independent timing keep the two silhouettes readable in the wide shot.
+    const relaxed = (1 - seat) * (1 - Math.min(1, stride * 1.96)) * (1 - weaponPose)
+    const rest = (showcase ? 1 : cinema ? 0.82 : 0.34) * relaxed
+    const balance = index ? 1 : -1
+    const turn = rest * (index ? -0.234 : 0.29)
+    const glance = cinema ? (0.5 + 0.5 * cos(t * 1.74 + index * 1.2)) * 0.14 : 0
+    model.position.x = -balance * rest * 0.024
+    model.position.y = -0.006 + Math.abs(swing) * 0.055 - 0.351 * seat
     move(
       'Spine',
       0.014 * breath + stride * 0.2,
       turn - 0.13 * swing + attack * 0.58,
-      attack * 0.22 + rest * (0.046 + 0.017 * breath),
+      attack * 0.22 + rest * (0.038 * balance + 0.013 * breath),
     )
-    move('Head', -0.01 * breath - 0.08 * stride, -turn + 0.081 * sin(t * 1.11 + index), 0.032 * sin(t * 2))
+    move('Head', -0.014 * breath - 0.08 * stride - glance * 0.39,
+      -turn * 0.82 + 0.062 * sin(t * 1.11 + index) + balance * glance, 0.027 * sin(t * 1.61 + index))
     const eyes = rig.get('Eyes')?.bone
     if (eyes) eyes.scale.y = 1 - 0.94 * Math.pow(Math.max(0, cos(t * 1.98 + index)), 175)
     for (const s of [-1, 1]) {
       const key = s > 0 ? 'L' : 'R'
       move(
         'Thigh' + key,
-        (s > 0 ? -0.083 * rest : 0.025 * rest) -
+        (s === balance ? -0.105 * rest : 0.032 * rest) -
           seat * 1.54 -
           s * swing * 0.67 -
           0.23 * stride -
           (air ? (s > 0 ? 0.72 : 0.32) : 0),
         rest * 0.12 * s,
-        (s > 0 ? 0.061 : 0.051) * s + rest * 0.035,
+        (s > 0 ? 0.061 : 0.051) * s + balance * rest * 0.03,
       )
-      move('Calf' + key, seat * 1.57 + Math.max(0, s * swing) * 0.72 + 0.12 * stride + (air ? 0.66 : 0), 0, 0)
+      move('Calf' + key, (s === balance ? 0.071 * rest : 0) + seat * 1.57 + Math.max(0, s * swing) * 0.72 + 0.12 * stride + (air ? 0.66 : 0), 0, 0)
       move(
         'Arm' + key,
-        (s > 0 ? 0.18 : -0.11) * rest +
+        (s > 0 ? (index ? 0.14 : -0.13) : index ? -0.08 : 0.12) * rest +
           s * swing * 0.65 -
           0.46 * seat -
           weaponPose * (s < 0 ? 1.04 : 0.21) -
           attack * (0.63 + skill * 0.18),
         0,
-        s * ((s > 0 ? 0.21 : 0.15) * rest + 0.063 + 0.028 * breath + attack * 0.36),
+        s * ((s > 0 ? (index ? 0.19 : 0.09) : 0.15) * rest + 0.056 + 0.021 * breath + attack * 0.36),
       )
       move(
         'Elbow' + key,
-        -0.12 - 0.64 * stride - 0.54 * seat - attack * 0.38 - rest * (s > 0 ? 0.31 : 0.037),
+        -0.12 - 0.64 * stride - 0.54 * seat - attack * 0.38 - rest * (s > 0 ? (index ? 0.39 : 0.18) : index ? 0.09 : 0.29),
         0,
-        rest * (s > 0 ? -0.63 : -0.06),
+        rest * (s > 0 ? (index ? -0.57 : -0.16) : -0.03),
       )
       for (const name of ['Lock', 'Ribbon', 'Silk']) {
         const id = name + key
@@ -156,16 +182,16 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
         const target =
           name === 'Lock'
             ? 0.048 * sin(t * 2.5 + s)
-            : 0.18 + stride * 0.52 + 0.133 * sin(3 * t + s + name.length) + 0.11 * attack + seat * 0.22
+            : 0.25 + stride * 0.48 + 0.141 * sin(2.72 * t + s + name.length) + 0.11 * attack + seat * 0.22
         const force = (target - val) * 83 - vel * 14
         const nv = vel + force * dt,
           angle = val + dt * nv
         spring.set(id, [angle, nv])
-        move(id, angle, 0.04 * s, 0.055 * s * cos(2.48 * t + name.length))
+        move(id, angle, 0.04 * s, s * (0.078 + 0.062 * cos(2.48 * t + name.length + s)))
       }
     }
-    star.position.set(0.37 + rest * 0.092, 1.013 + 0.048 * breath, -0.174)
-    star.rotation.z = t * 0.46
+    star.position.set(0.352 + rest * 0.085, 1.434 + 0.027 * breath - seat * 0.17, -0.234)
+    star.rotation.set(-0.09 + swing * 0.08, 0.21 * sin(1.54 * t), -0.33 + 0.063 * sin(t * 1.93))
     grip.rotation.set(
       index ? 0.13 : 0.86 + attack * 2,
       0.17 + attack * 0.96,

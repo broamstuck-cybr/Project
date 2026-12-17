@@ -462,17 +462,17 @@ export class Game {
     }
     this.combat(dt)
   }
-  update(t: number, manual = false) {
+  update(t: number, manual = false, movie = false) {
     const dt = T.MathUtils.clamp(t - this.last, 0, 0.1)
     this.last = t
     this.clock = t
     const cam = this.camera,
       actor = this.actors[this.active]!,
       a = actor.root
-    const intro = this.mode === 'intro'
+    const intro = movie || this.mode === 'intro'
     if (intro && t - this.introStart >= 20 && !manual) this.go('title')
     this.pedestal.visible = this.mode === 'heroes' || this.mode === 'system'
-    const m = this.mode
+    const m = movie ? 'intro' : this.mode
     if (m === 'intro' || m === 'title' || ((m === 'time' || m === 'settings') && this.from === 'title')) {
       this.speed = 0
       cinematic(
@@ -532,6 +532,7 @@ export class Game {
         this.pose && ['heroes', 'photo'].includes(m),
         this.elevation > 0.05,
         m === 'heroes' || m === 'system',
+        m === 'intro' || m === 'title',
       ),
     )
     this.slash.visible = hit > 0 && m === 'play'

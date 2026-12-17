@@ -2,7 +2,7 @@ import { foliageLOD } from './foliage.ts'
 import { scene, T, readKit, ticks, plan, regions } from './kit.ts'
 import { cameraArm } from './boom.ts'
 import { actor } from './cast.ts'
-import { cinematic } from './cinema.ts'
+import { takeIndex } from './cinema.ts'
 import { Game, settings } from './game.ts'
 import { shell } from './shell.ts'
 import kitURL from './kit/coastal.glb?url'
@@ -56,7 +56,7 @@ function updateIBL(isDay: boolean) {
   renderer.shadowMap.needsUpdate = true
 }
 const connect = await gi()
-const water = mirror()
+const water = mirror(air.sea)
 const leaves = foliageLOD()
 const team = await Promise.all([actor(0, connect), actor(1, connect)])
 team.forEach((c, i) => c.root.position.set(i ? 0.63 : -0.63, 0, 9.24))
@@ -103,7 +103,7 @@ function probe(id: keyof typeof plan.views) {
   game.mode = 'probe'
   game.paint()
   movie = String(id) === 'intro'
-  if (movie) return
+  if (movie) { game.introStart = 0; return }
   team.forEach((c, i) => {
     c.root.visible = true
     c.root.position.set(i ? 0.86 : -0.86, 0, 9.24)
@@ -163,23 +163,33 @@ function frameStats() {
   return { frames: completedFrames, calls, triangles, manual, preset: settings.Preset, scale: settings['Render scale'] }
 }
 let lastShadow = -1
+let lastMode = '', lastCast = -1, lastCut = -1, wasMoving = false
+const shadowPosition = new T.Vector3()
+
 const manual = new URLSearchParams(location.search).has('manual')
 function frame(t: number) {
-  if (game.mode !== 'probe') game.update(t, manual)
-  else if (movie) cinematic(t, camera, team)
+  const filming = game.mode === 'probe' && movie
+  if (game.mode !== 'probe' || filming) game.update(t, manual, filming)
   clock.value = t
   ticks.forEach((fn) => fn(t))
-  if (game.mode === 'probe') team.forEach((c) => c.pose(t, 0, false, 0, 0, false))
-  if (
-    !manual &&
-    game.mode === 'play' &&
-    settings.Shadows &&
-    t - lastShadow > 0.1 &&
-    (game.speed || game.elevation || lastShadow < 0)
-  ) {
+  if (game.mode === 'probe' && !filming) team.forEach((c) => c.pose(t, 0, false, 0, 0, false))
+  // Cached static lighting must not leave a phantom on the terrace or lose a landing shadow.
+  const cut = filming || game.mode === 'intro' ? takeIndex(t - game.introStart) : -1
+  const mask = Number(team[0]!.root.visible) | (Number(team[1]!.root.visible) << 1)
+  const active = team[game.active]!.root
+  const moving = game.speed > 0 || game.elevation > 0 || game.swing > t || game.wave >= 0
+  const displaced = shadowPosition.distanceToSquared(active.position) > 0.4
+  const change = game.mode !== lastMode || lastCast !== mask || lastCut !== cut ||
+    displaced || (wasMoving && !moving) || t < lastShadow
+  if (settings.Shadows && (change || (moving && t - lastShadow >= 0.1))) {
     renderer.shadowMap.needsUpdate = true
     lastShadow = t
+    shadowPosition.copy(active.position)
   }
+  lastCast = mask
+  lastCut = cut
+  lastMode = game.mode
+  wasMoving = moving
   leaves(camera, canvas.height, water.ocean.visible)
   updateIBL(day.value > 0.52)
   // Retain a readable warm key on the seaward inspection platform.

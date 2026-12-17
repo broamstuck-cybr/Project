@@ -223,7 +223,7 @@ export function atmosphere() {
       fragmentShader: `uniform float day; varying vec3 offset;varying vec3 eye;
     void main(){float r=length(cross(normalize(eye),offset));
     float falloff=exp(-5.3*r)*(1.-smoothstep(.8,1.25,r));
-    gl_FragColor=vec4(1.7,.57,.084,falloff*(1.-day*.72));}`,
+    gl_FragColor=vec4(1.45,.47,.076,falloff*(1.-day*.72));}`,
     }),
     lights.length,
   )
@@ -237,7 +237,7 @@ export function atmosphere() {
   })
   return { petals, comet, sky, sea }
 }
-export function mirror() {
+export function mirror(sea: T.Mesh) {
   const g = new T.CircleGeometry(8.25, 96)
   const ocean = new Reflector(g, { textureWidth: 768, textureHeight: 432, clipBias: 0.001, multisample: 0 })
   ocean.rotation.x = -pi / 2
@@ -271,20 +271,22 @@ export function mirror() {
   const reflect = ocean.onBeforeRender.bind(ocean)
   // Sea at -11.4 m and the substructure are below the planar clip plane.
   const submerged = [
+    sea,
     ...scene.children.filter((o) => o.name === 'sea stacks'),
     ...scene.children
       .filter((o) => o.name === 'headland')
       .flatMap((o) => o.children.filter((v) => v.userData.kind !== tiles)),
   ]
+  const previous = submerged.map(() => true)
   ocean.onBeforeRender = (...args) => {
     const prev = wet.visible
     wet.visible = false
-    submerged.forEach((o) => (o.visible = false))
+    submerged.forEach((o, i) => { previous[i] = o.visible; o.visible = false })
     try {
       reflect(...args)
     } finally {
       wet.visible = prev
-      submerged.forEach((o) => (o.visible = true))
+      submerged.forEach((o, i) => { o.visible = previous[i]! })
     }
   }
   return { ocean, wet }
@@ -368,7 +370,7 @@ export async function gi() {
       s.fragmentShader = s.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
- ${k === light ? 'totalEmissiveRadiance=diffuseColor.rgb*vec3(2.85,1.9,1.64)*(.73+.27*noise(wp.xy*1.4+wp.z));' : ''}
+ ${k === light ? 'totalEmissiveRadiance=diffuseColor.rgb*vec3(2.36,1.58,1.35)*(.71+.29*noise(wp.xy*1.4+wp.z));' : ''}
  ${
    k === tiles
      ? `vec2 xy=wp.xz*vec2(.78,1.24);xy.x+=.5*mod(floor(xy.y),2.);
@@ -408,8 +410,9 @@ export async function gi() {
       s.fragmentShader = s.fragmentShader.replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
- vec3 indirect=texture(grid,((wp-vec3(-28.,.6,-36.8))/vec3(4.,3.,1.6)+.5)/vec3(15.,7.,39.)).rgb;
+ vec3 indirect;
  if(chart.x>=0.){indirect=texture2D(indirectAtlas,chart).rgb;reflectedLight.indirectDiffuse+=.31*texture2D(directAtlas,chart).rgb*diffuseColor.rgb;}
+ else { indirect=texture(grid,((wp-vec3(-28.,.6,-36.8))/vec3(4.,3.,1.6)+.5)/vec3(15.,7.,39.)).rgb; }
  reflectedLight.indirectDiffuse+=bounce*indirect*diffuseColor.rgb*1.8;`,
       )
     }

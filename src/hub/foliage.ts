@@ -64,9 +64,17 @@ export function foliageLOD() {
   const frustum = new T.Frustum(),
     mat = new T.Matrix4(),
     sphere = new T.Sphere()
+  const previousClip = new T.Matrix4()
+  let previousHeight = -1, previousReflection = false
   return (camera: T.PerspectiveCamera, height: number, reflected: boolean) => {
     camera.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(mat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    mat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    // Positions are stationary; wind is applied independently by the vertex shader.
+    if (height === previousHeight && reflected === previousReflection && previousClip.equals(mat)) return
+    previousClip.copy(mat)
+    previousHeight = height
+    previousReflection = reflected
+    frustum.setFromProjectionMatrix(mat)
     const scale = height * 0.5 * camera.projectionMatrix.elements[5]
     for (const b of batches) b.count = 0
     for (const e of entries) {
@@ -86,8 +94,12 @@ export function foliageLOD() {
     }
     for (const b of batches) {
       b.visible = b.count > 0
-      b.instanceMatrix.needsUpdate = true
-      b.instanceColor!.needsUpdate = true
+      if (!b.count) continue
+      for (const attr of [b.instanceMatrix, b.instanceColor!]) {
+        attr.clearUpdateRanges()
+        attr.addUpdateRange(0, b.count * attr.itemSize)
+        attr.needsUpdate = true
+      }
     }
   }
 }
