@@ -100,10 +100,10 @@ export function atmosphere() {
  vec3 sun=normalize(vec3(solar.xy,-1.));
  vec3 moon=normalize(vec3(solar.zw,-1.));
  float a=distance(d,sun);
- vec3 horizon=mix(vec3(.95,.314,.158),vec3(1.24,.65,.285),day);
+ vec3 horizon=mix(vec3(.82,.235,.132),vec3(.99,.58,.281),day);
  horizon=mix(horizon,vec3(.74,.45,.51),.58*skyTone.y);
  horizon=mix(horizon,vec3(.79,.92,1.04),.66*skyTone.x);
- vec3 col=mix(horizon,mix(vec3(.063,.102,.319),vec3(.115,.345,.74),day),smoothstep(.0,.25,h));
+ vec3 col=mix(horizon,mix(vec3(.063,.102,.319),vec3(.115,.345,.74),day),smoothstep(.0,.212,h));
  col=mix(col,mix(vec3(.008,.016,.085),vec3(.025,.19,.66),day),smoothstep(.11,.43,h));
  float rim=0., envelope=smoothstep(.024,.102,h)*(1.-smoothstep(.43,.93,h));
  float solarArc=pow(max(0.,dot(d,sun)),7.);
@@ -128,13 +128,16 @@ export function atmosphere() {
    rim=sheet*envelope;
    float contour=pow(1.-abs(2.*sheet-1.),2.);
    puff+=vec3(1.16,.61,.28)*(.16+solarArc*1.03)*contour*rimLight;
-   col=mix(col,puff,rim*.84);
+   // Grazing sun leaves a bright lip above a cool cloud base.
+   float cloudRidge=max(0.,clouds(st+.056*normalize(sun.xz))-.53);
+   puff+=vec3(.43,.226,.14)*cloudRidge*rimLight;
+   col=mix(col,puff,rim*.89);
    col+=vec3(.72,.31,.12)*solarArc*(1.-sheet)*.43;
  }
  col=mix(col,mix(vec3(.095,.126,.226),vec3(.008,.015,.057),smoothstep(.01,.3,h))+.035*rim,night);
  float moonAngle=distance(d,moon);
  col+=night*vec3(.61,.78,1.)*(.35*exp(-moonAngle*7.)+1.32*(1.-smoothstep(.023,.025,moonAngle)));
- col+=(1.-night)*mix(vec3(1.4,.59,.19),vec3(1.21,1.01,.86),skyTone.x)*(1.-.79*rim)*(.83*exp(-a*6.)+1.38*exp(-a*19.)+5.4*(1.-smoothstep(.019,.021,a)));
+ col+=(1.-night)*mix(vec3(1.4,.59,.19),vec3(1.21,1.01,.86),skyTone.x)*(1.-.79*rim)*(.83*exp(-a*6.)+1.09*exp(-a*19.)+5.4*(1.-smoothstep(.019,.021,a)));
  vec2 stars=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*451.;float f=hash(floor(stars));
  col+=smoothstep(.992,1.,f)*(1.-smoothstep(.0,.5,length(fract(stars)-.5)))*smoothstep(.055,.22,h)*(1.-day);
  float overcast=smoothstep(.57,1.25,cloudCover);
@@ -187,6 +190,8 @@ export function atmosphere() {
  if(abs(coast)<8.){
    float broken=noise(p*.31+vec2(.023*tm,-.015*tm));
    foam=exp(-pow(abs(coast+1.3*(broken-.44)),1.47)*1.3);
+   float breaker=abs(coast-(1.23+.65*sin(tm*1.42+broken*2.5)+.68*broken));
+   foam+=.62*exp(-breaker*3.4)*smoothstep(.38,.68,noise(p*2.36+rough*.92));
    foam*=smoothstep(.49,.79,noise(p*1.11+tm*.13)*.55+.3+.22*sin(5.3*coast-1.1*tm+b));
  }
  color+=foam*vec3(.20,.30,.31)*(1.-night*.63);
@@ -684,7 +689,16 @@ export function post(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
     'Detail',
     `uniform float amount;void mainImage(const in vec4 c,const in vec2 uv,out vec4 dst){
  vec3 blur=texture2D(inputBuffer,uv+vec2(texelSize.x,0.)).rgb+texture2D(inputBuffer,uv-vec2(texelSize.x,0.)).rgb+texture2D(inputBuffer,uv+vec2(0.,texelSize.y)).rgb+texture2D(inputBuffer,uv-vec2(0.,texelSize.y)).rgb;
- vec3 rgb=max(vec3(0.),c.rgb+(4.*c.rgb-blur)*amount);
+ // Bound sharpening at high-contrast silhouettes and split the tone
+ // gently across the filmic toe without clipping the specular shoulder.
+ vec3 edge=4.*c.rgb-blur;
+ float limit=1./(1.+2.35*length(edge));
+ vec3 rgb=max(vec3(0.),c.rgb+edge*amount*limit);
+ float luma=dot(rgb,vec3(.2126,.7152,.0722));
+ float toe=1.-smoothstep(.03,.284,luma);
+ rgb+=toe*vec3(.002,.004,.011);
+ rgb=mix(vec3(luma),rgb,1.027-.08*toe);
+ rgb*=vec3(1.011,1.,.986)+toe*vec3(-.07,.009,.086);
  vec2 p=uv-.5;
  rgb*=1.-.26*smoothstep(.14,.54,dot(p,p));
  dst=vec4(rgb,c.a);}`,
@@ -692,7 +706,7 @@ export function post(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
   )
   const aa = new EffectPass(camera, new SMAAEffect())
   composer.addPass(new RenderPass(scene, camera))
-  const medium=new CoastalAirPass(camera,sun)
+  const medium=new CoastalAirPass(camera,sun,lights,lampPower)
   composer.addPass(medium)
   composer.addPass(
     new EffectPass(camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })),

@@ -1,3 +1,4 @@
+import { HarborVisibility } from './visibility.ts'
 import { Pass } from 'postprocessing'
 import * as T from 'three'
 
@@ -21,7 +22,18 @@ uniform highp sampler2DShadow keyShadow;
 uniform mat4 eyeWorld,eyeShadow;
 uniform bool contact,shafts;
 uniform vec3 toKey;
-uniform float air;
+uniform float air,lamps;
+uniform vec3 glow[8];
+float column(vec3 ray,vec3 center,float range,float radius){
+  // Integrate a compact radial kernel along the visible chord, truncated
+  // by the first solid surface instead of drawing glows through walls.
+  vec3 delta=center-eyeWorld[3].xyz;
+  float mid=dot(delta,ray);
+  float d2=dot(delta,delta)-mid*mid;
+  float h=sqrt(max(0.,radius*radius-d2));
+  float lo=max(0.,mid-h)-mid,hi=min(range,mid+h)-mid;
+  return max(0.,hi-lo)*max(0.,h*h-(hi*hi+hi*lo+lo*lo)/3.)/(radius*radius);
+}
 float occlusion(vec3 p,vec2 px){
   vec3 a=atPixel(st+vec2(px.x,0.))-p,b=p-atPixel(st-vec2(px.x,0.));
   vec3 c=atPixel(st+vec2(0.,px.y))-p,d=p-atPixel(st-vec2(0.,px.y));
@@ -45,11 +57,13 @@ void main(){
   float lengthToPixel=length(p);
   float shade=0.;
   if(contact&&-p.z<28.)shade=occlusion(p,1./vec2(textureSize(sceneZ,0)));
-  float lit=0.;
+  float lit=0.,local=0.;
   if(shafts) {
     vec3 ray=p/max(.0001,lengthToPixel);
     float ds=min(lengthToPixel,46.)/24.;
     vec3 worldRay=mat3(eyeWorld)*ray;
+    for(int k=0;k<8;k++)local+=column(worldRay,glow[k],lengthToPixel,1.68);
+    local*=air*lamps*1.98;
     float phase=pow(max(0.,dot(worldRay,toKey)),5.);
     float offset=fract(dot(gl_FragCoord.xy,vec2(.75487767,.56984029)));
     for(int j=0;j<24;j++){
@@ -58,13 +72,16 @@ void main(){
       vec3 q=(eyeShadow*vec4(pos,1.)).xyz;
       if(all(greaterThan(q,vec3(0.)))&&all(lessThan(q,vec3(1.)))){
         float alt=eyeWorld[3].y+worldRay.y*s;
-        float density=exp(-.085*max(0.,alt)-s*.028);
+        vec2 quay=eyeWorld[3].xz+worldRay.xz*s;
+        vec2 fall=vec2(abs(quay.x)-7.,quay.y+19.9);
+        float spray=exp(-dot(fall,fall)*.129-max(0.,alt)*.72);
+        float density=exp(-.085*max(0.,alt)-s*.028)*(1.+spray*4.7);
         lit+=texture(keyShadow,q-vec3(0.,0.,.00022))*density;
       }
     }
     lit*=ds*air*(.085+.73*phase);
   }
-  gl_FragColor=vec4(lit,shade,0.,-p.z);
+  gl_FragColor=vec4(lit,shade,local,-p.z);
 }`
 const compose=reconstruction+/* glsl */`
 uniform sampler2D image, medium;
@@ -75,7 +92,7 @@ void main(){
   ivec2 bounds=textureSize(medium,0)-1;
   vec2 g=st*vec2(bounds+1)-.5;
   ivec2 ctr=ivec2(round(g));
-  vec2 sum=vec2(0.);
+  vec3 sum=vec3(0.);
   float count=.001;
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
     ivec2 tap=clamp(ctr+ivec2(i,j),ivec2(0),bounds);
@@ -84,12 +101,12 @@ void main(){
     float dw=(z-f.a)/(.035+.023*z);
     float w=exp(-dot(d,d)*.98)/(1.+dw*dw);
     count+=w;
-    sum+=f.rg*w;
+    sum+=f.rgb*w;
   }
   sum/=count;
   float protect=smoothstep(.48,1.7,max(c.r,max(c.g,c.b)));
   c.rgb*=1.-sum.y*(1.-protect);
-  c.rgb+=sum.x*beam*(1.-.85*protect);
+  c.rgb+=(sum.x*beam+sum.z*vec3(1.,.405,.129))*(1.-.85*protect);
   gl_FragColor=c;
 }`
 
@@ -101,21 +118,30 @@ export class CoastalAirPass extends Pass {
   private shadowMatrix=new T.Matrix4()
   private toKey=new T.Vector3()
   private tint=new T.Color()
+  readonly visibility:HarborVisibility
   contact=true
   shafts=true
   density=.0114
-  constructor(private lens:T.PerspectiveCamera,private key:T.DirectionalLight){
+  private nearest:T.Vector3[]
+  private glow=Array.from({length:8},()=>new T.Vector3())
+  constructor(private lens:T.PerspectiveCamera,private key:T.DirectionalLight,points:number[][],lampPower:{value:number}){
     super('Coastal air')
+    this.visibility=new HarborVisibility(lens)
+    this.nearest=points.map(p=>new T.Vector3().fromArray(p))
     this.needsDepthTexture=true
     const shared={sceneZ:this.z,unproject:{value:lens.projectionMatrixInverse}}
     this.field.uniforms={...shared,eyeWorld:{value:lens.matrixWorld},eyeShadow:{value:this.shadowMatrix},
-      toKey:{value:this.toKey},keyShadow:{value:null},air:{value:0},contact:{value:true},shafts:{value:true}}
+      glow:{value:this.glow},lamps:lampPower,toKey:{value:this.toKey},keyShadow:{value:null},air:{value:0},contact:{value:true},shafts:{value:true}}
     this.gather.uniforms={...shared,medium:{value:this.target.texture},beam:{value:this.tint},image:{value:null}}
     this.fullscreenMaterial=this.field
   }
   override setDepthTexture(value:T.Texture|null){ this.z.value=value }
   override setSize(w:number,h:number){this.target.setSize(Math.ceil(w/2),Math.ceil(h/2))}
   override render(renderer:T.WebGLRenderer,src:T.WebGLRenderTarget,dst:T.WebGLRenderTarget){
+    if(this.z.value)this.visibility.update(renderer,this.z.value)
+    const eye=this.lens.position
+    this.nearest.sort((a,b)=>a.distanceToSquared(eye)-b.distanceToSquared(eye))
+    this.glow.forEach((g,i)=>g.copy(this.nearest[i]!))
     const shadow=this.key.shadow
     const u=this.field.uniforms
     this.shadowMatrix.multiplyMatrices(shadow.matrix,this.lens.matrixWorld)
@@ -133,5 +159,5 @@ export class CoastalAirPass extends Pass {
     renderer.setRenderTarget(this.renderToScreen?null:dst)
     renderer.render(this.scene,this.camera)
   }
-  override dispose(){this.target.dispose();this.field.dispose();this.gather.dispose()}
+  override dispose(){this.visibility.dispose();this.target.dispose();this.field.dispose();this.gather.dispose()}
 }

@@ -1,3 +1,4 @@
+import { streamDistricts } from './stream.ts'
 import { audioReport,updateSoundscape } from './soundscape.ts'
 import { residents,harborVisits } from './calendar.ts'
 import { hydrology,footsteps } from './tide.ts'
@@ -117,12 +118,16 @@ const key = new T.DirectionalLight(0xffead3, 0.61)
 key.position.set(-4, 7, 6)
 scene.add(key)
 const { composer, bloom, aa, sharp, medium } = post(renderer, camera)
+const stream=streamDistricts(medium.visibility,()=>water.invalidate())
+// Preload the opening headland while collision data initializes.
+void stream.prepare(new T.Vector3(35.1,4.75,15.05))
 const game = new Game(camera, team, await cameraArm())
 const studio = createViewerStudio(scene, {
   anchor: new T.Vector3(0,9.2,27.32), facing: -2.73,
   subjects: team.map(c=>c.root), pedestal: game.pedestal, backdrop: [],
 })
 if (import.meta.hot) import.meta.hot.dispose(() => {
+  stream.dispose()
   studio.dispose()
   game.bow.dispose()
 })
@@ -217,6 +222,7 @@ function audit() {
     regions,
     climate: { weather:settings.Weather, wet:rainPools.value, shafts:medium.shafts,
       contact:medium.contact, mist:medium.density, hour:game.hour, bounce:bounce.value },
+    districts:stream.report(),
     port:{residentCount,eventId,audio:audioReport()},
     tide:{rain:weatherState.rain,storm:weatherState.storm,sun:sun.position.toArray(),
       localReflections:roomGain.value,caustics:hydrology.transmission.value,refraction:hydrology.refractGain.value,
@@ -258,7 +264,7 @@ function frame(t: number) {
   clock.value = t
   updateIBL(t)
   const step=footfalls(game.player,game.mode==='play',game.elevation,rainPools.value,t)
-  const town=promenade(game.hour,weatherState.rain,t)
+  const town=promenade(game.hour,weatherState.rain,t,camera.position)
   if(town.change&&settings.Shadows)renderer.shadowMap.needsUpdate=true
   residentCount=town.count
   eventId=visits(game,settings['Reduced motion']?0:t)
@@ -292,6 +298,7 @@ function frame(t: number) {
   key.position.set(-4, 7, 6)
   key.intensity = viewing ? .61 : .152
   districts(camera.position,settings.Wind?t:0,settings.Petals)
+  stream.update(camera,water.ocean.visible)
   hud()
   renderer.info.reset()
   water.beginFrame(camera,t)
@@ -307,7 +314,7 @@ if (loading) {
     window.setTimeout(() => loading.remove(), 480)
   }
 }
-Object.assign(window, { game, camera, __HUB_FRAME__: frameStats, __GAME_AUDIT__: audit, __SET_CAMERA_PROBE__: probe, frame })
+Object.assign(window, { game, camera, __PREPARE_DISTRICTS__:()=>stream.prepare(camera.position), __HUB_FRAME__: frameStats, __GAME_AUDIT__: audit, __SET_CAMERA_PROBE__: probe, frame })
 if (!manual) {
   const start = performance.now()
   renderer.setAnimationLoop(() => frame((performance.now() - start) / 1000))

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 
-export const isOnDemandAsset = (path, files={}) => /^assets\/coast_4k_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(path) ||
+export const isOnDemandAsset = (path, files={}) => path.startsWith('districts/') || /^assets\/coast_4k_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(path) ||
   /^assets\/three-vrm\.module-[A-Za-z0-9_-]+\.js$/.test(path) ||
   (path.startsWith('models/') && path !== 'models/catalog.json') ||
   ['Roxie','Gus'].some(name => path.startsWith('assets/' + name + '-') &&
@@ -24,6 +24,8 @@ export function hubManifest() {
       throw Error('Unreviewed game asset')
     list.push('assets/' + file)
   }
+  for(const id of ['plaza','rift','spire','pavilion','garden','forge','cafe','pergola'])
+    list.push('districts/'+id+'.json')
   list.push('lighting/hub/direct.bin','lighting/hub/indirect.bin','lighting/hub/probes.bin','lighting/hub/rooms.bin')
   const files = Object.fromEntries(list.sort().map(name=>[name,digest(readFileSync(join(base,name)))]))
   return {digest: digest(JSON.stringify(files)), files}
