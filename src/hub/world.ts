@@ -31,7 +31,7 @@ import {
 } from './kit.ts'
 import { rift, spire, lamp } from './north.ts'
 import { cafe, forge, garden, pavilion, pergola } from './quarters.ts'
-const copperCanopy = new URLSearchParams(location.search).get('autumnCanopy') === 'copper'
+const copperCanopy = new URLSearchParams(globalThis.location?.search).get('autumnCanopy') === 'copper'
 const brightCopper = new T.Color(0xd9a468)
 const shadedCopper = new T.Color(0xa66e52)
 const scaledLeaf = new T.Color(), scaledLeafFromHex = new T.Color()
