@@ -124,7 +124,7 @@ const matrix = new T.Matrix4(),
 export class Kit {
   site?: Site
   frame = new T.Matrix4()
-  foliage: { m: T.Matrix4; c: number }[] = []
+  foliage: { m: T.Matrix4; c: number; previewColor?: number }[] = []
   bins = new Map<number, { pos: number[]; norm: number[]; rgb: number[]; uv: number[]; ix: number[] }>()
   at(x: number, y: number, z: number, yaw: number, f: () => void, pitch = 0, roll = 0) {
     const old = this.frame
@@ -211,14 +211,14 @@ export class Kit {
   mod(name: string, x: number, y: number, z: number, w: number, h: number, c: number, k = 0, lod = 0) {
     this.add(modules.get(name + '_LOD' + lod)!, x, y, z, w, h, w, c, k)
   }
-  ball(x: number, y: number, z: number, w: number, h: number, d: number, c: number, k = 0) {
+  ball(x: number, y: number, z: number, w: number, h: number, d: number, c: number, k = 0, previewColor?: number) {
     if (k === green) {
       const m = new T.Matrix4()
         .makeScale(w, h, d)
         .multiply(new T.Matrix4().makeRotationY(x * 37 + z * 19))
         .setPosition(x, y, z)
         .premultiply(this.frame)
-      this.foliage.push({ m, c })
+      this.foliage.push({ m, c, previewColor })
       return
     }
     this.add(round, x, y, z, w, h, d, c, k)
@@ -341,6 +341,9 @@ export class Kit {
           leaves.setMatrixAt(i, m)
           leaves.setColorAt(i, col.setHex(c))
         })
+        if (group.some(({previewColor}) => previewColor !== undefined)) {
+          leaves.userData.previewColors = group.map(({previewColor}) => previewColor)
+        }
         leaves.name = name + ' foliage'
         leaves.castShadow = leaves.receiveShadow = true
         leaves.userData.kind = green

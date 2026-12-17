@@ -4,7 +4,7 @@ import { T, green, scene, materials } from './kit.ts'
 // Group all stationary canopies by projected size. The bake always sees every folded leaf.
 // A shadow-casting tree just beyond the edge still needs its coarse crown.
 export function foliageLOD() {
-  const entries: { matrix: T.Matrix4; color: T.Color; radius: number; center: T.Vector3; detail: number }[] =
+  const entries: { matrix: T.Matrix4; color: T.Color; previewColor?: T.Color; radius: number; center: T.Vector3; detail: number }[] =
     []
   let high: T.BufferGeometry | undefined
   const originals: T.InstancedMesh[] = []
@@ -22,9 +22,11 @@ export function foliageLOD() {
         color = new T.Color()
       node.getMatrixAt(i, matrix)
       node.getColorAt(i, color)
+      const previewHex: number | undefined = node.userData.previewColors?.[i]
       entries.push({
         matrix,
         color,
+        previewColor: previewHex === undefined ? undefined : new T.Color(previewHex),
         radius: matrix.getMaxScaleOnAxis(),
         center: new T.Vector3().setFromMatrixPosition(matrix),
         detail: 0,
@@ -93,7 +95,7 @@ export function foliageLOD() {
       e.detail = radius > (e.detail === 2 ? 8 : 10) ? 2 : radius > (e.detail > 0 ? 3 : 4) ? 1 : 0
       const mesh = batches[e.detail]!
       mesh.setMatrixAt(mesh.count, e.matrix)
-      mesh.setColorAt(mesh.count++, e.color)
+      mesh.setColorAt(mesh.count++, e.previewColor ?? e.color)
     }
     for (const b of batches) {
       b.visible = b.count > 0
