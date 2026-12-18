@@ -100,7 +100,7 @@ export function relaxArms(rig: Rig) {
 }
 
 export type Take = { clip: T.AnimationClip; rig: Rig }
-type Channel = { joint: Joint; node: T.Object3D; rotation: boolean }
+type Channel = { joint: Joint; node: T.Object3D; arc: T.Quaternion | null }
 function alignment(src: Rig, dst: Rig, from: string, to: string) {
   const dir = (r: Rig) => r.get(to)!.origin.clone().sub(r.get(from)!.origin).normalize()
   return new T.Quaternion().setFromUnitVectors(dir(dst), dir(src))
@@ -166,7 +166,7 @@ function bindTake(state: State, { clip, rig: src }: Take, dst: Rig, mixer: T.Ani
     const node = new T.Object3D()
     proxy.add(node)
     track.name = node.uuid + '.' + propertyName
-    channels.push({ joint: b, node, rotation })
+    channels.push({ joint: b, node, arc: rotation ? new T.Quaternion() : null })
     tracks.push(track)
   }
   if (!tracks.length || !(clip.duration > 0 && Number.isFinite(clip.duration))) throw Error('No compatible animation tracks: ' + state)
@@ -176,7 +176,8 @@ function bindTake(state: State, { clip, rig: src }: Take, dst: Rig, mixer: T.Ani
     action.clampWhenFinished = true
     if (state.startsWith('Skill')) action.setDuration(0.5)
   }
-  return { state, action, channels, from: 0, weight: 0 }
+  const cycle = state === 'Walk' || state === 'Run' ? clip.duration : 0
+  return { state, action, channels, cycle, from: 0, weight: 0 }
 }
 
 export function heroMotion(rig: Rig, takes: Map<State, Take>) {
@@ -191,10 +192,30 @@ export function heroMotion(rig: Rig, takes: Map<State, Take>) {
     rejected.push(name)
   }
   const weights = new Map<T.Quaternion | T.Vector3, number>()
+  const gait = { lead: 0, transfer: 0 }
+  const relative = new T.Quaternion()
+  function blendRotation(base: T.Quaternion, target: T.Quaternion, arc: T.Quaternion, weight: number) {
+    if (weight >= 1 - 1e-7) {
+      arc.identity()
+      base.copy(target)
+      return
+    }
+    relative.copy(base).invert().multiply(target)
+    const sign = relative.dot(arc) < 0 ? -1 : 1
+    arc.set(sign * relative.x, sign * relative.y, sign * relative.z, sign * relative.w)
+    if (arc.w >= 0) {
+      base.slerp(target, weight)
+      return
+    }
+    const midpoint = relative.set(arc.x, arc.y, arc.z, 1 + arc.w).normalize().premultiply(base)
+    if (weight < .5) base.slerp(midpoint, 2 * weight)
+    else base.copy(midpoint).slerp(target, 2 * weight - 1)
+  }
   let state: State | 'Attack' = 'Idle', fade = 0
   let active: (typeof layers)[number] | undefined
   return {
     get state() { return state },
+    gait,
     clips: layers.map((l) => l.state),
     rejected,
     begin() {
@@ -204,37 +225,52 @@ export function heroMotion(rig: Rig, takes: Map<State, Take>) {
         bone.position.copy(position)
       }
     },
-    apply(target: State | 'Attack', delta: number) {
+    apply(target: State | 'Attack', delta: number, cadence?: number) {
       state = target
       if (!layers.length) return 0
       const next = layers.find((l) => l.state === target)
       if (next !== active) {
         fade = 0
         for (const l of layers) l.from = l.weight
-        if (next && !next.weight) next.action.reset().play()
+        if (next && !next.weight) {
+          next.action.reset().play()
+          if (next.cycle && active?.cycle) next.action.time = active.action.time / active.cycle * next.cycle
+        }
         active = next
       }
       fade = Math.min(1, fade + delta / 0.2)
+      const blend = T.MathUtils.smoothstep(fade, 0, 1)
       weights.clear()
       let lift = 0
       for (const l of layers) {
-        l.weight = T.MathUtils.lerp(l.from, +(l === active), fade)
+        l.weight = T.MathUtils.lerp(l.from, +(l === active), blend)
         if (!l.weight) {
-          if (l !== active && l.from) { l.action.stop(); l.from = 0 }
+          if (l !== active && l.from) {
+            l.action.stop()
+            l.from = 0
+            for (const channel of l.channels) channel.arc?.identity()
+          }
           continue
         }
-        for (const { joint: { bone }, rotation } of l.channels) {
-          if (!rotation) lift += l.weight
-          const property = rotation ? bone.quaternion : bone.position
+        if (l.cycle) l.action.setEffectiveTimeScale(cadence === undefined ? 1 : cadence * l.cycle)
+        for (const { joint: { bone }, arc } of l.channels) {
+          if (!arc) lift += l.weight
+          const property = arc ? bone.quaternion : bone.position
           weights.set(property, (weights.get(property) ?? 1) - l.weight)
         }
       }
       mixer.update(delta)
-      for (const l of layers) if (l.weight) for (const { joint: { bone }, node, rotation } of l.channels) {
-        const property = rotation ? bone.quaternion : bone.position
+      gait.lead = gait.transfer = 0
+      for (const layer of layers) if (layer.weight && layer.cycle) {
+        const phase = 2 * Math.PI * layer.action.time / layer.cycle
+        gait.lead += layer.weight * Math.cos(phase)
+        gait.transfer += layer.weight * Math.sin(phase)
+      }
+      for (const l of layers) if (l.weight) for (const { joint: { bone }, node, arc } of l.channels) {
+        const property = arc ? bone.quaternion : bone.position
         const sum = weights.get(property)! + l.weight
         weights.set(property, sum)
-        if (rotation) bone.quaternion.slerp(node.quaternion, l.weight / sum)
+        if (arc) blendRotation(bone.quaternion, node.quaternion, arc, l.weight / sum)
         else bone.position.lerp(node.position, l.weight / sum)
       }
       return lift

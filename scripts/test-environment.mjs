@@ -24,7 +24,8 @@ console.log('Eight districts, weather presets and continuous midnight clock pass
 // Validate the very files delivered to the browser, including the lower deck.
 // An all-black lobe can otherwise go unnoticed when the other five are valid.
 const meta = json('public/lighting/hub/meta.json')
-assert.equal(meta.version,2)
+assert.equal(meta.version,3)
+assert.equal(meta.sunHour,16.5)
 assert.deepEqual(meta.grid,[31,11,33])
 assert.equal(meta.lobes,6)
 assert.equal(meta.width,512)
@@ -53,6 +54,10 @@ for(const name of ['direct','indirect']){
   for(const chart of [atlas.subarray(0,half),atlas.subarray(half)]){
     assert(litCount(chart,0)>0)
     assert(litCount(chart,1)>0)
+  }
+  if(name==='indirect'){
+    assert(litCount(atlas,3)>0 && litCount(atlas,3)<meta.width*meta.height)
+    assert(litCount(volume.subarray(0,pageBytes),3)>0)
   }
   if(name==='direct')console.log(litCount(atlas.subarray(half),1),'deck texels including edge dilation receive lanterns')
 }

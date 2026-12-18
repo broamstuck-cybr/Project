@@ -42,7 +42,7 @@ for (const [name, x, z, top, h] of [
 assert.equal(ground(100, 0, 0), null)
 assert.deepEqual(
   roster.heroes.map((v) => v.displayName),
-  ['Kai', 'Lyra'],
+  ['Ren', 'Mira'],
 )
 assert.equal(roster.mission.waves.at(-1).monsters.at(-1), roster.mission.boss)
 if (fs.existsSync('src/data/verticalSlice.json')) {

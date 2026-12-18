@@ -1,3 +1,4 @@
+import { railRun, turn } from './ironwork.ts'
 import { tideGate, tidePearl } from './tide-gate.ts'
 import { carve } from './ornament.ts'
 import {
@@ -43,6 +44,12 @@ function sextant(k:Kit) {
     b.ball(...pivot,.69,.69,.69,G,bronze)
   },(g,t)=>{g.rotation.y=-.41+.77*sin(.073*t)})
 }
+const rivet=turn([[.022,-.014],[.022,.01],[.016,.022],[.001,.023]],6)
+const lighthouseBase=turn([
+  [.43,-1.3],[.413,-.29],[.365,-.186],[.34,.05],[.342,.172],[.371,.27],
+  [.426,.336],[.433,.374],[.468,.397],[.485,.417],[.485,.47],[.444,.51],[0,.51],
+],20)
+
 export function rift() {
   const k = landmark('rift'),
     u = plan.rift,
@@ -57,13 +64,21 @@ export function rift() {
     k.beam([0, -0.7, 0], [0, h - 0.72, -run], u.width, 1.36, C, 0)
   })
   for (const sign of [-1, 1]) {
+    const grip = sign * (u.width / 2 - .183)
+    railRun(k, [grip, .116, 5.3 + run], [grip, h + .116, 5.3], false, true)
     for (let j = 0; j < 4; j++) {
       const z = 5.22 + (run * j) / 3,
         y = h * (1 - j / 3)
       const x = sign * (u.width * 0.5 + 0.45)
-      k.box(x, y - 0.35, z, 0.82, 1.72, 0.8, C)
-      k.box(x, y + 0.42, z, 0.98, 0.16, 0.94, I)
-      k.box(x, y + 0.53, z, 0.94, 0.08, 0.89, G, bronze)
+      k.add(lighthouseBase,x,y,z,1,1,1,C)
+      k.cyl(x,y+.38,z,.451,.048,0x285158,bronze,20)
+      k.cyl(x,y+.53,z,.429,.064,G,bronze,20,.893)
+      k.cyl(x,y+.554,z,.31,.118,0x294247,bronze,20,.96)
+      k.band(x,y+.153,z,.346,.053,.023,G,bronze,-pi,pi,20)
+      circle(8,a=>k.at(x,y,z,a,()=>{
+        k.cyl(0,.23,.354,.011,.117,G,bronze,6)
+        k.add(rivet,0,.32,.424,1,1,1,0x754c33,bronze)
+      }))
       lamp(k, x, y + 0.6, z)
     }
   }
@@ -207,6 +222,12 @@ export function spire() {
         for (const t of [0.3, 0.79]) {
           const top = y + slope * t - 0.43
           route.box(0, top / 2 - y, -len * t, 3.02, top, 0.88, C)
+          for (const side of [-1,1]){
+            const x=side*1.418, z=-len*t
+            route.cyl(x,top/2-y,z,.323,top,I,0,14,.83)
+            route.cyl(x,.093-y,z,.401,.244,D,0,14,.87)
+            for(const h of [.248,top-.55])route.cyl(x,h-y,z,.351,.076,G,bronze,14)
+          }
         }
       },
     )
@@ -215,31 +236,38 @@ export function spire() {
   carve(k)
   k.finish('spire')
 }
+const cap=turn([[.237,.559],[.281,.57],[.283,.594],[.208,.619],[.118,.697],[.091,.745],[.042,.751],[.029,.771],[0,.771]],12)
+const lampGlobe=turn([[.043,.065],[.174,.122],[.203,.167],[.218,.364],[.208,.516],[.159,.578]],12)
+const lamppost=turn([[.143,.087],[.106,.337],[.069,.624],[.056,2.38],[.086,2.56],[.083,2.718],[.124,2.78],[.179,2.835],[.151,2.965]],14)
 export function lamp(k: Kit, x: number, y: number, z: number, post = false) {
   if (post) {
     k.mod('Foot', x, y, z, 0.44, 0.46, D, bronze, 1)
-    k.cyl(x, y + 1.47, z, 0.072, 2.9, B, bronze, 7)
+    k.add(lamppost,x,y,z,1,1,1,0x32464a,bronze)
+    for(const h of [.53,2.48,2.61])k.cyl(x,y+h,z,.096,.042,G,bronze,14,.953)
     y += 2.86
   }
-  k.mod('Lantern', x, y, z, 0.48, 0.73, L, light, 1)
-  for (const dy of [0.085, 0.56]) k.cyl(x, y + dy, z, 0.26, 0.086, G, bronze, 6, 0.72)
+  k.add(lampGlobe,x,y,z,1,1,1,L,light)
+  k.cyl(x,y+.093,z,.168,.103,0x735239,bronze,12,1.341)
+  k.cyl(x,y+.148,z,.226,.023,G,bronze,12)
+  k.cyl(x,y+.531,z,.235,.052,G,bronze,12,1.07)
   for (let i = 0; i < 6; i++) {
     const dx = sin((i * pi) / 3) * 0.203,
       dz = cos((i * pi) / 3) * 0.203
     k.beam(
-      [x + dx * 0.88, y + 0.08, z + dz * 0.88],
-      [x + dx * 1.19, y + 0.56, z + dz * 1.19],
+      [x + dx, y + 0.128, z + dz],
+      [x + dx * 1.11, y + 0.56, z + dz * 1.11],
       0.018,
       0.018,
       B,
       bronze,
     )
   }
-  if (!post) {
+  if (!post && k.site !== 'rift') {
     k.cyl(x, y - 0.045, z, 0.025, 0.24, G, bronze, 6)
     k.cyl(x, y - 0.181, z, 0.048, 0.155, 0xb33624, 0, 7, 0.31)
   }
-  k.cyl(x, y + 0.696, z, 0.25, 0.23, B, bronze, 6, 0.14)
+  k.add(cap,x,y,z,1,1,1,0x344445,bronze)
+  if (post || k.site === 'rift') k.cyl(x,y+.792,z,.051,.075,G,bronze,12,.576)
   if (!k.site) lights.push(k.point(x, y + 0.27, z))
 }
 export { glazing }

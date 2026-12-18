@@ -4,18 +4,16 @@ import type { Actor } from './cast.ts'
 const curve = (points: P[]) =>
   new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)), false, 'centripetal')
 
-// Three 3D dolly shots. Start out at sea so the roof never hides the horizon.
-// Match the lantern line and Rift to the right of centre across the second cut.
 const takes = [
   {
-    start: 0, duration: 7, from: 40, to: 38,
+    start: 0, duration: 7, from: 67, to: 63,
     lens: curve([
-      [35.1, 4.75, 15.05], [34.2, 4.35, 15.93], [33.32, 3.94, 16.84],
-      [32.43, 3.54, 17.69], [31.55, 3.18, 18.46],
+      [-21.603, 1.35, 6.986], [-21.71, 1.384, 6.16], [-21.868, 1.45, 5.25],
+      [-22.006, 1.51, 4.25], [-21.992, 1.59, 3.315],
     ]),
     focus: curve([
-      [15, 1.04, 15.12], [14.67, 1.14, 14.92], [14.36, 1.23, 14.76],
-      [14.01, 1.31, 14.57], [13.74, 1.4, 14.3],
+      [-19.556, 2.84, -1.813], [-19.8, 2.9, -2.11], [-19.941, 2.91, -2.37],
+      [-19.97, 2.813, -2.52], [-19.977, 2.68, -2.677],
     ]),
   },
   {

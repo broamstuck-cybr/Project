@@ -13,7 +13,7 @@ const reportPath=join(root,'environment.json')
 mkdirSync(root,{recursive:true})
 assert.deepEqual(sourceAudit(),[])
 const metadata=JSON.parse(readFileSync('public/lighting/hub/meta.json'))
-assert.equal(metadata.version,2)
+assert.equal(metadata.version,3)
 assert.equal(metadata.lobes,6)
 const lenses={
   water:[16.5,[1.1,1.03,5.55],[0,-.1,3.57],61],

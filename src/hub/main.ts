@@ -76,7 +76,7 @@ envCam.position.set(0, 5, 0)
 const advanceWeather=createWeather()
 const footfalls=footsteps()
 let skyHour=-1, previousHour=-1, skyCover=-1, previousFrame=-1
-let weatherState=advanceWeather(camera.position,0,18.5,'After rain',true,false)
+let weatherState=advanceWeather(camera.position,0,16.5,'After rain',true,false)
 function updateIBL(t:number) {
   const dt=previousFrame<0?0:T.MathUtils.clamp(t-previousFrame,0,.25)
   previousFrame=t
@@ -108,7 +108,7 @@ await coastDetail(settings['Terrain detail']).catch(async () => {
 })
 const connect = await gi()
 connectLandmarks(connect)
-const promenade=residents()
+const promenade=residents(connect)
 const visits=harborVisits()
 let eventId='',residentCount=0
 const water = mirror(air.sea)
@@ -117,13 +117,32 @@ const leaves = foliageLOD()
 const team = await Promise.all([actor(0, connect), actor(1, connect)])
   .catch(error => startupFailure('Model could not open',error))
 team.forEach((c, i) => c.root.position.set(i ? 0.63 : -0.63, 0, 9.24))
+const fitted=new WeakSet<T.Object3D>()
+function boundCostume(actor:typeof team[number]) {
+  if(fitted.has(actor.model)||!actor.source.startsWith('kit/'))return
+  fitted.add(actor.model)
+  // WHY: A bind-pose mesh box crops moving fingers. Cull the complete 1.8 m body with room for a stride.
+  actor.model.updateWorldMatrix(true,true)
+  const torso=actor.model.localToWorld(new T.Vector3(0,.94,0))
+  actor.model.traverse(part=>{
+    if(!(part instanceof T.SkinnedMesh))return
+    const radius=2.02/part.matrixWorld.getMaxScaleOnAxis()
+    part.boundingSphere=new T.Sphere(part.worldToLocal(torso.clone()),radius)
+    part.frustumCulled=true
+    const m=part.material
+    if(!Array.isArray(m)&&/Face(?:Brow|Mouth|Eye)|_EYE$/i.test(m.name)){
+      part.castShadow=false
+      m.forceSinglePass=true
+    }
+  })
+}
 const key = new T.DirectionalLight(0xffead3, 0.61)
 key.position.set(-4, 7, 6)
 scene.add(key)
 const { composer, bloom, aa, sharp, medium } = post(renderer, camera)
 const stream=streamDistricts(medium.visibility,()=>water.invalidate())
-// Preload the opening headland while collision data initializes.
-void stream.prepare(new T.Vector3(35.1,4.75,15.05))
+// Preload the opening gallery while collision data initializes.
+void stream.prepare(new T.Vector3(-21.603,1.35,6.986))
 const game = new Game(camera, team, await cameraArm())
 const offshore = createOffshore()
 const fighters = team.map(actor => [actor.root, ...game.foes])
@@ -260,7 +279,7 @@ function frameStats() {
   return { frames: completedFrames, calls, triangles, manual, preset: settings.Preset, scale: settings['Render scale'] }
 }
 let lastShadow = -1
-let lastMode = '', lastCast = -1, lastCut = -1, wasMoving = false
+let lastMode = '', lastCast = '', lastCut = -1, wasMoving = false
 const shadowPosition = new T.Vector3()
 
 const manual = new URLSearchParams(location.search).has('manual')
@@ -293,7 +312,8 @@ function frame(t: number) {
   if (game.mode === 'probe' && !filming) team.forEach((c) => c.pose(t, 0, false, 0, 0, false))
   // Cached static lighting must not leave a phantom on the terrace or lose a landing shadow.
   const cut = filming || game.mode === 'intro' ? takeIndex(t - game.introStart) : -1
-  const mask = Number(team[0]!.root.visible) | (Number(team[1]!.root.visible) << 1)
+  team.forEach(boundCostume)
+  const mask = team.map(c => c.root.visible ? c.root.name : '').join('/')
   const active = team[game.active]!.root
   const moving = game.speed > 0 || game.elevation > 0 || game.swing > game.actionTime || game.wave >= 0
   const displaced = shadowPosition.distanceToSquared(active.position) > 0.4

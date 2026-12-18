@@ -1,43 +1,16 @@
 import { memberAt, type Member } from './company.ts'
 import { loadHero } from '../character/heroLoader.ts'
 import { heroState } from '../character/heroMotion.ts'
-import { Kit, T, G, A, D, bronze, light, scene, cos, sin, pi } from './kit.ts'
-import Kai from './kit/Kai.vrm?url'
-import Lyra from './kit/Lyra.vrm?url'
-import Iris from './kit/Iris.vrm?url'
-import Sena from './kit/Sena.vrm?url'
-const kits={Kai,Lyra,Sena,Iris}
+import { bowstring, quiver, weapon } from '../character/relic.ts'
+import { T, scene, cos, sin } from './kit.ts'
+import Ren from './kit/Ren.vrm?url'
+import Mira from './kit/Mira.vrm?url'
+import Orla from './kit/Orla.vrm?url'
+import Yuna from './kit/Yuna.vrm?url'
+const kits={Ren,Mira,Yuna,Orla}
 import data from '../data/roster.json'
 export const roster = data.heroes
 export const mission = data.mission
-export function weapon(archer: boolean) {
-  const k = new Kit()
-  if (archer) {
-    // Authored in left-hand grip space: +Y top limb, -Y bottom limb, +Z belly forward, -Z string back.
-    k.cyl(0, 0, 0, 0.024, 0.22, D, bronze, 10)
-    for (const s of [-1, 1]) {
-      k.cyl(0, s * 0.11, 0, 0.028, 0.03, G, bronze, 10)
-      k.beam([0, s * 0.11, 0.004], [0, s * 0.27, 0.082], 0.034, 0.024, G, bronze)
-      k.beam([0, s * 0.27, 0.082], [0, s * 0.43, 0.125], 0.028, 0.02, G, bronze)
-      k.beam([0, s * 0.43, 0.125], [0, s * 0.56, 0.025], 0.02, 0.016, G, bronze)
-      k.beam([0, s * 0.15, 0.036], [0, s * 0.39, 0.132], 0.012, 0.012, A, light)
-      k.beam([0, s * 0.39, 0.132], [0, s * 0.53, 0.056], 0.01, 0.01, A, light)
-      k.ball(0, s * 0.42, 0.135, 0.024, 0.044, 0.022, A, light)
-      k.ball(0, s * 0.565, 0.024, 0.02, 0.02, 0.02, G, bronze)
-      k.beam([0, s * 0.555, 0.02], [0, 0, -0.04], 0.005, 0.005, A, light)
-    }
-  } else {
-    // Hilt along -Y..+0.08, bronze tsuba at +0.09, slim tapered blade extending along +Y.
-    k.cyl(0, -0.04, 0, 0.021, 0.22, D, bronze, 10)
-    k.cyl(0, -0.16, 0, 0.027, 0.035, G, bronze, 10)
-    k.box(0, 0.082, 0, 0.16, 0.024, 0.055, G, bronze)
-    k.box(0, 0.095, 0, 0.06, 0.022, 0.042, G, bronze)
-    k.beam([0, 0.105, 0], [0, 0.94, 0], 0.022, 0.044, 0xa8c0dd, bronze)
-    k.beam([0, 0.94, 0], [0, 1.07, 0], 0.014, 0.028, 0xc7dcf2, bronze)
-    k.beam([0, 0.12, 0.018], [0, 0.92, 0.018], 0.007, 0.007, A, light)
-  }
-  return k.finish('relic', new T.Group())
-}
 type Lighting = (m:T.MeshStandardMaterial,k:number)=>void
 export async function actor(index:number,connect:Lighting){
   const root=new T.Group()
@@ -66,82 +39,89 @@ export async function actor(index:number,connect:Lighting){
   return slot
 }
 async function outfit(index:number,connect:Lighting,name:Member){
-  const { model, rig, source, sockets, motion, rejected, face } = await loadHero(name,kits[name],connect)
-  const item = weapon(!!index)
+  const { model, rig, source, sockets, motion, rejected, face, external } = await loadHero(name,kits[name],connect)
+  const item = weapon(name)
   const side = index ? 'L' : 'R'
   const wrist = rig.get('Hand' + side)
   const hand = wrist ?? rig.get('Elbow' + side)!
-  // Prefer the authored hand socket or actual wrist. Keep prop dimensions
-  // in hub metres, even when the imported model was fitted from centimetres.
+  const palm = index ? 'left' : 'right'
+  const finger = (id:string) => rig.get(palm+id+'proximal')?.origin
+  const fore = finger('index'), middle = finger('middle'), little = finger('little')
   const socket = new T.Group()
   const gripNode = sockets.get('grip')
   const mount = gripNode ?? hand.bone
   mount.add(socket)
   const size = mount.getWorldScale(new T.Vector3())
   socket.scale.set(1 / size.x, 1 / size.y, 1 / size.z)
-  if (!gripNode) {
-    if (!wrist) socket.position.set(index ? 0.003 : -0.003, -0.256, 0.05).applyQuaternion(hand.poseBasis.clone().invert()).divide(size)
+  if (!gripNode && wrist && fore && middle && little) {
+    // WHY: The thumb side of the knuckles defines the blade axis even on a rolled wrist.
+    const axis = fore.clone().sub(little).normalize()
+    const along = middle.clone().sub(wrist.origin)
+    const span = axis.clone().cross(along).normalize()
+    const center = middle.clone().lerp(wrist.origin,.26)
+      .addScaledVector(span, (index ? -.29 : .29) * along.length())
+    socket.position.copy(mount.worldToLocal(center))
+    socket.quaternion.copy(hand.basis).invert().multiply(
+      new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(span,axis,span.clone().cross(axis))))
+  } else if (!gripNode) {
+    if (!wrist) socket.position.set(index ? .003 : -.003, -.256, .05)
+      .applyQuaternion(hand.poseBasis.clone().invert()).divide(size)
     socket.quaternion.copy(hand.poseBasis).invert()
   }
-  const grip = new T.Group()
-  socket.add(grip)
-  grip.add(item)
-  // A brass astrolabe keeps three independently fletched shafts at the archer's shoulder.
-  const quiver = new Kit()
-  if (index) {
-    quiver.arch(0, 0, 0, 0.143, 0.013, 0.019, G, bronze, -pi, pi, 48)
-    for (let j = 0; j < 4; j++) {
-      const a = j * pi * 0.5
-      quiver.arch(0, 0, 0, 0.117, 0.006, 0.011, A, light, a + 0.09, a + 1.34, 14)
-      quiver.beam([0.138 * sin(a), 0.138 * cos(a), 0], [0.172 * sin(a), 0.172 * cos(a), 0],
-        0.018, 0.016, G, bronze)
-    }
-    for (const i of [-1, 0, 1]) {
-      const x = 0.052 * i, top = 0.223 - 0.038 * Math.abs(i), z = -0.013 * Math.abs(i)
-      quiver.beam([x * 0.44, -0.207, z], [x * 1.47, top, z], 0.01, 0.01, 0xa5acbf, bronze, true)
-      for (const side of [-1, 1]) {
-        const wing = x * 1.47 + side * 0.019
-        quiver.beam([x * 1.26, top - 0.097, z], [wing, top - 0.025, z],
-          0.012, 0.007, i ? 0x68d5fc : 0xffecd2, light)
-        quiver.beam([x * 1.47, top, z], [wing, top - 0.025, z], 0.009, 0.007, G, bronze)
-        quiver.beam([x * 0.44, -0.207, z], [x * 0.49 + side * 0.011, -0.167, z], 0.009, 0.008, G, bronze)
-      }
+  socket.add(item)
+  const drawHand = rig.get('rightindexintermediate') ?? rig.get('HandR') ?? rig.get('ElbowR')!
+  const draw = index ? bowstring(name,item,drawHand.bone) : undefined
+  const chest = rig.get('Chest') ?? rig.get('Spine')!
+  if(index) {
+    const mount = sockets.get('quiver') ?? chest.bone
+    const holder = quiver(name,mount)
+    const scale = mount.getWorldScale(new T.Vector3())
+    holder.scale.set(1 / scale.x, 1 / scale.y, 1 / scale.z)
+    if(!sockets.has('quiver')){
+      const basis = chest.basis.clone().invert()
+      holder.position.set(-.064,.005,-.195).applyQuaternion(basis).divide(scale)
+      holder.quaternion.copy(basis).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.22,0,.74)))
     }
   }
-  const quiverNode = sockets.get('quiver')
-  const star = quiver.finish('celestial quiver', quiverNode ?? model)
-  if (quiverNode) {
-    const size = quiverNode.getWorldScale(new T.Vector3())
-    star.scale.set(1 / size.x, 1 / size.y, 1 / size.z)
-  }
-
-  star.visible = !!index
+  const feet = ['FootL','FootR','ToesL','ToesR'].flatMap(id=>rig.get(id) ?? [])
+  const footPoint = new T.Vector3()
+  const folds = external ? [] : [...rig.values()].filter(({bone})=>
+    bone.name.includes('_Skirt') && !bone.name.endsWith('_end'))
   const spring = new Map<string, [number, number]>()
-  const qTarget = new T.Quaternion(), qEuler = new T.Euler()
+  const qTarget = new T.Quaternion(), qEuler = new T.Euler(), goal = new T.Quaternion()
+  const rotation = (basis: T.Quaternion, x: number, y: number, z: number) =>
+    goal.copy(basis).invert().multiply(qTarget.setFromEuler(qEuler.set(x,y,z))).multiply(basis)
+  const offset = (key: string, x: number, y: number, z: number) => {
+    const joint = rig.get(key)
+    if (joint) joint.bone.quaternion.multiply(rotation(joint.poseBasis,x,y,z))
+  }
   const move = (key: string, x: number, y: number, z: number, weight = 1) => {
     const r = rig.get(key)
     if (!r || weight <= 0) return
-    const rot = qTarget.setFromEuler(qEuler.set(x, y, z))
-    const goal = r.poseQ.clone().multiply(r.poseBasis.clone().invert()).multiply(rot).multiply(r.poseBasis)
+    rotation(r.poseBasis,x,y,z).premultiply(r.poseQ)
     if (weight >= 1) r.bone.quaternion.copy(goal)
     else r.bone.quaternion.slerp(goal, weight)
   }
-  const curlFingers = (side: 'left' | 'right', bend: number, thumbBend: number) => {
+  const curlFingers = (side: 'left' | 'right', bend: number, thumbBend: number, weight = 1) => {
     for (const finger of ['index', 'middle', 'ring', 'little']) {
       const curl = bend * (finger === 'index' ? 0.92 : finger === 'little' ? 1.12 : 1)
-      const s = side === 'left' ? 1 : -1
-      move(side + finger + 'proximal', 0, 0, s * curl * 0.72)
-      move(side + finger + 'intermediate', 0, 0, s * curl * 0.9)
-      move(side + finger + 'distal', 0, 0, s * curl * 0.55)
+      const s = side === 'left' ? -1 : 1
+      move(side + finger + 'proximal', 0, 0, s * curl * 1.26, weight)
+      move(side + finger + 'intermediate', 0, 0, s * curl * 1.38, weight)
+      move(side + finger + 'distal', 0, 0, s * curl * 0.98, weight)
     }
-    const s = side === 'left' ? 1 : -1
-    move(side + 'thumbmetacarpal', 0.14 * thumbBend, s * 0.25 * thumbBend, 0)
-    move(side + 'thumbproximal', 0, s * 0.35 * thumbBend, s * -0.28 * thumbBend)
-    move(side + 'thumbdistal', 0, 0, s * -0.35 * thumbBend)
+    const s = side === 'left' ? -1 : 1
+    move(side + 'thumbmetacarpal', .6 * thumbBend, -s * .16 * thumbBend, s * .22 * thumbBend, weight)
+    move(side + 'thumbproximal', 0, -s * 1.06 * thumbBend, s * .12 * thumbBend, weight)
+    move(side + 'thumbdistal', 0, -s * .65 * thumbBend, 0, weight)
   }
   let stride = 0,
-    seat = 0,
-    weaponPose = 0,
+    seatPhase = 0,
+    airPhase = 0,
+    guardPhase = 0,
+    effort = 0,
+    follow = 0,
+    weaponPhase = 0,
     phase = 0,
     last = 0,
     turnSmooth = 0
@@ -161,22 +141,34 @@ async function outfit(index:number,connect:Lighting,name:Member){
     last = t
     motion.begin()
     const approach = (a: number, b: number, rate = 12) => T.MathUtils.damp(a, b, rate, dt)
+    const advance = (value: number, active: boolean) => T.MathUtils.clamp(value + (active ? dt : -dt) / .2, 0, 1)
     stride = approach(stride, speed, 11)
-    seat = approach(seat, +sit, 10)
-    weaponPose = approach(weaponPose, show || attack > 0 ? 1 : 0, 14)
+    seatPhase = advance(seatPhase, sit)
+    airPhase = advance(airPhase, air)
+    guardPhase = advance(guardPhase, show && attack <= 0)
+    weaponPhase = advance(weaponPhase, show || attack > 0)
+    const seat = T.MathUtils.smoothstep(seatPhase, 0, 1)
+    const airborne = T.MathUtils.smoothstep(airPhase, 0, 1)
+    const guard = T.MathUtils.smoothstep(guardPhase, 0, 1)
+    const weaponPose = T.MathUtils.smoothstep(weaponPhase, 0, 1)
+    effort = approach(effort, attack, 22)
+    follow = approach(follow, effort, 9)
+    const inertia = effort - follow
     turnSmooth = approach(turnSmooth, T.MathUtils.clamp(turnRate, -2.5, 2.5), 9)
-    phase += dt * (5.8 + speed * 4.4)
-    const breath = sin(t * 2.15 + index),
-      breathLag = sin(t * 2.15 + index - 0.65),
+    const cadence = .93 + stride * .68
+    phase += dt * cadence * 2 * Math.PI
+    const inhale = t * 1.76 + index + .23 * sin(t * .71 + index)
+    const breath = sin(inhale),
+      breathLag = sin(inhale - .65),
       swing = sin(phase) * stride,
       counterSwing = cos(phase) * stride
-    const relaxed = (1 - seat) * (1 - Math.min(1, stride * 1.85)) * (1 - weaponPose)
+    const relaxed = (1 - seat) * (1 - airborne) * (1 - T.MathUtils.smoothstep(stride, 0, .51)) * (1 - weaponPose)
     const rest = (showcase ? 1 : cinema ? 0.85 : 0.62) * relaxed
     const balance = index ? 1 : -1
     const turn = rest * (index ? -0.22 : 0.25)
     const aim = index ? weaponPose : 0
     const slash = !index ? weaponPose : 0
-    const drawBack = aim * (0.72 + 0.34 * Math.max(0, -attack) + 0.14 * skill)
+    const drawBack = aim * (.84 + .16 * follow)
     const glance = (cinema ? 0.14 : showcase ? 0.07 : 0.03) * (0.5 + 0.5 * cos(t * 1.45 + index * 1.2)) * relaxed
     const bank = T.MathUtils.clamp(turnSmooth * 0.11, -0.16, 0.16) * stride
 
@@ -220,13 +212,13 @@ async function outfit(index:number,connect:Lighting,name:Member){
           0.22 * stride -
           aim * (s > 0 ? 0.12 : -0.08) -
           slash * (s > 0 ? -0.1 : 0.14) -
-          (air ? (s > 0 ? 0.72 : 0.32) : 0)
+          airborne * (s > 0 ? 0.72 : 0.32)
         const calfX = (s === balance ? 0.082 * rest : 0.02 * rest) +
           seat * 1.57 +
           Math.max(0, legStride) * 0.76 +
           0.13 * stride +
           aim * 0.06 +
-          (air ? 0.66 : 0)
+          airborne * .66
         move(
           'Thigh' + key,
           thighX,
@@ -234,9 +226,9 @@ async function outfit(index:number,connect:Lighting,name:Member){
           (s > 0 ? 0.064 : 0.054) * s + balance * rest * 0.028,
         )
         move('Calf' + key, calfX, 0, 0)
-        const footRoll = -(thighX + calfX) * (1 - seat * 0.65) + (air ? 0.38 : Math.max(0, -legStride) * 0.28 * stride)
+        const footRoll = -(thighX + calfX) * (1 - seat * 0.65) + T.MathUtils.lerp(Math.max(0, -legStride) * .28 * stride, .38, airborne)
         move('Foot' + key, footRoll, s * 0.04 * rest, 0)
-        move('Toes' + key, air ? -0.25 : Math.max(0, -legStride) * 0.24 * stride, 0, 0)
+        move('Toes' + key, T.MathUtils.lerp(Math.max(0, -legStride) * .24 * stride, -.25, airborne), 0, 0)
 
         const isBowArm = index === 1 && s > 0
         const isDrawArm = index === 1 && s < 0
@@ -259,7 +251,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
         let handZ = s * (-0.06 - 0.04 * rest)
 
         if (isBowArm) {
-          armX = T.MathUtils.lerp(armX, -1.32 + 0.06 * attack, aim)
+          armX = T.MathUtils.lerp(armX, -1.67 + 0.06 * attack, aim)
           armY = T.MathUtils.lerp(armY, 0.24, aim)
           armZ = T.MathUtils.lerp(armZ, -0.14, aim)
           elbowX = T.MathUtils.lerp(elbowX, -0.18, aim)
@@ -289,7 +281,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
         move('Elbow' + key, elbowX, elbowY, elbowZ)
         move('Hand' + key, handX, handY, handZ)
         const weaponSide = (index === 1 && s > 0) || (index === 0 && s < 0)
-        curlFingers(s > 0 ? 'left' : 'right', weaponSide ? 0.88 : (isDrawArm && drawBack > 0.3 ? 0.72 : 0.32), weaponSide ? 0.85 : 0.28)
+        curlFingers(s > 0 ? 'left' : 'right', weaponSide ? .88 : .32 + (isDrawArm ? .4 * drawBack : 0), weaponSide ? .85 : .28)
       }
     }
 
@@ -310,54 +302,111 @@ async function outfit(index:number,connect:Lighting,name:Member){
         move(id, angle, 0.04 * s, s * (0.078 + 0.062 * cos(2.48 * t + name.length + s)))
       }
     }
-    if (!quiverNode) {
-      star.position.set(0.352 + rest * 0.085, 1.434 + 0.027 * breath - seat * 0.17, -0.234)
-      star.rotation.set(-0.09 + swing * 0.08, 0.21 * sin(1.54 * t), -0.33 + 0.063 * sin(t * 1.93))
-    }
-
-    const lift = motion.apply(animState, dt)
+    const lift = motion.apply(animState, dt, cadence)
     if (clipsReady) {
-      // Lock weapon hand grip & layer upper-body archery draw cleanly over live CC0 clips.
-      curlFingers(index ? 'left' : 'right', 0.9, 0.88)
-      if (index === 1 && aim > 0.01) {
+      curlFingers(palm,1.08 + .05 * weaponPose,1)
+      const freeCurl = .285 + .035 * breathLag + .055 * stride + .39 * drawBack
+      curlFingers(index ? 'right' : 'left',freeCurl,.28+drawBack*.4,.69+.31*aim)
+      if(!external){
+        const still = relaxed
+        if(guard > .0001){
+          move('Hips', .02, -.12, 0, guard)
+          for(const side of [-1,1]){
+            const suffix=side>0?'L':'R'
+            const knee=side>0?.44:.35
+            const forward=side>0?.09:-.11
+            move('Thigh'+suffix,-.5*knee-forward,side*.33,.305*side,guard)
+            move('Calf'+suffix,knee,0,0,guard)
+            move('Foot'+suffix,-.5*knee+forward,.08*side,-.25*side,guard)
+            move('Toes'+suffix,0,0,0,guard)
+          }
+        }
+        if (index) {
+          move('ArmL',-.19+.023*breath,.05,.16,still)
+          move('ElbowL',-.25,-.27,.02,still)
+          move('HandL',-.24,-.4,0,still)
+        } else {
+          move('ArmR',.27+.023*breath,-.41,-.07,still)
+          move('ElbowR',-.21,-.14,.05,still)
+          move('HandR',.1,-.07,.01,still)
+        }
+      }
+      if (index === 1) {
         move('Spine', 0.02, 0.24, 0, aim)
         move('Chest', 0.02, 0.14, 0, aim)
         move('Neck', 0, -0.18, 0, aim)
         move('Head', -0.02, -0.2, 0, aim)
         move('ShoulderL', -0.1, 0, 0.06, aim)
-        move('ArmL', -1.32 + 0.06 * attack, 0.24, -0.14, aim)
+        move('ArmL', -1.84 + 0.06 * effort, 0.24, -0.14, aim)
         move('ElbowL', -0.18, 0, 0, aim)
-        move('HandL', -0.04, 0, 0.1, aim)
+        move('HandL', .05, 0, -.08, aim)
         move('ShoulderR', -0.12, 0, -0.14, aim)
         move('ArmR', 0.08, 0.28, -1.42, aim)
-        move('ElbowR', -2.28 + 0.36 * Math.max(0, attack), 0.12, 0.06, aim)
+        move('ElbowR', -2.28 + 0.36 * effort, 0.12, 0.06, aim)
         move('HandR', -0.16, 0.22, 0, aim)
       }
-      if (index === 0 && slash > 0.01 && show && attack <= 0) {
-        move('ShoulderR', -0.1, 0, -0.06, 0.65 * slash)
-        move('ArmR', -0.58, -0.18, -0.52, 0.65 * slash)
-        move('ElbowR', -0.54, 0.22, 0, 0.65 * slash)
+      if (index === 0) {
+        move('ShoulderR', -0.1, 0, -0.06, 0.65 * guard)
+        move('ArmR', -0.58, -0.18, -0.52, 0.65 * guard)
+        move('ElbowR', -0.54, 0.22, 0, 0.65 * guard)
+      }
+      const shift = relaxed * sin(.83 * t + index + .31 * sin(t * .48))
+      const { lead, transfer } = motion.gait
+      const sway = stride * transfer
+      const twist = stride * lead
+      const lean = bank * (1 - airborne) * (1 - seat)
+      offset('Hips', 0, .019 * shift, .024 * shift + .021 * sway)
+      offset('Spine', .009 * breath, -.012 * shift - .027 * twist, -.018 * shift - .031 * sway + .42 * lean)
+      offset('Chest', .014 * breathLag, -.018 * shift - .033 * twist, -.015 * shift + .38 * lean)
+      offset('Neck', -.009 * breath, .009 * shift + .023 * twist, -.19 * lean)
+      offset('Head', -.012 * breathLag, balance * glance + .02 * twist, .007 * shift - .26 * lean)
+      for (const sign of [-1,1]) {
+        const suffix = sign > 0 ? 'L' : 'R'
+        offset('Shoulder' + suffix, sign * .02 * twist, 0, sign * .014 * breathLag * (1 - .75 * aim))
+        const heel = Math.max(0,sign * lead)
+        const toe = Math.max(0,-sign * lead)
+        offset('Foot' + suffix, stride * (.095 * toe - .06 * heel), 0, 0)
+        offset('Toes' + suffix, -.12 * toe * stride, 0, 0)
       }
       model.position.y = -0.004 - 0.18 * seat
     } else {
       model.position.y = -0.004 + (model.position.y + 0.004) * (1 - Math.min(1, lift))
     }
 
-    // Rock-solid grip alignment in hand space: eliminate swing bobbing so bow & katana stay locked in palm.
     if (index) {
-      grip.rotation.set(
-        T.MathUtils.lerp(0.18, 1.32, aim),
-        T.MathUtils.lerp(0.06, -0.06, aim),
-        T.MathUtils.lerp(0.14, -0.18, aim),
-      )
+      offset('ShoulderR', .08 * inertia, -.09 * follow, 0)
+      offset('HandR', -.14 * inertia, .06 * follow, 0)
     } else {
-      grip.rotation.set(
-        clipsReady ? Math.PI * 0.54 : T.MathUtils.lerp(Math.PI * 0.54, 0.92 + attack * 0.85, slash),
-        0.04,
-        clipsReady ? 0 : T.MathUtils.lerp(0.08, -0.24 + attack * 0.45, slash),
-      )
+      offset('Chest', 0, -.12 * inertia, 0)
+      offset('ElbowR', .19 * inertia, 0, 0)
+      offset('HandR', -.26 * inertia, .08 * follow, .12 * inertia)
     }
-    face(t, dt, show || showcase)
+    const contact = (1 - airborne) * (1 - T.MathUtils.smoothstep(seat, 0, .55))
+    if(!external && feet.length && contact > .0001) {
+      // WHY: Different heels and leg lengths need a shared contact plane after retargeting.
+      const origin = model.getWorldPosition(footPoint).y
+      let ground = Infinity
+      for(const foot of feet) ground = Math.min(ground,foot.bone.getWorldPosition(footPoint).y - foot.origin.y - origin)
+      model.position.y = T.MathUtils.lerp(model.position.y,T.MathUtils.clamp(-ground,-.12,.14),contact)
+    }
+    if (!gripNode && fore && middle && little) {
+      item.rotation.set(index ? .08 * (1-aim) : .24 * (1-slash), index ? -.19*(1-aim) : .5, 0)
+    }
+    draw?.(T.MathUtils.smoothstep(aim - .19 * inertia,.08,.9))
+    face(t, dt, show || showcase, relaxed)
+    // WHY: Original skirts are thigh children. Limit spring lag so hems follow the lift of the knee.
+    const drape = Math.max(seat*.99,.74+.17*stride)
+    for(const joint of folds) {
+      const {bone,q,position} = joint
+      bone.quaternion.slerp(q,drape)
+      if (bone.name.endsWith('SkirtFront1')) bone.rotateX(-.39*seat)
+      if (bone.name.endsWith('SkirtBack1')) bone.rotateX(.32*seat)
+      if (bone.name.endsWith('SkirtFront')) {
+        bone.position.y = position.y-.046*seat
+        bone.position.z = position.z-.026*seat
+      }
+      if (!bone.matrixAutoUpdate) bone.updateMatrix()
+    }
     item.visible = seat < 0.5
   }
   return { model, pose, rig, item, source, motion, rejected }

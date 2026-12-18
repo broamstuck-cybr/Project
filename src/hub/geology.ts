@@ -11,7 +11,7 @@ const bands = [
 const terraces = [
   [-.12,1.01,0], [.06,1.02,0], [.22,.98,.035], [.31,.87,.057],
   [.43,.86,.083], [.54,.79,.11], [.61,.72,.11], [.72,.68,.13],
-  [.76,.57,.14], [.88,.53,.162], [.92,.40,.18], [1,.29,.22],
+  [.76,.66,.14], [.84,.64,.149], [.91,.53,.162], [.95,.51,.18], [.98,.39,.2], [1,.24,.22],
 ] as const
 
 function stratified(seed: number, perimeter=21, terrace=false) {
@@ -23,10 +23,10 @@ function stratified(seed: number, perimeter=21, terrace=false) {
       const cut=.12*sin(7*a+seed*1.3)+.057*cos(12*a+j*.49+seed)
       const ledge=1.+.14*cos(3*a+seed)+cut+.045*sin(j*2.31+seed)
       const upper=Math.max(0,(y-.30)/.70)
-      const crownWidth=terrace ? r*(1.-upper*(.30+.18*cos(seed*1.49))) : r
+      const crownWidth=terrace ? r*(1.-upper*(.08+.09*cos(seed*1.49))) : r
       const slope=terrace
-        ? r*(.082*sin(a+seed*.36)+upper*(.60*cos(a+seed*.42)+.24*sin(2*a+seed)))
-          + upper*.10*cos(3*a+seed)
+        ? r*(.082*sin(a+seed*.36)+upper*(.19*cos(a+seed*.42)+.084*sin(2*a+seed)))
+          + upper*.028*cos(3*a+seed)
         : sin(2*a+seed*.7)*.1*(.33+j*.08)+.044*cos(6*a+seed)*r
       positions.push(crownWidth*cos(a)*ribs*ledge+shift*(1.+cos(seed)), y+slope, crownWidth*sin(a)*ribs*ledge)
     }
@@ -39,7 +39,7 @@ function stratified(seed: number, perimeter=21, terrace=false) {
   const last=(bandCount-1)*perimeter
   if(terrace){
     const crownVertex=positions.length/3
-    positions.push(terraces[terraces.length-1]![2]*(1.+cos(seed)),1.08,0)
+    positions.push(terraces[terraces.length-1]![2]*(1.+cos(seed)),1.012,0)
     for(let i=0;i<perimeter;i++) triangles.push(crownVertex,last+(i+1)%perimeter,last+i)
   } else for(let i=1;i<perimeter-1;i++)triangles.push(last,last+i+1,last+i)
   const g=new T.BufferGeometry()

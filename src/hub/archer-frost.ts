@@ -1,4 +1,4 @@
-// Render-only signature accent for Roxie's R. World-metre geometry, no textures.
+// Render-only signature accent for Archer's R. World-metre geometry, no textures.
 import * as T from 'three'
 export const frostEcho = 0.18
 export const frostTail = 0.19
@@ -20,7 +20,7 @@ export function frostWindow(age: number, flight: number) {
   return { head, tail, opacity: fade * fade * Math.min(age / 0.04, 1) }
 }
 
-export class RoxieFrost {
+export class ArcherFrost {
   readonly root = new T.Group()
   readonly embers: T.InstancedMesh
   readonly ribbons: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
@@ -36,7 +36,7 @@ export class RoxieFrost {
   private disposed = false
 
   constructor(capacity = 7) {
-    this.root.name = 'Roxie · celestial frost release'
+    this.root.name = 'Archer · celestial frost release'
     this.position = new T.BufferAttribute(new Float32Array(capacity * segments * 12 * 3), 3)
       .setUsage(T.DynamicDrawUsage)
     this.opacity = new T.BufferAttribute(new Float32Array(capacity * segments * 12), 1)

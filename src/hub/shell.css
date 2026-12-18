@@ -582,13 +582,6 @@ aside {
   width: 18px;
   height: 18px;
 }
-.nav button:is([data-action='time'], [data-action='photo']) span {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
 .atlas {
   position: fixed;
   left: var(--edge);
@@ -1048,11 +1041,11 @@ aside {
   #play .nav button {
     padding-inline: 0.55em;
   }
-  .nav button:not([data-action='campaign']) span {
-    display: none;
-  }
-  #play .nav [data-action='campaign'] span {
-    display: inline;
+  .atlas + .nav button {
+    flex-direction: column;
+    gap: 3px;
+    line-height: 1.12;
+    font-size: 11px;
   }
 }
 @media (max-width: 820px) {
@@ -1082,8 +1075,43 @@ aside {
   }
 }
 @media (max-width: 675px) {
-  #play .nav [data-action='campaign'] span {
-    display: none;
+  .atlas {
+    flex-direction: column;
+    gap: 4px;
+    width: 70px;
+  }
+  .mini {
+    width: 68px;
+    height: 68px;
+  }
+  .atlas .clock {
+    display: flex;
+    padding: 0 5px;
+    gap: 4px;
+    width: 70px;
+    min-height: 36px;
+  }
+  .clock svg {
+    width: 14px;
+    height: 14px;
+  }
+  .clock span {
+    font-size: 0;
+  }
+  .clock b {
+    margin: 0;
+    font-size: 12px;
+  }
+  .atlas + .nav {
+    width: min(350px, 100vw - var(--edge) * 2 - 76px);
+    display: grid;
+    grid-template-columns: 1.25fr 1.15fr .87fr .94fr 1.14fr;
+    gap: 0;
+  }
+  #play .atlas + .nav button {
+    padding: 4px 0;
+    font-size: clamp(10px, 2.72vw, 12px);
+    white-space: normal;
   }
   .combat-status + .nav {
     display: grid;
@@ -1096,29 +1124,36 @@ aside {
     border-radius: 0 0 7px 7px;
   }
   .skills {
-    gap: 4px;
+    gap: 3px;
     padding: 4px;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: repeat(5,minmax(44px,1fr));
+    width: min(298px, 100vw - 24px);
   }
   .skills button:first-child {
-    flex-direction: column;
-    gap: 1px;
-    font-size: 11px;
-    width: 48px;
-    padding-inline: 2px;
+    grid-column: 1/-1;
+    flex-direction: row;
+    font-size: 12px;
+    min-height: 36px;
+  }
+  .skills button:first-child span {
+    flex-direction: row;
+    gap: 5px;
+    align-items: center;
   }
   .skills button:not(:first-child) {
     min-width: 44px;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    gap: 0;
-    font-size: 0;
+    height: 49px;
+    padding: 3px 0;
+    gap: 3px;
+    font-size: 10px;
+    white-space: normal;
+  }
+  .skills kbd {
+    display: none;
   }
   #play .dock {
-    bottom: calc(var(--base) + 74px);
+    bottom: calc(var(--base) + 105px);
   }
   .toast:not(:empty) {
     top: auto;
@@ -1127,6 +1162,18 @@ aside {
     text-align: center;
     max-width: 92vw;
   }
+}
+@media (max-width: 354px) {
+  .atlas + .nav {
+    grid-template-columns: repeat(5,1fr);
+  }
+  #play .atlas + .nav span {
+    max-width: 4.2em;
+    text-align: center;
+  }
+}
+@media (max-width: 675px) and (pointer: coarse) {
+  .skills { width: clamp(244px,100vw - 128px,298px); }
 }
 @media (max-aspect-ratio: 4/5) {
   .title {
@@ -1164,6 +1211,20 @@ aside {
     border: 1px solid var(--gold);
     background: rgba(230, 190, 130, 0.35);
   }
+}
+@media (max-width: 368px) and (pointer: coarse) {
+  #play ~ .movement { bottom: calc(var(--base) + 108px); }
+}
+.heroes .tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+}
+.heroes .tabs button {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  padding-inline: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

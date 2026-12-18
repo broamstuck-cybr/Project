@@ -1,3 +1,4 @@
+import { tailor } from './regalia.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { VRM } from '@pixiv/three-vrm'
@@ -36,6 +37,95 @@ export function heroSurface(m: T.Material): Surface {
   if (/\b(?:cloth|fabric|coat|ribbon|scarf|linen)\b/.test(label)) return 'cloth'
   return 'untagged'
 }
+const heroKey = /* glsl */`
+  vec3 heroView = normalize(vViewPosition);
+  float heroEdge = 1. - clamp(dot(normal, heroView), 0., 1.);
+  #if NUM_DIR_LIGHTS > 0
+    vec3 heroLight = directionalLights[0].direction;
+    vec3 heroSunRaw = directionalLights[0].color;
+    float heroShadowFactor = 1.;
+    #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+      DirectionalLightShadow heroShadow = directionalLightShadows[0];
+      if (receiveShadow) heroShadowFactor = getShadow(directionalShadowMap[0], heroShadow.shadowMapSize,
+        heroShadow.shadowIntensity, heroShadow.shadowBias, heroShadow.shadowRadius, vDirectionalShadowCoord[0]);
+    #endif
+    vec3 heroSun = heroSunRaw * heroShadowFactor;
+  #endif`
+
+const skinLight = /* glsl */`
+  ${heroKey}
+  float heroFresnel = pow(heroEdge, 4.);
+  reflectedLight.directSpecular *= .79 + .16 * heroGrain;
+  reflectedLight.indirectSpecular *= .83 + .12 * heroGrain + .28 * heroFresnel;
+  #if NUM_DIR_LIGHTS > 0
+    float heroNdotL = dot(normal, heroLight);
+    float heroWrap = max(0., (heroNdotL + .46) / 1.46 - max(0., heroNdotL));
+    float terminator = 1. - smoothstep(.02, .43, abs(heroNdotL + .045));
+    float transmission = smoothstep(.06, .76, -heroNdotL) * pow(heroEdge, 1.65);
+    vec3 scatter = mix(vec3(1.,.29,.19), vec3(1.,.69,.48), smoothstep(-.3,.15,heroNdotL));
+    vec3 sssSun = heroSunRaw * mix(.65, 1., heroShadowFactor * smoothstep(-.04, .36, heroNdotL) + (1. - smoothstep(-.04, .36, heroNdotL)));
+    reflectedLight.indirectDiffuse += diffuseColor.rgb *
+      (sssSun * scatter * (.12 * heroWrap + .052 * terminator) + heroSunRaw * vec3(1.,.24,.12) * .19 * transmission);
+    reflectedLight.directSpecular += heroSun * (.019 + .004 * heroGrain) * heroFresnel * max(0.,heroNdotL);
+  #endif`
+
+const hairLight = /* glsl */`
+  ${heroKey}
+  #if NUM_DIR_LIGHTS > 0
+    vec3 hairUp = mat3(viewMatrix) * vec3(0.,1.,0.);
+    vec3 hairAxis = dFdx(vViewPosition) * dFdy(vUv.x) - dFdy(vViewPosition) * dFdx(vUv.x);
+    if (dot(hairAxis,hairAxis) < 1.e-18) hairAxis = hairUp;
+    hairAxis *= dot(hairAxis,hairUp) < 0. ? -1. : 1.;
+    vec3 hairT = normalize(hairAxis - normal * dot(hairAxis,normal) + vec3(1.e-10));
+    vec3 hairH = normalize(heroLight + heroView);
+    float strandPhase = vUv.x * 1870. + 2.7 * sin(vUv.y * 32.);
+    float strandNoise = sin(strandPhase) * (1. - smoothstep(.7,3.,fwidth(strandPhase)));
+    float tangentH = dot(hairT,hairH) + .034 * strandNoise;
+    float primary = pow(max(0.,1. - (tangentH - .12) * (tangentH - .12)), 48.);
+    float secondary = pow(max(0.,1. - (tangentH + .21) * (tangentH + .21)), 14.);
+    vec3 fiber = vec3(.079,.093,.114) * primary + vec3(.064,.036,.019) * secondary;
+    reflectedLight.directSpecular += heroSun * fiber * (.91 + .22 * strandNoise) *
+      smoothstep(-.12,.46,dot(normal,heroLight));
+    reflectedLight.indirectSpecular += reflectedLight.indirectDiffuse * pow(heroEdge,3.2) * .13;
+  #endif`
+
+const eyeLight = /* glsl */`
+  ${heroKey}
+  reflectedLight.indirectSpecular += (.055 + reflectedLight.indirectDiffuse * .19) * pow(heroEdge,3.);
+  #if NUM_DIR_LIGHTS > 0
+    vec3 eyeH = normalize(heroLight + heroView);
+    vec3 fillH = normalize(heroView + vec3(-.32,-.23,.92));
+    float catchlight = pow(clamp(dot(normal,eyeH),0.,1.), 285.);
+    float fill = pow(clamp(dot(normal,fillH),0.,1.), 460.);
+    reflectedLight.directSpecular += heroSun * catchlight * .48;
+    reflectedLight.indirectSpecular += vec3(1.,.64,.37) * fill * (.09 + .25 * reflectedLight.indirectDiffuse);
+  #endif`
+
+function heroDetail(type: Surface, pairedIris: boolean) {
+  if (type === 'eye') return pairedIris ? /* glsl */`
+    vec2 iris = vec2(fract(vUv.x * 2.),vUv.y) - .5;
+    float radius = length(iris);
+    float aa = min(.055, .5 * fwidth(radius));
+    diffuseColor.rgb *= 1. - .41 * smoothstep(.19-aa,.245+aa,radius);` : ''
+  if (type === 'hair') return ''
+  const pores = type === 'skin' || type === 'leather'
+  return /* glsl */`
+    vec2 fiberUV = vUv * ${type === 'skin' ? '2600.' : type === 'leather' ? '640.' : '340.'};
+    vec2 footprint = fwidth(fiberUV);
+    float pixelSpan = max(footprint.x,footprint.y);
+    float resolved = step(1.e-6,pixelSpan) * (1. - smoothstep(.18,.68,pixelSpan));
+    ${pores ? `mat2 fiberRot = mat2(.8,-.6,.6,.8);
+    vec2 rotUV = fiberRot * fiberUV;
+    vec3 cellHash = fract(floor(rotUV).xyx * vec3(.1031,.11369,.13787));
+    cellHash += dot(cellHash,cellHash.yzx + 19.19);
+    vec2 pore = fract(rotUV) - .5;
+    float pit = 1. - smoothstep(.04,.28,dot(pore,pore));
+    float heroGrain = (pit * (.5 + fract((cellHash.x + cellHash.y)*cellHash.z)) - .35) * resolved;` : `
+    float heroGrain = sin(fiberUV.x * 6.283) * sin(fiberUV.y * 6.283) * resolved;`}
+    roughnessFactor = clamp(roughnessFactor + heroGrain * ${type === 'skin' ? '.028' : pores ? '.062' : '.040'}, ${limits[type as keyof typeof limits].join(', ')});
+    diffuseColor.rgb *= 1. + heroGrain * ${type === 'skin' ? '.006' : '.058'};`
+}
+
 export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect) {
   const type = heroSurface(m)
   const range = type in limits ? limits[type as keyof typeof limits] : undefined
@@ -54,59 +144,28 @@ export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect) {
     }
   }
   connect(m, -1)
-  if ((range && m.roughnessMap) || type === 'skin' || type === 'hair' || type === 'eye' || type === 'cloth' || type === 'satin') {
+  const textile = type === 'cloth' || type === 'satin' || type === 'leather'
+  const detailed = textile || type === 'skin' || type === 'hair' || type === 'eye'
+  if ((range && m.roughnessMap) || detailed) {
+    const pairedIris = type === 'eye' && /_EyeIris_/i.test(m.name)
+    if (detailed) m.defines = { ...m.defines, USE_UV: 1 }
     const original = m.onBeforeCompile
     const key = m.customProgramCacheKey()
-    m.customProgramCacheKey = () => key + ':hero-pbr:' + type
+    m.customProgramCacheKey = () => key + ':hero-pbr:' + type + (pairedIris ? ':paired' : '')
     m.onBeforeCompile = (s, renderer) => {
       original.call(m, s, renderer)
-      if (range && m.roughnessMap)
-        s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>
-           roughnessFactor = mix(${range[0]}, ${range[1]}, clamp(roughnessFactor, 0., 1.));`)
-      // Bounded MIT anime shading accents (warm skin terminator, Kajiya-Kay hair
-      // angel-ring band, eye catchlight, and soft fabric grazing sheen) without
-      // overriding authored normal/AO textures or probe GI.
-      if (type === 'skin')
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
-          `#include <lights_fragment_end>
-           #if NUM_DIR_LIGHTS > 0
-             float heroNdotL = dot(normal, directionalLights[0].direction);
-             float heroWrap = max(0., (heroNdotL + .42) / 1.42 - max(0., heroNdotL));
-             float heroTerm = smoothstep(-.36, .08, heroNdotL) * (1. - smoothstep(.04, .48, heroNdotL));
-             reflectedLight.indirectDiffuse += (.075 * heroWrap + .055 * heroTerm) * directionalLights[0].color *
-               diffuseColor.rgb * vec3(1., .71, .59);
-           #endif`)
-      else if (type === 'hair')
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
-          `#include <lights_fragment_end>
-           #if NUM_DIR_LIGHTS > 0
-             vec3 hairV = normalize(vViewPosition);
-             vec3 hairL = directionalLights[0].direction;
-             vec3 hairUp = normalize(mat3(viewMatrix) * vec3(0., 1., 0.));
-             vec3 hairT = normalize(hairUp - normal * dot(hairUp, normal) + vec3(0., 1.e-5, 0.));
-             vec3 hairH = normalize(hairL + hairV);
-             float shiftT = clamp(dot(hairT, hairH) - .14, -1., 1.);
-             float angelRing = pow(max(0., sqrt(max(0., 1. - shiftT * shiftT))), 22.);
-             float hairLit = smoothstep(-.15, .5, dot(normal, hairL));
-             float hairRim = pow(1. - max(0., dot(normal, hairV)), 3.2);
-             reflectedLight.directSpecular += directionalLights[0].color * angelRing * hairLit *
-               mix(vec3(.22), diffuseColor.rgb, .38) * .28;
-             reflectedLight.indirectSpecular += (reflectedLight.indirectDiffuse + vec3(.08)) * hairRim * .12;
-           #endif`)
-      else if (type === 'eye')
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
-          `#include <lights_fragment_end>
-           #if NUM_DIR_LIGHTS > 0
-             vec3 eyeH = normalize(directionalLights[0].direction + normalize(vViewPosition));
-             float catchlight = pow(max(0., dot(normal, eyeH)), 160.);
-             reflectedLight.directSpecular += directionalLights[0].color * catchlight * .38;
-           #endif`)
-      else if (type === 'cloth' || type === 'satin')
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
-          `#include <lights_fragment_end>
-           float clothSheen = pow(1. - max(0., dot(normal, normalize(vViewPosition))), 3.5);
-           reflectedLight.indirectDiffuse += diffuseColor.rgb * clothSheen * ${type === 'satin' ? '.09' : '.065'};`)
+      const remap = range && m.roughnessMap
+        ? `roughnessFactor = mix(${range[0]}, ${range[1]}, clamp(roughnessFactor, 0., 1.));` : ''
+      s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>\n${remap}\n${detailed ? heroDetail(type, pairedIris) : ''}`)
+      if (!detailed) return
+      const light = type === 'skin' ? skinLight : type === 'hair' ? hairLight : type === 'eye' ? eyeLight : /* glsl */`
+        float clothSheen = pow(1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.), ${type === 'cloth' ? '3.' : '4.5'});
+        vec3 fiberLight = .17 * diffuseColor.rgb + .41 * reflectedLight.indirectDiffuse;
+        reflectedLight.indirectSpecular += fiberLight * clothSheen * (1. + .2 * heroGrain) *
+          ${type === 'satin' ? '.64' : type === 'leather' ? '.24' : '.39'};`
+      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
+        `#include <lights_fragment_end>\n{\n${light}\n}`)
     }
     m.needsUpdate = true
   }
@@ -192,7 +251,7 @@ function selectedClip(animations: T.AnimationClip[], state: State, separate: boo
   return animations.find(clip => ascii(clip.name.split(/[|:/]/).at(-1) ?? clip.name) === ascii(state)) ??
     (separate && animations.length === 1 ? animations[0] : undefined)
 }
-function facialMotion(model: T.Object3D, vrm?: VRM) {
+function facialMotion(model: T.Object3D, vrm: VRM | undefined, name: HeroName) {
   const expressions = vrm?.expressionManager
   const blink = ['blink', 'blinkLeft', 'blinkRight'].filter(name => expressions?.getExpression(name))
   if (blink.includes('blink')) blink.splice(1)
@@ -203,9 +262,22 @@ function facialMotion(model: T.Object3D, vrm?: VRM) {
       if (/^((?:eye)?blink(?:left|right|l|r)?|eyeclose(?:left|right|l|r)?|fclallblink|fcleyeclose)$/.test(ascii(name)))
         shapes.push({ influences: node.morphTargetInfluences, index })
   })
-  return (time: number, delta: number, inspect: boolean) => {
-    const phase = (time + .62) % 4.31
-    const value = phase < .16 ? Math.sin(Math.PI * phase / .16) : 0
+  const offset = { Ren: 0, Mira: .76, Orla: 1.41, Yuna: 2.1 }[name]
+  const peaks = [3.77, 7.1 + offset, 12.25 - .48 * offset, 15.4 + offset]
+  let attention = 0
+  return (time: number, delta: number, inspect: boolean, idle = 1) => {
+    const phase = time % (19.22 + offset)
+    let value = 0
+    for (const peak of peaks) {
+      const elapsed = phase - peak
+      value = Math.max(value, 1 - T.MathUtils.smoothstep(Math.abs(elapsed), 0, elapsed < 0 ? .067 : .112))
+    }
+    attention = T.MathUtils.damp(attention, inspect ? 1 : idle * .77, 8, delta)
+    if (vrm?.lookAt && !vrm.lookAt.target) {
+      const beat = time + offset
+      vrm.lookAt.yaw = attention * (3.7 * Math.tanh(3 * Math.sin(beat * .83)) + .83 * Math.sin(beat * 2.3))
+      vrm.lookAt.pitch = attention * (1.65 * Math.sin(beat * 1.13) - .54 * Math.cos(beat * 2.7))
+    }
     for (const name of blink) expressions!.setValue(name, value)
     for (const shape of shapes) shape.influences[shape.index] = value
     if (expressions?.getExpression('relaxed'))
@@ -274,6 +346,7 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
       let tuned = materials.get(material)
       if (!tuned) {
         tuned = tuneHeroMaterial(standardize(material), connect)
+        if(!selected) tailor(tuned,name)
         materials.set(material, tuned)
       }
       return tuned
@@ -307,6 +380,6 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
   }
   const motion = heroMotion(rig, takes)
   rejected.push(...motion.rejected)
-  const face = facialMotion(model, vrm)
+  const face = facialMotion(model, vrm, name)
   return { skin, model, rig, source, external: !!selected, sockets, motion, rejected, face }
 }

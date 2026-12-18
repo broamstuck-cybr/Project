@@ -1,5 +1,5 @@
 import { T } from './kit.ts'
-import { shelter } from './roofs.ts'
+import { shelter, glassHouse } from './roofs.ts'
 
 const fract=(v: number)=>v-Math.floor(v)
 const hash=(x: number,z: number)=>{
@@ -24,7 +24,11 @@ export const wetBounds=48
 const point=new T.Vector3()
 export function pavingWater(x:number,z:number) {
   const r2=x*x+z*z
-  if(r2<8.48**2 || r2>23.9**2 || shelter(point.set(x,0,z)))return 0
+  if(r2<8.48**2 || r2>23.9**2)return 0
+  point.set(x,0,z)
+  // WHY: Water collected in the roofless aisles persists after a coastal squall.
+  if(glassHouse(point))return .075+.86*rainfall(x,z)
+  if(shelter(point))return 0
   return rainfall(x,z)*T.MathUtils.smoothstep(23.9**2-r2,0,85)
 }
 

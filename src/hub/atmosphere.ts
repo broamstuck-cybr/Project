@@ -53,6 +53,7 @@ const solar = { value: new T.Vector4(0.76, 0.343, -0.91, 0.2) }
 const skyTone = { value: new T.Vector2() }
 const nocturneOptIn = new URLSearchParams(globalThis.location?.search).get('lightProfile') !== 'stock'
 const nocturne = { value: 0 }
+const solarBounce={value:new T.Color()}
 const probeGain = { value: new T.Vector3(1, 1, 1) }
 const lampPower={value:1}, cloudCover={value:.48}
 const flash={value:0}, weatherWarmth={value:0}, weatherGlow={value:0}
@@ -344,6 +345,8 @@ export function atmosphere() {
   particles.setAttribute('position', new T.BufferAttribute(p, 3))
   const petals = new T.Points(particles, new T.PointsMaterial({ color: 0xffc193, size: 0.036 }))
   petals.material.onBeforeCompile = (s) => {
+    s.vertexShader=s.vertexShader.replace('#include <logdepthbuf_vertex>',
+      'gl_PointSize=min(gl_PointSize,7.);\n #include <logdepthbuf_vertex>')
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
       `vec2 leaf=gl_PointCoord-.5;
@@ -422,8 +425,8 @@ export function mirror(sea: T.Mesh) {
  vec2 bevel;
  vec2 seam=joints(p,micro.a,variation,bevel);
  float pool=waterField(p);
- float film=smoothstep(.324,.51,pool);
- float edge=smoothstep(.485,.579,pool+.032*(stone.a-.5)+.026*(variation-.5));
+ float film=smoothstep(.31,.55,pool+.16*(stone.a-.5)+.074*(micro.a-.5));
+ float edge=smoothstep(.464,.611,pool+.078*(stone.a-.5)+.051*(variation-.5));
  if(film<.002 || wp.y<-.07 || r<8.5)discard;
  ` : ''}
  vec3 V=normalize(cameraPosition-wp);
@@ -437,7 +440,7 @@ export function mirror(sea: T.Mesh) {
  slope+=.45*vec2(noise(p*21.-flow),noise(p.yx*27.+flow))-.225;
  ${puddle ? `
  vec2 tooth=(stone.xy-.502)*2.+(micro.xy-.502)*.51;
- slope=mix(tooth*2.3+bevel*.36,slope*.23,edge);
+ slope=mix(tooth*2.86+bevel*.48,slope*.15,edge);
  float dampRough=clamp((1.-edge)*(.56+.44*stone.b),0.,1.);
  ` : ''}
  float strength=${puddle ? '.019' : '.010'};
@@ -452,7 +455,7 @@ export function mirror(sea: T.Mesh) {
  float fresnel=.022+.978*pow(1.-max(0.,dot(V,N)),5.);
  float lod=${puddle ? '.08+.22*swell+dampRough*(1.32+.78*stone.b)' : '.11+.33*swell'};
  ${puddle ? `
- float grazeBias=1.+1.45*(1.-clamp(V.y,0.,1.));
+ float grazeBias=1.+1.78*(1.-clamp(V.y,0.,1.));
  vec2 stretch=vec2(.0032,.0165)*dampRough*grazeBias;
  vec3 refl=.36*textureLod(tDiffuse,uv,lod).rgb
    +.16*textureLod(tDiffuse,clamp(uv+vec2(0.,stretch.y),.002,.998),lod).rgb
@@ -466,7 +469,7 @@ export function mirror(sea: T.Mesh) {
  vec3 c;float coverage;
  ${puddle ? `
  float sheen=waterGlint(N,V,sunRay,.43+.15*edge,260.);
- float grazing=mix(.09,.54,edge)+.54*fresnel*mix(.58,1.,edge);
+ float grazing=mix(.047,.39,edge)+.54*fresnel*mix(.58,1.,edge);
  float highlights=smoothstep(.42,1.85,max(refl.r,max(refl.g,refl.b)));
  float surface=mix(.02,1.,seam.y)*(1.-.93*seam.x);
  coverage=film*rainPools*surface*min(.95,grazing+.24*highlights);
@@ -588,21 +591,24 @@ export function setSkyHour(hour: number, climate:ReturnType<typeof weather> & {f
   sun.position.set(x, y, -1).normalize().multiplyScalar(62)
   hydrology.sunRay.value.copy(sun.position).normalize()
   hydrology.waterPower.value=climate.sun
-  sun.color.setHex(0xffc693).lerp(noon, c.midday).lerp(moon, c.night)
+  sun.color.setHex(0xffd198).lerp(noon, c.midday).lerp(moon, c.night)
   if ((climate.warmth ?? 0) > 0) sun.color.lerp(new T.Color(0xff9e5e), climate.warmth * .45)
   else if ((climate.warmth ?? 0) < 0) sun.color.lerp(moon, Math.min(1, -climate.warmth * .45))
-  sun.intensity = c.keyPower*climate.sun*(1.08+.35*c.daylight)
+  const gold=(1-c.midday*.57)*(1-c.night)*T.MathUtils.smoothstep(climate.sun,.38,1.04)
+  sun.intensity = c.keyPower*climate.sun*(1.08+.35*c.daylight+gold*(1.12+.81*c.daylight))
   sun.intensity+=climate.flash*1.2
   sun.color.lerp(moon,climate.flash)
-  ambient.intensity = c.skyPower*(.57-.16*c.night)+climate.flash*.67
+  const matchingSun=1-T.MathUtils.smoothstep(Math.abs(hour-16.5),.08,2.53)
+  solarBounce.value.copy(sun.color).multiplyScalar(.45*matchingSun*sun.intensity*(1-climate.flash))
+  ambient.intensity = c.skyPower*(.52-.12*c.night-.10*gold)+climate.flash*.67
   const fog = scene.fog as T.FogExp2
-  fog.color.setHex(0x606e92).lerp(noonFog, c.midday).lerp(nightFog, c.night)
+  fog.color.setHex(0x647692).lerp(noonFog, c.midday).lerp(nightFog, c.night)
   fog.color.lerp(noonFog,climate.rain*.29)
   if ((climate.warmth ?? 0) > 0) fog.color.lerp(warmFog, climate.warmth * .36 * (1 - c.night * .6))
   else if ((climate.warmth ?? 0) < 0) fog.color.lerp(frostFog, Math.min(1, -climate.warmth * .42))
   scene.environmentIntensity = c.environment
-  ambient.color.setHex(0x89b4ff).lerp(noon,c.midday*.28)
-  ambient.groundColor.setHex(0x635676)
+  ambient.color.setHex(0xa2caff).lerp(noon,c.midday*.28)
+  ambient.groundColor.setHex(0x887262)
   for (const {source,intensity} of lamps)source.intensity=intensity*lampPower.value
 }
 const lamps:{source:T.PointLight,intensity:number}[]=[]
@@ -613,8 +619,8 @@ export function lighting() {
   Object.assign(sun.shadow.camera, { near: 1, far: 136, left: -42, right: 42, top: 44, bottom: -40 })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.bias = -0.00023
-  sun.shadow.normalBias = 0.034
-  sun.shadow.radius = 1.42
+  sun.shadow.normalBias = 0.021
+  sun.shadow.radius = 1.08
   scene.add(sun, ambient)
   scene.fog = new T.FogExp2(0x967f95, 0.0114)
   for (const [x, y, z, c, power, dist] of [
@@ -631,15 +637,16 @@ export function lighting() {
   }
 }
 export async function gi() {
-  const [fields,detail] = await Promise.all([lightFields(),loadFinishes()])
+  const [fields,{salt,detail}] = await Promise.all([lightFields(),loadFinishes()])
   bedSky=fields.directAtlas.value
   pavingRelief.value=detail(tiles).value
   function connect(m: T.MeshStandardMaterial, k: number) {
+    if(k===4)m.forceSinglePass=true
     m.customProgramCacheKey = () => String(k)
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, {
-        ...fields,roomGain, relief:detail(k), lampPower, day, night,
-        probeGain, nocturne,
+        ...fields,roomGain, salt, relief:detail(k), lampPower, day, night,
+        probeGain, solarBounce, nocturne,
         bounce,
         rainPools,
         ...(k === tiles ? {wetMask:{value: wetMask()}} : {}),
@@ -661,7 +668,7 @@ ${k >= 0 ? '#ifdef USE_UV1\n chart=uv1;\n #endif' : ''}
  #include <project_vertex>`,
         )
       s.fragmentShader =
-        `varying vec3 wp;varying vec2 chart;uniform float rainPools;uniform sampler2D wetMask, relief;\n${fieldGLSL}\n${roomGLSL}\n${noise}\n${k === tiles ? pavingGLSL : ''}\n` +
+        `varying vec3 wp;varying vec2 chart;uniform float rainPools;uniform sampler2D wetMask, relief, salt;\n${fieldGLSL}\n${roomGLSL}\n${noise}\n${k === tiles ? pavingGLSL : ''}\n` +
         s.fragmentShader
       if (k === 1 || k === green) s.fragmentShader = coastalLight + '\n' + s.fragmentShader
       if (k === 7) {
@@ -770,11 +777,12 @@ export function post(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
  vec3 rgb=max(vec3(0.),c.rgb+edge*amount*limit);
  float luma=dot(rgb,vec3(.2126,.7152,.0722));
  float toe=1.-smoothstep(.03,.284,luma);
- rgb+=toe*vec3(.002,.004,.011);
- rgb=mix(vec3(luma),rgb,1.027-.08*toe);
+ rgb*=.84+.24*smoothstep(.014,.47,luma);
+ rgb+=toe*vec3(.0014,.0031,.0062);
+ rgb=mix(vec3(luma),rgb,1.009-.145*toe);
  rgb*=vec3(1.011,1.,.986)+toe*vec3(-.07,.009,.086);
  vec2 p=uv-.5;
- rgb*=1.-.26*smoothstep(.14,.54,dot(p,p));
+ rgb*=1.-.40*smoothstep(.115,.51,dot(p,p));
  dst=vec4(rgb,c.a);}`,
     { uniforms: new Map([['amount', new T.Uniform(0.08)]]) },
   )

@@ -6,10 +6,10 @@ import { validateModelBytes } from '../src/hub/modelPolicy.ts'
 
 const root = 'https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/'
 const cast = [
-  ['Kai','HairSample_Male','46e8c583ce5df3b8ee167141b59ba3ad583a2687'],
-  ['Lyra','Vita','1d0e68333e7cee8f3df13b036aa55dc00a63282a'],
-  ['Sena','Darkness_Shibu','2ad516e5f7a3b1f72937eaa33f22b59e90bd0041'],
-  ['Iris','Victoria_Rubin','3c59603eee2028756ed41ed4930dca6d99330f1e'],
+  ['Ren','Sakurada_Fumiriya','99839f8daf465bab05ac0ca7959373468bb9ce35'],
+  ['Mira','Sendagaya_Shino','91f7c9e9ec990efb9de305e4c1d0e32a46498830'],
+  ['Yuna','HairSample_Female','0e5235f9a7972fbcbceb74960479b208c27a8707'],
+  ['Orla','Vivi','bed294ca40452e8703b530f93db4c5fc015e307d'],
 ]
 function pad(b, fill=0) {
   return Buffer.concat([b,Buffer.alloc((4-b.length%4)%4,fill)])
@@ -22,6 +22,7 @@ for (const [name,file,expected] of cast) {
   const doc = JSON.parse(bytes.toString('utf8',20,20+n))
   const vrm = doc.extensions.VRM
   assert.equal(vrm.meta.licenseName,'CC0')
+  assert.equal(vrm.meta.allowedUserName,'Everyone')
   assert.equal(vrm.meta.commercialUssageName,'Allow')
   assert.equal(vrm.meta.violentUssageName,'Allow')
   assert(!doc.animations?.length)

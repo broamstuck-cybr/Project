@@ -3,12 +3,12 @@ import data from '../data/roster.json' with { type:'json' }
 
 export const companions = [
   [
-    {name:'Kai',vi:'Người giữ cầu cảng. Kai dùng sống kiếm đỡ đòn trong lúc chờ thủy triều xuống.',en:'Keeper of the quay. Kai guards the crossing until the tide falls.',traitVi:'Kiếm thuật cân bằng',traitEn:'Balanced swordplay'},
-    {name:'Sena',vi:'Sena từng gác đèn trong sương đỏ. Cô áp sát đối thủ bằng những nhát kiếm ngắn.',en:'A keeper of the red fog lamps. Sena favors quick cuts at close range.',traitVi:'Đánh thường +40% · Chiêu −10%',traitEn:'Basic +40% · Skills −10%'},
+    {name:'Ren',vi:'Người giữ cầu cảng. Ren dùng sống kiếm đỡ đòn trong lúc chờ thủy triều xuống.',en:'Keeper of the quay. Ren guards the crossing until the tide falls.',traitVi:'Kiếm thuật cân bằng',traitEn:'Balanced swordplay'},
+    {name:'Yuna',vi:'Yuna từng gác đèn trong sương đỏ. Cô áp sát đối thủ bằng những nhát kiếm ngắn.',en:'A keeper of the red fog lamps. Yuna favors quick cuts at close range.',traitVi:'Đánh thường +40% · Chiêu −10%',traitEn:'Basic +40% · Skills −10%'},
   ],
   [
-    {name:'Lyra',vi:'Hoa tiêu của Bến Đèn. Lyra bắn tên dẫn lối cho những con tàu về muộn.',en:'Navigator of Lantern Quay. Lyra guides late ships with signal arrows.',traitVi:'Cung thuật cân bằng',traitEn:'Balanced archery'},
-    {name:'Iris',vi:'Iris ghi đường đi của sao băng trên mái tháp. Cô gom sức cho một loạt tên quyết định.',en:'Iris charts meteors at the observatory. She saves her strength for a decisive volley.',traitVi:'Chiêu +15% · Đánh thường −20%',traitEn:'Skills +15% · Basic −20%'},
+    {name:'Mira',vi:'Hoa tiêu của Bến Đèn. Mira bắn tên dẫn lối cho những con tàu về muộn.',en:'Navigator of Lantern Quay. Mira guides late ships with signal arrows.',traitVi:'Cung thuật cân bằng',traitEn:'Balanced archery'},
+    {name:'Orla',vi:'Orla ghi đường đi của sao băng trên mái tháp. Cô gom sức cho một loạt tên quyết định.',en:'Orla charts meteors at the observatory. She saves her strength for a decisive volley.',traitVi:'Chiêu +15% · Đánh thường −20%',traitEn:'Skills +15% · Basic −20%'},
   ],
 ] as const
 export type Member = (typeof companions)[number][number]['name']

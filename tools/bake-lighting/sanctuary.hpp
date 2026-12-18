@@ -5,12 +5,15 @@ namespace sanctuary {
 constexpr int nx=31, ny=11, nz=33, count=nx*ny*nz;
 constexpr float pi=3.14159265f;
 const V amber{1,.425f,.105f};
+// WHY: Project only indirect energy for the reference sun at 16:30. Direct shadows move live.
+const V afternoon=V{.70821f,.49187f,-1.f}.unit();
 struct LightField {
- float sky=0, lamp=0;
+ float sky=0, lamp=0, sun=0;
  V energy{}, moment{};
- void add(float weight,V dir,bool open,V bounced) {
+ void add(float weight,V dir,bool open,V bounced,float reflected) {
   if(open) { sky+=weight; moment=moment+dir*weight; }
   energy=energy+bounced*weight;
+  sun+=reflected*weight;
  }
 };
 struct Pixel {uint8_t r,g,b,a;};
@@ -22,7 +25,7 @@ Pixel primary(const LightField &f,V n){
  return {u8(f.sky),pack(f.lamp),u8(.5f+f.moment.dot(u)),u8(.5f+f.moment.dot(v))};
 }
 Pixel secondary(const LightField &f){
- return {pack(f.energy.x),pack(f.energy.y),pack(f.energy.z),255};
+ return {pack(f.energy.x),pack(f.energy.y),pack(f.energy.z),pack(f.sun)};
 }
 void output(string name,const vector<Pixel> &pixels){
  ofstream f("public/lighting/"+name+".bin",ios::binary);
@@ -46,7 +49,7 @@ void localLight(V p,const V* normals,LightField *result,int size){
 }
 // First escape is sky visibility, never counted as a second sun. For a
 // secondary hit, explicitly sample the small lights through the scene BVH.
-V transport(V p,V dir,bool&open){
+V transport(V p,V dir,bool&open,float &sun){
  V gain{1,1,1},value;
  for(int i=0;i<=bounces;i++){
   float distance=110;
@@ -63,6 +66,10 @@ V transport(V p,V dir,bool&open){
   p=p+dir*distance+n*.009f;
   gain=gain*tri.rho;
   if(max({gain.x,gain.y,gain.z})<.004f)break;
+  const float cosine=n.dot(afternoon);
+  float limit=110;
+  if(cosine>0 && trace(p,afternoon,limit,true)<0)
+    sun+=gain.dot({.2126f,.7152f,.0722f})*cosine/pi;
   LightField light;
   localLight(p,&n,&light,1);
   value=value+gain*amber*light.lamp;
@@ -83,9 +90,10 @@ void integrate(Surface surf,int index,LightField* field,bool volume=false){
   float radius=sqrtf(max(0.f,1-z*z));
   V dir=u*(radius*cosf(a))+v*(radius*sinf(a))+n*z;
   bool open=false;
-  V light=transport(p,dir,open);
-  if(!volume)field->add(1.f/samples,dir,open,light);
-  else for(int j=0;j<6;j++)field[j].add(4.f/samples*max(0.f,axes[j].dot(dir)),dir,open,light);
+  float sun=0;
+  V light=transport(p,dir,open,sun);
+  if(!volume)field->add(1.f/samples,dir,open,light,sun);
+  else for(int j=0;j<6;j++)field[j].add(4.f/samples*max(0.f,axes[j].dot(dir)),dir,open,light,sun);
  }
 }
 int bake(vector<Surface> &faces,int W,int H){
@@ -137,7 +145,7 @@ int bake(vector<Surface> &faces,int W,int H){
  }
  output("direct",sky);output("indirect",bounce);output("probes",air);
  ofstream meta("public/lighting/meta.json");
- meta<<"{\"version\":2,\"width\":"<<W<<",\"height\":"<<H*2<<",\"spp\":"<<spp<<",\"bounces\":"<<bounces
+ meta<<"{\"version\":3,\"sunHour\":16.5,\"width\":"<<W<<",\"height\":"<<H*2<<",\"spp\":"<<spp<<",\"bounces\":"<<bounces
      <<",\"triangles\":"<<triangles.size()<<",\"lamps\":"<<lamps.size()<<",\"samples\":"<<used<<",\"deck\":"<<deck
      <<",\"grid\":[31,11,33],\"lobes\":6}\n";
  return !meta;

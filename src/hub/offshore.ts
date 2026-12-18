@@ -1,3 +1,4 @@
+import { bollard, lifeRing, pipe, socketFoot, turn } from './ironwork.ts'
 import { T, Kit, scene, type P, pi, cos, sin, circle, wood, bronze, stone, light, B, G, I, A } from './kit.ts'
 import { chapters } from './campaign.ts'
 import { day, wind } from './atmosphere.ts'
@@ -5,27 +6,88 @@ import { beacons, buildDeck } from './offshore-deck.ts'
 
 const brass = 0xffd48c, iron = 0x364258, jade = 0x245669, amber = 0xffc279
 const sides = [-1, 1]
-const cut = new T.OctahedronGeometry(1)
+const cut = turn([[0,-1],[.71,-.6],[1,-.1],[.876,.38],[.44,.774],[0,1]],10)
+const shade = turn([[.58,-1.18],[.944,-.82],[1.103,-.314],[1.103,.314],[.944,.82],[.58,1.18]],12)
+const crownCap = turn([[.48,0],[.565,.095],[.546,.217],[.382,.432],[.361,.862],[.548,1.014],[.583,1.144],[.371,1.298],[.146,1.377],[0,1.386]],14)
+const mastCap = turn([[.217,0],[.25,.056],[.171,.127],[.083,.316],[.112,.428],[.169,.5],[.102,.613],[0,.647]],14)
 
 function cable(k: Kit, a: P, b: P, sag: number, width: number) {
   const at = (u: number): P => [
     a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u-4*sag*u*(1-u), a[2]+(b[2]-a[2])*u,
   ]
-  for (let i=0;i<12;i++) k.beam(at(i/12), at((i+1)/12),width,width,0x785036,wood,true)
+  pipe(k,Array.from({length:7},(_,i)=>at(i/6)),width*.5,0x79553b,6,2,wood)
   return at
 }
 
 function lamp(k: Kit, x: number, y: number, z: number, r: number) {
   k.at(x,y,z,0,()=>{
-    k.cyl(0,0,0,r,2.3*r,amber,light,8,.93)
+    k.add(shade,0,0,0,r,r,r,amber,light)
     for(const s of sides) {
-      k.cyl(0,s*1.2*r,0,r*1.14,.19*r,iron,bronze,8)
-      k.cyl(0,s*1.38*r,0,r*1.24,.26*r,G,bronze,8,s===1?.6:.78)
-      k.ball(0,s*1.55*r,0,.37*r,.45*r,.37*r,G,bronze)
+      k.cyl(0,s*1.077*r,0,r*.822,.162*r,iron,bronze,10)
+      k.cyl(0,s*1.274*r,0,r*(s>0?.861:.422),.246*r,G,bronze,10,s>0?.68:1.87)
+      k.cyl(0,s*1.477*r,0,r*.236,.216*r,iron,bronze,8)
     }
     circle(4,a=>k.at(0,0,0,a+.39,()=>{
-      k.box(0,0,.966*r,.094*r,2.28*r,.104*r,iron,bronze)
+      pipe(k,[[0,-1.014*r,.747*r],[0,-.6*r,1.07*r],[0,0,1.136*r],[0,.6*r,1.07*r],
+        [0,1.014*r,.747*r]],r*.047,iron,5,2)
     }))
+  })
+}
+
+function landing(k:Kit, rescue:boolean) {
+  const rim=8.236
+  for(const s of sides){
+    const x=.49*s
+    socketFoot(k,[x,.068,rim],1.2)
+    pipe(k,[[x,.196,rim],[x,.62,rim],[x,.822,rim+.099],[x,.858,rim+.39],
+      [x,.793,rim+.559],[x,.561,rim+.594],[x,-.26,rim+.594],[x,-3.42,rim+.594]],.037,G,10,4)
+    for(const y of [.28,.54])k.cyl(x,y,rim,.052,.084,iron,bronze,10)
+  }
+  for(let i=0;i<10;i++){
+    const y=.024-i*.364
+    k.beam([-.49,y,rim+.594],[.49,y,rim+.594],.069,.069,iron,bronze,true)
+  }
+  if(rescue){
+    k.beam([-.49,.692,rim],[.49,.692,rim],.041,.041,iron,bronze,true)
+    lifeRing(k,[0,.399,rim-.097],pi,.736)
+  }
+}
+
+function tideLine(k:Kit, angle:number, index:number){
+  const span=pi/8
+  const cleat = (a:number, h:number):P => [8.284*sin(a),h,8.284*cos(a)]
+  const berth=index%2===1
+  if(berth)k.at(0,0,0,angle,()=>landing(k,index===3||index===5))
+  const delta=berth?.106:.049
+  for(const side of sides){
+    const edge=angle+side*delta
+    const at=(t:number,h:number)=>cleat(edge+(span-delta)*side*t,h)
+    const rope=Array.from({length:9},(_,j)=>at(j/8,.218+.042*j/8-.076*sin(pi*j/8)))
+    pipe(k,rope,.028,0xa3764d,8,2,wood)
+    const [x,y,z]=cleat(edge,.071)
+    bollard(k,x,y,z,.938)
+    if((index+(side>0?1:0))%3===0){
+      const [x,,z]=rope[2]!
+      k.ball(x,.182,z,.087,.084,.095,0xc64c39,wood)
+    }
+  }
+}
+
+function sunDial(k:Kit, angle:number, index:number) {
+  k.at(0,.057,0,angle,()=>{
+    const side=index%2?1:-1
+    const dome = new T.TorusGeometry(.314,.022,6,24)
+    k.add(dome,0,.348,8.276,1,1,1,brass,bronze)
+    k.at(0,.348,8.276,0,()=>k.add(dome,0,0,0,1.09,.337,1,jade,bronze),0,.738*side)
+    k.add(cut,.038*side,.345,8.276,.086,.105,.089,A,light)
+    for(const s of sides){
+      const arc=(x:number,y:number):P=>[s*x,y,8.276-x*x*.059]
+      pipe(k,[arc(.31,.264),arc(.65,.187),arc(1.08,.16),arc(1.718,.288),
+        arc(1.972,.296),arc(2.39,.214),arc(2.86,.176)],.024,brass,7,4)
+      k.cyl(s*1.726,.169,8.09,.042,.338,iron,bronze,8)
+      k.add(cut,s*1.726,.373,8.09,.061,.111,.061,brass,bronze)
+      socketFoot(k,[s*1.726,.007,8.09],.806)
+    }
   })
 }
 
@@ -33,19 +95,20 @@ function bastion(k: Kit, quay: boolean) {
   k.cyl(0,-.51,0,8.46,.98,quay?0x6f4232:jade,quay?wood:stone,96)
   for(const r of [8.01,8.47]) k.band(0,-.055,0,r,.147,.078,G,bronze,-pi,pi,96)
   circle(32,a=>k.at(0,0,0,a,()=>{
-    k.box(0,.026,8.26,1.57,.092,.29,quay?B:iron,quay?wood:bronze)
+    k.band(0,.026,0,8.26,.091,.289,quay?B:iron,quay?wood:bronze,-.096,.096,5)
     for(const s of sides) k.cyl(s*.577,.074,8.26,.044,.021,brass,bronze,8)
   }))
   beacons.forEach(({x,z},i)=>{
-    const next=beacons[(i+1)%beacons.length]!
-    k.cyl(x,-.34,z,.331,1.13,quay?B:jade,quay?wood:stone,8)
-    k.cyl(x,.23,z,.358,.086,G,bronze,8,.91)
+    k.cyl(x,-.34,z,.331,1.13,quay?B:jade,quay?wood:stone,14)
+    k.cyl(x,.23,z,.358,.086,G,bronze,14,.91)
+    k.cyl(x,.13,z,.339,.056,iron,bronze,14)
     if(quay){
       lamp(k,x,.5,z,.17)
-      cable(k,[x,.24,z],[next.x,.24,next.z],.163,.046)
+      tideLine(k,i*pi/4,i)
       k.cyl(x,-6.12,z,.305,11.67,B,wood,10)
     }else{
-      k.add(cut,x,.5,z,.155,.335,.155,A,light)
+      sunDial(k,i*pi/4,i)
+      k.add(cut,x,.5,z,.155,.272,.155,A,light)
       k.arch(x,.51,z,.285,.037,.056,brass,bronze,-pi,pi,20)
     }
   })
@@ -53,7 +116,8 @@ function bastion(k: Kit, quay: boolean) {
 
 // WHY: Keep the batten edges fixed while the intervening cloth fills in a gust.
 function flotilla(group:T.Group,k:Kit) {
-  const positions:number[]=[],uv:number[]=[],indices:number[]=[]
+  const positions:number[]=[],uv:number[]=[],indices:number[]=[],signal:number[]=[]
+  let sailIndex=0
   const beat={value:0}
   function sail(x:number,h:number,w:number,sign:number) {
     k.at(x,-1.62,0,0,()=>{
@@ -72,13 +136,15 @@ function flotilla(group:T.Group,k:Kit) {
           const u=i/16
           positions.push(...k.point(...panel(u,v)))
           uv.push(u,v)
+          signal.push(sailIndex)
           if(i>0&&j>0){
             const idx=base+j*17+i
             indices.push(idx-18,idx-17,idx,idx-18,idx,idx-1)
           }
-          if(j%5===0&&i>0)k.beam(panel((i-1)/16,v),panel(u,v),.087,.092,B,wood,true)
         }
+        if(j%5===0)pipe(k,Array.from({length:17},(_,i)=>panel(i/16,v)),.044,B,7,1,wood)
       }
+      sailIndex++
     })
   }
   function profile(n:number,h:number):P {
@@ -106,12 +172,11 @@ function flotilla(group:T.Group,k:Kit) {
   for(const [x,z,yaw,sign] of [[-13,-18.7,-.48,1],[16.9,-15,.68,-1],[-15,19,2.22,-1]] as const) {
     k.at(x,0,z,yaw,()=>{
       k.add(hull,0,0,0,1,1,1,0x713432,wood)
-      for(let j=0;j<21;j++){
-        k.beam(profile(j,.87),profile(j+1,.87),.14,.22,iron,bronze)
-        k.beam(profile(j,1.56),profile(j+1,1.56),.17,.25,G,bronze)
-        k.beam(profile(j,1.94),profile(j+1,1.94),.067,.116,iron,bronze)
-        k.beam(profile(j,1.6),profile(j,2.17),.092,.081,iron,bronze)
-        if(j%3===1) lamp(k,...profile(j,2.45),.19)
+      for(const [y,rad,tint] of [[.87,.087,iron],[1.56,.112,G],[1.94,.049,iron]] as const)
+        pipe(k,Array.from({length:22},(_,j)=>profile(j,y)),rad,tint,8,2)
+      for(let j=0;j<=21;j++){
+        k.beam(profile(j,1.6),profile(j,j%3===1?2.19:1.964),.088,.088,iron,bronze,true)
+        if(j%3===1)lamp(k,...profile(j,2.45),.19)
       }
       sail(2.36*sign,11.6,6.4,sign)
       sail(-4.12*sign,8.78,4.91,sign)
@@ -120,27 +185,39 @@ function flotilla(group:T.Group,k:Kit) {
   const cloth=new T.BufferGeometry()
   cloth.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   cloth.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  cloth.setAttribute('signal',new T.Float32BufferAttribute(signal,1))
   cloth.setIndex(indices)
   cloth.computeVertexNormals()
   const silk=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.76})
   silk.onBeforeCompile=shader=>{
     shader.uniforms.breeze=beat
-    shader.vertexShader='uniform float breeze; varying vec2 weave;\n'+shader.vertexShader.replace(
+    shader.vertexShader='uniform float breeze; attribute float signal; varying float flag; varying vec2 weave;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
       weave=uv;
+      flag=signal;
       float billow=sin(uv.y*18.84956)*sin(uv.x*3.14159);
       transformed.z+=billow*billow*(.23+.115*sin(breeze+uv.x*3.+position.x));
       `,
     )
-    shader.fragmentShader='varying vec2 weave;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader='varying vec2 weave; varying float flag;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',`
       vec2 trim=min(weave,1.-weave);
       vec2 polar=(weave-vec2(.5,.56))*vec2(.58,1.);
-      float petal=length(polar)-.04*cos(atan(polar.x,polar.y)*8.);
+      float phi=atan(polar.x,polar.y+.00001);
+      float petal=length(polar)-.032*cos(phi*(6.+2.*mod(flag,2.)));
       float mark=max(1.-smoothstep(.006,.012,abs(petal-.137)),1.-smoothstep(.043,.052,petal));
+      if(mod(flag,3.)>1.5){
+        float crescent=max(length(polar)-.176,.164-length(polar-vec2(.044,.039)));
+        mark=max(1.-smoothstep(.001,.006,crescent),1.-smoothstep(.032,.039,length(polar-.055)));
+      }else if(mod(flag,3.)>.5){
+        float swell=polar.y+.061*sin(26.*abs(polar.x))-.05*abs(polar.x);
+        mark=(1.-smoothstep(.013,.02,abs(abs(swell)-.057)))*(1.-smoothstep(.15,.192,abs(polar.x)));
+      }
       float border=1.-smoothstep(.005,.011,abs(trim.x-.052));
       border=max(border,1.-smoothstep(.002,.007,abs(trim.y-.036)));
       vec3 dye=mix(vec3(.39,.021,.015),vec3(.94,.169,.038),sin(weave.x*3.14159));
+      if(flag>3.5)dye=mix(vec3(.026,.144,.146),vec3(.072,.354,.354),sin(weave.x*3.14159));
+      else if(flag>1.5)dye=mix(vec3(.218,.018,.015),vec3(.563,.081,.034),sin(weave.x*3.14159));
       dye*=.73+.27*abs(sin(18.84956*weave.y));
       float thread=weave.x*84.+sin(weave.y*14.)*.86;
       dye*=.89+.09*sin(thread)+.072*sin(1.36*thread);
@@ -163,7 +240,7 @@ function quay(group:T.Group,k:Kit,glow:P[]) {
   poles.forEach(([x,h,z],i)=>{
     k.cyl(x,(h-12)/2,z,.264,h+12,B,wood,12,.73)
     for(const dy of [-1.91,-1.68,-.63,-.27,-.12])k.cyl(x,h+dy,z,.235,.098,G,bronze,12)
-    k.cyl(x,h+.32,z,.193,.65,brass,bronze,8,.06)
+    k.add(mastCap,x,h,z,1,1,1,brass,bronze)
     const line=cable(k,[x,h-.41,z],poles[(i+1)%poles.length]!,i===1?1.56:2.12,.044)
     for(let j=0;j<11;j++){
       const [u,v,w]=line((j+.5)/11)
@@ -255,9 +332,12 @@ function crown(group:T.Group,k:Kit) {
       k.cyl(0,-.61,radius,.72,.11,G,bronze,12)
       for(const dx of sides)k.beam([.34*dx,1.3,radius],[1.22*dx,-1.17,radius],.105,.19,G,bronze)
       k.cyl(0,y+.09,radius,.68,.18,G,bronze,12)
-      k.cyl(0,y+.86,radius,.52,1.34,I,stone,8,.47)
-      k.add(cut,0,y+2.05,radius,.36,1.14,.36,G,bronze)
-      k.add(cut,0,y+.56,radius-.593,.14,.45,.16,A,light)
+      k.add(crownCap,0,y+.18,radius,1,1,1,I,stone)
+      k.cyl(0,y+1.296,radius,.598,.116,jade,bronze,16,.966)
+      k.add(cut,0,y+1.934,radius,.352,.516,.352,G,bronze)
+      k.add(cut,0,y+.646,radius-.534,.138,.343,.149,A,light)
+      for(const s of sides)pipe(k,[[0,y+1.345,radius],[s*.456,y+1.616,radius],[s*.512,y+1.978,radius],
+        [s*.321,y+2.25,radius],[0,y+2.448,radius]],.064,brass,7,3)
       if(j===8) return
       const r=radius*sin(step*.5)
       k.at(0,0,0,step*.5,()=>{
@@ -266,7 +346,9 @@ function crown(group:T.Group,k:Kit) {
         k.arch(0,3.25,z,r-.25,.096,.55,G,bronze,-pi/2,pi/2,23)
         k.arch(0,3.25,z,r+.26,.07,.61,G,bronze,-pi/2,pi/2,23)
         k.add(cut,0,3.25+r,z,.28,.6,.53,brass,bronze)
-        k.beam([0,3.25+r,z],[0,2.05+r,z],.046,.051,G,bronze)
+        k.beam([0,3.25+r,z],[0,2.05+r,z],.046,.051,G,bronze,true)
+        for(const s of sides)pipe(k,[[s*2.298,3.518+r*.52,z],[s*1.718,3.007+r*.62,z],
+          [s*.971,2.56+r*.877,z],[s*.44,2.738+r,z],[0,2.939+r,z]],.035,brass,7,3)
         k.add(cut,0,1.95+r,z,.157,.34,.157,A,light)
       })
     })

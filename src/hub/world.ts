@@ -1,3 +1,4 @@
+import { lifeRing, pipe, socketFoot } from './ironwork.ts'
 import { relief } from './tracery.ts'
 import { cutStone, planter } from './masonry.ts'
 import { headlandButtresses,sculptStack } from './geology.ts'
@@ -25,7 +26,6 @@ import {
   tiles,
   rock,
   landmark,
-  animate,
   paths,
   T,
   type P,
@@ -38,6 +38,24 @@ const shadedCopper = new T.Color(0xa66e52)
 const scaledLeaf = new T.Color(), scaledLeafFromHex = new T.Color()
 const autumnLeaves = [0xffb241, 0xe66b39, 0xff9837]
 const leaves = [0x425934, 0x587743, 0x798d44, 0x9d9b4c]
+function bough(k:Kit, points:P[], start:number, end:number, ribs:number, sections:number) {
+  const spline = new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
+  const limb = new T.TubeGeometry(spline,sections,1,ribs)
+  const vertex = limb.getAttribute('position'), normal = limb.getAttribute('normal')
+  const v = new T.Vector3(), c = new T.Vector3()
+  for(let row=0;row<=sections;row++){
+    const t = row/sections
+    spline.getPointAt(t,c)
+    for(let j=0;j<=ribs;j++){
+      const index=row*(ribs+1)+j
+      const grain = 1+.084*cos(6*pi*j/ribs+2.1*t)
+      v.fromBufferAttribute(normal,index).multiplyScalar(grain*(start+(end-start)*t)).add(c)
+      vertex.setXYZ(index,v.x,v.y,v.z)
+    }
+  }
+  k.add(limb,0,0,0,1,1,1,B,wood)
+}
+
 export function tree(k: Kit, x: number, y: number, z: number, size: number, tone = 0, copperCanopy = requestedCopperCanopy) {
   const colors =
     tone === 1
@@ -50,16 +68,15 @@ export function tree(k: Kit, x: number, y: number, z: number, size: number, tone
     y + size * h,
     z + size * r * cos(a),
   ]
-  const mid = p(0.8, 0.32, 0.045)
-  k.beam([x, y, z], mid, 0.115 * size, 0.11 * size, B, wood, true)
-  k.beam(mid, p(1, 0.65, 0.096), 0.082 * size, 0.078 * size, B, wood, true)
+  bough(k,[[x,y-.051,z],p(1.48,.16,.023),p(.8,.32,.045),p(1,.51,.064),p(1,.71,.096)],.066*size,.019*size,10,8)
+  circle(5,a=>bough(k,[p(a,.203,.016),p(a,.06,.056),p(a+.22,.011,.103),p(a+.41,-.021,.158)],.041*size,.008*size,7,4))
   circle(8, (a) => {
     const h = 0.62 + rand() * 0.43,
       r = (1.35 - h) * 0.64,
       q = p(a, h, r)
     const elbow = p(a, h * 0.72 + 0.14, r * 0.56)
-    k.beam(p(1, 0.44 + rand() * 0.16, 0.064), elbow, 0.042 * size, 0.038 * size, B, wood, true)
-    k.beam(elbow, q, 0.028 * size, 0.026 * size, B, wood, true)
+    const base = p(1,.44+rand()*.16,.064)
+    bough(k,[base,p(a-.165,.51+h*.122,r*.285),elbow,q],.025*size,.0062*size,7,6)
     for (let j = 0; j < 23; j++) {
       const w = (0.051 + 0.109 * rand()) * size
       const leafX = q[0] + (rand() - 0.5) * size * 0.36
@@ -184,9 +201,19 @@ function plaza(copperCanopy: boolean) {
       b = t + 1.19
     k.band(0, 0.09, 0, r + 0.78, 0.2, 1.64, C, 0, a, b, 17)
     k.band(0, 0.26, 0, r + 1.12, 0.31, 0.87, W, wood, a, b, 17)
-    for (let j = 0; j < 5; j++)
-      k.band(0, 0.49, 0, r + 0.56 + 0.19 * j, 0.16, 0.175, j % 2 ? B : W, wood, a, b, 17)
-    k.band(0, 0.26, 0, r + 0.637, 0.066, 0.061, L, light, a, b, 17)
+    for (let j = 0; j < 5; j++) {
+      const dip = .005*(j-2)**2
+      k.band(0,.471+dip,0,r+.56+.19*j,.133,.17,j%2?0x824427:0x905236,wood,a,b,24)
+    }
+    k.band(0,.26,0,r+.667,.066,.061,L,light,a,b,24)
+    k.band(0,.318,0,r+1.547,.023,.049,G,bronze,a,b,24)
+    for(const u of [a+.126,(a+b)/2,b-.126])k.at(0,0,0,u,()=>{
+      for(const dz of [.585,1.276])socketFoot(k,[0,.544,r+dz],.623)
+      pipe(k,[[0,.569,r+.585],[0,.733,r+.61],[0,.825,r+.724],[0,.851,r+1.107],
+        [0,.796,r+1.242],[0,.677,r+1.276],[0,.565,r+1.276]],.029,0x345152,10,3)
+      pipe(k,[[0,.813,r+.72],[0,.852,r+.85],[0,.854,r+1.097],[0,.823,r+1.181]],.032,G,10,3)
+      for(const dz of [.75,.945,1.138])k.cyl(0,.546,r+dz,.016,.017,G,bronze,6)
+    })
     for (const u of [a, b])
       k.at(0, 0, 0, u, () => {
         planter(k,0,r+.82,1.76,1.89,.94)
@@ -211,6 +238,7 @@ function plaza(copperCanopy: boolean) {
     k.at(0, 0, 0, t + 0.37, () => lamp(k, 0, 0, 11.73, true))
   })
   k.balustrade(13.94, 0, -0.51, 0.43, 12)
+  k.at(0,0,0,-.277,()=>lifeRing(k,[0,.566,13.806],pi))
   for (const [x, z] of [
     [-26, -6],
     [-24, 6],
@@ -285,19 +313,40 @@ function street() {
       a[1] + (b[1] - a[1]) * t - 6.9 * t * (1 - t),
       a[2] + (b[2] - a[2]) * t,
     ]
-    for (const p of [a, b]) k.cyl(p[0], p[1] / 2, p[2], 0.064, p[1] + 0.33, B, wood, 8)
-    for (let j = 0; j < 12; j++) {
-      const p = pt(j / 12)
-      k.beam(p, pt((j + 1) / 12), 0.035, 0.035, D)
-      if (j) lamp(k, p[0], p[1] - 0.8, p[2])
+    for (const [x,y,z] of [a,b]) {
+      k.cyl(x,y/2,z,.091,y+.329,B,wood,12,.62)
+      socketFoot(k,[x,-.052,z],2.6)
+      for(const h of [.527,1.045,y-.15,y+.111])k.cyl(x,h,z,.101,.069,G,bronze,12,.86)
+      k.ball(x,y+.172,z,.084,.111,.084,0x3f4f49,bronze)
+    }
+    pipe(k,Array.from({length:13},(_,j)=>pt(j/12)),.015,D,6,2,wood)
+    for (let j = 1; j < 12; j++) {
+      const [x,y,z] = pt(j / 12)
+      k.cyl(x,y-.026,z,.017,.098,G,bronze,6)
+      lamp(k,x,y-.8,z)
     }
   }
   for (const x of [-12, 12]) {
-    k.box(x, 1.37, -4, 0.87, 1.52, 0.12, 0x1a4a5b, bronze)
+    const enamel=x<0?0x4e2831:0x1a4a5b
+    k.at(x,1.37,-4,0,()=>{
+      k.cyl(0,0,0,.507,.108,enamel,bronze,48)
+    },pi/2)
+    k.at(x,1.37,-4,0,()=>{
+      k.cyl(0,0,0,.563,.079,0x311c17,bronze,48)
+    },pi/2)
+    for(const r of [.496,.551])k.arch(x,1.37,-3.969,r,.021,.067,G,bronze,-pi,pi,36)
     for (const s of [-1, 1]) {
-      k.box(x + s * 0.42, 1.37, -3.91, 0.035, 1.53, 0.03, A, light)
+      const u=x+s*.623
+      socketFoot(k,[u,-.057,-4],1.28)
+      k.cyl(u,.714,-4,.039,1.432,0x355059,bronze,10)
+      k.cyl(u,1.328,-4,.056,.126,G,bronze,10)
+      k.beam([u,1.37,-4],[u-s*.103,1.37,-4],.062,.062,G,bronze,true)
     }
+    pipe(k,[[x-.623,1.37,-4],[x-.582,1.675,-4],[x-.398,1.897,-4],[x,2.013,-4],
+      [x+.398,1.897,-4],[x+.582,1.675,-4],[x+.623,1.37,-4]],.034,0x355059)
+    k.ball(x,2.061,-4,.082,.115,.082,G,bronze)
     k.at(x,1.37,-3.89,0,()=>{
+      k.frame.scale(new T.Vector3(.694,.694,.694))
       const mark=relief(k,0,Math.sign(x))
       if(x<0){
         mark([[0,-.53,.009],[0,-.16,.06],[0,.27,.052]],I,light)
@@ -308,41 +357,10 @@ function street() {
         mark([[-.028,.174],[-.114,.382],[.019,.58]],I,light,.024)
       }
     })
-    k.mod('Urn', x + 1, 0, -4, 0.84, 0.75, 0x324b56)
-    tree(k, x + 1, 0.75, -4, 1.12)
+    k.mod('Urn', x + 1.17, 0, -4, 0.84, 0.75, 0x324b56)
+    tree(k, x + 1.17, 0.75, -4, 1.12)
   }
   k.finish('streets')
-  for (let i = 0; i < 8; i++) {
-    const walker=animate(
-      k,
-      [0, 0, 0],
-      (b) => {
-        const cloth = pick([0x95454b, 0x354766, 0x6e988a, 0x806581])
-        b.cyl(0, 0.72, 0, 0.302, 0.67, cloth, 0, 12, 0.55)
-        b.cyl(0, 1.16, 0, 0.16, 0.29, cloth, 0, 12, 1.37)
-        b.cyl(0, 1.035, 0, 0.185, 0.093, B, wood, 12)
-        b.cyl(0, 0.41, 0, 0.312, 0.042, G, bronze, 12)
-        b.cyl(0, 1.319, 0, 0.21, 0.076, I, 0, 12, 0.52)
-        b.cyl(0, 1.37, 0, 0.087, 0.115, 0xd99869, 0, 9)
-        for (const s of [-1, 1]) {
-          b.beam([s * 0.172, 1.259, 0], [s * 0.291, 0.97, 0.05], 0.16, 0.16, cloth, 0, true)
-          b.beam([s * 0.291, 0.986, 0.05], [s * 0.233, 0.804, 0.13], 0.115, 0.11, I, 0, true)
-          b.ball(s * 0.233, 0.79, 0.13, 0.062, 0.065, 0.055, 0xd99869)
-          b.ball(s * 0.055, 1.479, 0.149, 0.019, 0.013, 0.016, B)
-          b.ball(s * 0.117, 1.459, -0.076, 0.076, 0.148, 0.113, B)
-          b.ball(s * 0.113, 0.058, 0.027, 0.099, 0.078, 0.143, B)
-        }
-        b.ball(0, 1.48, 0, 0.158, 0.194, 0.173, 0xd99869)
-        b.ball(0, 1.58, -0.04, 0.19, 0.166, 0.2, B)
-        for (const s of [-1, 1]) {
-          b.cyl(s * 0.11, 0.27, 0, 0.086, 0.58, D, 0, 7)
-          b.beam([s * 0.18, 1.23, 0], [s * 0.27, 0.72, 0.09], 0.146, 0.14, cloth, 0, true)
-        }
-      },
-      ()=>{},
-    )
-    walker.userData.walker=true
-  }
 }
 export function buildWorld({ copperCanopy = requestedCopperCanopy } = {}) {
   coast()

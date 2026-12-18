@@ -2,7 +2,7 @@
   "heroes": [
     {
       "id": "1001",
-      "displayName": "Kai",
+      "displayName": "Ren",
       "archetype": "melee",
       "weapon": "sword",
       "star": 1,
@@ -67,7 +67,7 @@
     },
     {
       "id": "1005",
-      "displayName": "Lyra",
+      "displayName": "Mira",
       "archetype": "ranged",
       "weapon": "bow",
       "star": 1,

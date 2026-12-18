@@ -1,10 +1,10 @@
 import { T, A, G, Kit, bronze, light } from './kit.ts'
 import type { Actor } from './cast.ts'
-import { frostArc, frostEcho, frostTail, RoxieFrost } from './roxie-frost.ts'
+import { frostArc, frostEcho, frostTail, ArcherFrost } from './archer-frost.ts'
 
 // Only the rendered trajectory order changes. Callers keep the untouched
 // accepted list for damage application, cooldowns and encounter progression.
-export function roxieLead<T extends {name:string}>(targets: readonly T[], slot: number, boss: string): readonly T[] {
+export function archerLead<T extends {name:string}>(targets: readonly T[], slot: number, boss: string): readonly T[] {
   if (slot !== 4) return targets
   const index = targets.findIndex(t => t.name === boss)
   if (index < 1) return targets
@@ -22,12 +22,12 @@ export class BowVfx {
   readonly root = new T.Group()
   readonly shots: Thread[] = []
   private readonly target = new T.Vector3()
-  private readonly frost = new RoxieFrost(capacity)
+  private readonly frost = new ArcherFrost(capacity)
   private echo: Echo | undefined
   private lastClock = -Infinity
   private disposed = false
   constructor() {
-    this.root.name = 'Roxie · celestial arrows'
+    this.root.name = 'Archer · celestial arrows'
     this.root.visible = false
     const kit = new Kit()
     // Meshes, not a painted sprite: the shaft and fletching hold up from all sides.

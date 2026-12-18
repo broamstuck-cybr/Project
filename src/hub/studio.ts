@@ -389,12 +389,13 @@ export function createViewerStudio(scene: T.Scene, { anchor, facing, subjects, p
   light(0xb4c8ee, 0.83, 3.25, 2.2, 3.4)
   light(0xe0edfa, 1.68, 1.6, 2.95, -3.12)
   key.castShadow = true
-  key.shadow.mapSize.set(384, 384)
+  key.shadow.mapSize.set(1024, 1024)
   Object.assign(key.shadow.camera, { left: -2.75, right: 2.75, top: 2.6, bottom: -2.6, near: .3, far: 10 })
   key.shadow.camera.updateProjectionMatrix()
   key.shadow.camera.layers.set(GALLERY)
-  key.shadow.normalBias = .012
-  key.shadow.bias = -.0002
+  key.shadow.normalBias = .026
+  key.shadow.bias = -.00035
+  key.shadow.radius = 1.8
 
   const release: Array<() => void> = []
   function share(o: T.Object3D, mask: number) {

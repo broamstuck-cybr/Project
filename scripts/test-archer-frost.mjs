@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { Group, Scene, PerspectiveCamera, Vector3 } from 'three'
-import { frostArc, frostEcho, frostTail, frostWindow, RoxieFrost } from '../src/hub/roxie-frost.ts'
-import { BowVfx, roxieLead } from '../src/hub/projectile.ts'
+import { frostArc, frostEcho, frostTail, frostWindow, ArcherFrost } from '../src/hub/archer-frost.ts'
+import { BowVfx, archerLead } from '../src/hub/projectile.ts'
 
 const encounter = Object.freeze([{name:'left'},{name:'the-current-boss'},{name:'right'},{name:'back'}])
-assert.deepEqual(roxieLead(encounter,4,'the-current-boss').map(x=>x.name),['the-current-boss','left','right','back'])
+assert.deepEqual(archerLead(encounter,4,'the-current-boss').map(x=>x.name),['the-current-boss','left','right','back'])
 assert.deepEqual(encounter.map(x=>x.name),['left','the-current-boss','right','back'])
-assert.equal(roxieLead(encounter,3,'the-current-boss'),encounter)
-assert.equal(roxieLead(encounter,4,'other-boss'),encounter)
-assert.equal(roxieLead(encounter,4,'left'),encounter)
+assert.equal(archerLead(encounter,3,'the-current-boss'),encounter)
+assert.equal(archerLead(encounter,4,'other-boss'),encounter)
+assert.equal(archerLead(encounter,4,'left'),encounter)
 
 assert.equal(frostWindow(-0.001, .23), null)
 assert.equal(frostWindow(.001, 0), null)
@@ -23,7 +23,7 @@ assert.deepEqual(frostArc(new Vector3(), from, goal, 1, .2).toArray(), goal.toAr
 assert.deepEqual(frostArc(new Vector3(), from, goal, .5, .2).toArray(), [2,3.2,5])
 
 const scene = new Scene()
-const fx = new RoxieFrost(1)
+const fx = new ArcherFrost(1)
 scene.add(fx.root)
 fx.begin()
 fx.nock(from, new Vector3(0,1,0), frostEcho * .38)
@@ -56,7 +56,7 @@ scene.add(bow.root, item)
 item.position.set(0,1.2,0)
 const camera = new PerspectiveCamera(50, 16/9, .1, 100)
 camera.lookAt(0,0,-1)
-const signature = bow.root.getObjectByName('Roxie · celestial frost release')
+const signature = bow.root.getObjectByName('Archer · celestial frost release')
 assert(signature && !signature.visible)
 const nock = signature.getObjectByName('Cyan frost facets and gold nock pins')
 const wake = signature.getObjectByName('Cross-section frost wakes')
@@ -108,4 +108,4 @@ bow.release({item}, camera, [], 41, 13, 4)
 bow.update(41.13, true)
 assert.equal(bow.root.parent, null)
 assert(!bow.root.visible)
-console.log('Roxie R synchronous release, deferred trail fan, reduced motion and cancellation passed (CPU only)')
+console.log('Archer R synchronous release, deferred trail fan, reduced motion and cancellation passed (CPU only)')

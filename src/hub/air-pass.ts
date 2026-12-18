@@ -1,3 +1,4 @@
+import { arcadeGLSL } from './roofs.ts'
 import { HarborVisibility } from './visibility.ts'
 import { Pass } from 'postprocessing'
 import * as T from 'three'
@@ -18,6 +19,7 @@ vec3 atPixel(vec2 uv){
 }
 `
 const integrate=reconstruction+/* glsl */`
+${arcadeGLSL}
 uniform highp sampler2DShadow keyShadow;
 uniform mat4 eyeWorld,eyeShadow;
 uniform bool contact,shafts;
@@ -50,7 +52,7 @@ float occlusion(vec3 p,vec2 px){
     blocked+=max(0.,(dot(v,n)-.008)*inversesqrt(r2)-.085)*max(0.,1.-4.8*r2);
     dir=mat2(-.791,.612,-.612,-.791)*dir;
   }
-  return min(.51,blocked*.169)*(1.-smoothstep(12.,28.,-p.z));
+  return min(.64,blocked*.215)*(1.-smoothstep(12.,28.,-p.z));
 }
 void main(){
   vec3 p=atPixel(st);
@@ -60,14 +62,23 @@ void main(){
   float lit=0.,local=0.;
   if(shafts) {
     vec3 ray=p/max(.0001,lengthToPixel);
-    float ds=min(lengthToPixel,46.)/24.;
+    float reach=min(lengthToPixel,41.);
     vec3 worldRay=mat3(eyeWorld)*ray;
     for(int k=0;k<8;k++)local+=column(worldRay,glow[k],lengthToPixel,1.68);
     local*=air*lamps*(1.98+.36*blueHour);
-    float phase=pow(max(0.,dot(worldRay,toKey)),5.);
+    float cosine=clamp(dot(worldRay,toKey),-1.,1.);
+    float phase=pow(max(0.,cosine),5.);
+    const float anisotropy=.55;
+    float mie=pow((1.-anisotropy)*(1.-anisotropy)/(1.+anisotropy*anisotropy-2.*anisotropy*cosine),1.5);
+    float shaft=0.;
+    float last=0.;
     float offset=fract(dot(gl_FragCoord.xy,vec2(.75487767,.56984029)));
-    for(int j=0;j<24;j++){
-      float s=(float(j)+offset)*ds;
+    for(int j=0;j<32;j++){
+      float fraction=(float(j)+1.)/32.;
+      float next=reach*fraction*(.53+.47*fraction);
+      float ds=next-last;
+      float s=last+offset*ds;
+      last=next;
       vec3 pos=ray*s;
       vec3 q=(eyeShadow*vec4(pos,1.)).xyz;
       if(all(greaterThan(q,vec3(0.)))&&all(lessThan(q,vec3(1.)))){
@@ -75,15 +86,21 @@ void main(){
         vec2 quay=eyeWorld[3].xz+worldRay.xz*s;
         vec2 fall=vec2(abs(quay.x)-7.,quay.y+19.9);
         float spray=exp(-dot(fall,fall)*.129-max(0.,alt)*.72);
-        float density=exp(-.085*max(0.,alt)-s*.028)*(1.+spray*4.7);
+        float vault=max(gardenCover(quay),cafeCover(quay))*(1.-smoothstep(4.,6.8,alt));
+        float saltAir=exp(-.106*max(0.,alt)-s*.050);
+        float density=saltAir*(.58+spray*4.8);
+        float visibility=texture(keyShadow,q-vec3(0.,0.,.00022));
+        shaft+=smoothstep(.12,.92,visibility)*vault*exp(-s*.075)*smoothstep(-.1,1.1,alt)*ds;
         // Thin, illuminated maritime haze: local to the lowest street and the
         // spray inlets. The sampled key shadow still gates every contribution.
         float lowAir=exp(-.67*max(0.,alt))*smoothstep(-1.6,-.2,alt);
         density+=blueHour*.69*lowAir*exp(-s*.043);
-        lit+=texture(keyShadow,q-vec3(0.,0.,.00022))*density;
+        lit+=visibility*density*ds;
       }
     }
-    lit*=ds*air*(.085+(.73+.23*blueHour)*phase);
+    lit*=air*(.098+.56*phase+.25*blueHour*phase);
+    lit+=air*shaft*(.35+1.55*phase+3.25*mie);
+    lit=lit/(1.+lit*2.2);
   }
   gl_FragColor=vec4(lit,shade,local,-p.z);
 }`
@@ -103,14 +120,15 @@ void main(){
     vec4 f=texelFetch(medium,tap,0);
     vec2 d=vec2(tap)-g;
     float dw=(z-f.a)/(.035+.023*z);
-    float w=exp(-dot(d,d)*.98)/(1.+dw*dw);
+    float w=exp(-dot(d,d)*1.14)/(1.+dw*dw*2.);
     count+=w;
     sum+=f.rgb*w;
   }
   sum/=count;
-  float protect=smoothstep(.48,1.7,max(c.r,max(c.g,c.b)));
+  float protect=smoothstep(.42,1.38,max(c.r,max(c.g,c.b)));
   c.rgb*=1.-sum.y*(1.-protect);
-  c.rgb+=(sum.x*beam+sum.z*vec3(1.,.405,.129))*(1.-.85*protect);
+  vec3 haze=sum.x*beam+sum.z*vec3(1.,.405,.129);
+  c.rgb+=haze*(1.-protect)*(1.-protect)/(1.+.72*max(haze.r,max(haze.g,haze.b)));
   gl_FragColor=c;
 }`
 
@@ -150,7 +168,10 @@ export class CoastalAirPass extends Pass {
     const u=this.field.uniforms
     this.shadowMatrix.multiplyMatrices(shadow.matrix,this.lens.matrixWorld)
     this.toKey.subVectors(this.key.position,this.key.target.position).normalize()
-    this.tint.copy(this.key.color).multiplyScalar(this.key.intensity*.53)
+    this.tint.copy(this.key.color).multiplyScalar(this.key.intensity*.41)
+    const warmth=T.MathUtils.smoothstep(this.key.color.r-this.key.color.b,0,.45)
+    this.tint.g*=1-.045*warmth
+    this.tint.b*=1-.13*warmth
     u.keyShadow!.value=shadow.map?.depthTexture??null
     u.contact!.value=this.contact
     u.shafts!.value=this.shafts&&renderer.shadowMap.enabled&&!!shadow.map

@@ -3,12 +3,10 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 
-export const isOnDemandAsset = (path, files={}) => path.startsWith('districts/') || /^assets\/coast_4k_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(path) ||
+export const isOnDemandAsset = path => path.startsWith('districts/') || /^assets\/coast_4k_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(path) ||
   /^assets\/three-vrm\.module-[A-Za-z0-9_-]+\.js$/.test(path) ||
   (path.startsWith('models/') && path !== 'models/catalog.json') ||
-  /^assets\/(Kai|Lyra|Sena|Iris)-[A-Za-z0-9_-]+\.vrm$/.test(path) ||
-  ['Lyra','Kai'].some(name => path.startsWith('assets/' + name + '-') &&
-    ['vrm','glb'].some(ext => Object.hasOwn(files, 'models/characters/' + name + '.' + ext)))
+  /^assets\/(Ren|Mira|Yuna|Orla)-[A-Za-z0-9_-]+\.vrm$/.test(path)
 const digest = data => createHash('sha256').update(data).digest('hex')
 export function hubManifest() {
   const base = '.cache/hub-build'
@@ -18,9 +16,9 @@ export function hubManifest() {
       new Set(catalog.files).size !== catalog.files.length) throw Error('Unreviewed model catalog entry')
   for (const key of catalog.files) list.push('models/' + key)
   for (const file of readdirSync(join(base,'assets'))) {
-    if (!/^(hub|Lyra|Kai|Iris|Sena|coastal|rapier_wasm3d_bg)-[A-Za-z0-9_-]+\.(js|css|glb|vrm|wasm)$/.test(file) &&
+    if (!/^(hub|Mira|Ren|Orla|Yuna|coastal|rapier_wasm3d_bg)-[A-Za-z0-9_-]+\.(js|css|glb|vrm|wasm)$/.test(file) &&
         !/^three(?:-vrm)?\.module-[A-Za-z0-9_-]+\.js$/.test(file) &&
-        !/^detail_(stone|wood)-[A-Za-z0-9_-]+\.webp$/.test(file) &&
+        !/^detail_(stone|wood|alloy|salt)-[A-Za-z0-9_-]+\.webp$/.test(file) &&
         !/^coast_(2k|4k)_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(file))
       throw Error('Unreviewed game asset')
     list.push('assets/' + file)

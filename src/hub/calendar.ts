@@ -1,5 +1,6 @@
 import calendar from '../data/tide_calendar.json' with { type:'json' }
 import { T, scene } from './kit.ts'
+import { courierFlock } from './heron.ts'
 import { zones } from './landmarkLayout.ts'
 import { settings } from './state.ts'
 import type { Game } from './game.ts'
@@ -20,7 +21,8 @@ export function timetable(i:number,h:number,rain:number,t:number) {
   const rest=(i===3?-.085:i===4?.085:0)
   const duty=(h>=6+i*.34&&h<19+i*.59)||(i===1||i===5)
   const walking=duty&&rain<.48
-  const cycle=t*(.47+.029*i)+i*2.1
+  const rate=.47+.029*i
+  const cycle=t*rate+i*2.1
   const length=(i===3||i===4?.072:.143)
   const a=.39+i*Math.PI/4+rest
   const pace=walking?Math.sin(cycle):0
@@ -28,62 +30,53 @@ export function timetable(i:number,h:number,rain:number,t:number) {
   return {x:11.92*Math.sin(bearing),z:11.92*Math.cos(bearing),
     yaw:bearing+(walking?Math.PI/2+Math.PI*(.5-.5*Math.tanh(Math.cos(cycle)*6)):Math.PI),
     present:duty&&(rain<.48||(rain<.85&&i%3===0)),
-    stride:walking?Math.cos(cycle)*Math.sin(5.3*t+i):0}
+    speed:walking?11.92*length*rate*Math.abs(Math.cos(cycle)):0}
 }
-export function residents(){
-  const people=scene.children.filter(c=>c.userData.walker)
-  if(!people[0])throw Error('Missing promenade residents')
-  // Same tailoring and materials for the eight pedestrians. Their transforms
-  // and walk phase are per instance, including in the shadow pass.
-  const groups=(people[0].children as T.Mesh[]).map(source=>{
-    const geom=source.geometry.clone()
-    const phase=new T.InstancedBufferAttribute(new Float32Array(people.length),1)
-    geom.setAttribute('stride',phase)
-    const mat=source.material as T.MeshStandardMaterial
-    const fabric=mat.clone()
-    const animate=(src:string)=>'attribute float stride;\n'+src.replace('#include <begin_vertex>',
-      `#include <begin_vertex>
-      float limb=(1.-smoothstep(.12,.68,position.y))*sign(position.x);
-      transformed.z+=.207*limb*stride;
-      transformed.y+=.048*abs(limb*stride);`)
-    fabric.defines={...mat.defines}
-    fabric.customProgramCacheKey=()=>mat.customProgramCacheKey()+'pedestrian'
-    fabric.onBeforeCompile=(shader,r)=>{mat.onBeforeCompile(shader,r);shader.vertexShader=animate(shader.vertexShader)}
-    const o=new T.InstancedMesh(geom,fabric,people.length)
-    const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
-    depth.onBeforeCompile=shader=>{shader.vertexShader=animate(shader.vertexShader)}
-    o.customDepthMaterial=depth
-    o.castShadow=o.receiveShadow=true
-    o.frustumCulled=false
-    o.name='Quay walkers'
-    o.setColorAt(0,new T.Color())
-    scene.add(o)
-    return {o,phase}
-  })
-  for(const old of people){old.removeFromParent();old.traverse(obj=>{if(obj instanceof T.Mesh)obj.geometry.dispose()})}
+
+function step(t:number){
+  return t<.5 ? 1.-4.*t : 2.*T.MathUtils.smoothstep(t,.5,1)-1.
+}
+
+export function residents(connect:(m:T.MeshStandardMaterial,k:number)=>void){
+  const count=8
+  const {flock,stride,sway}=courierFlock(count,connect)
+  scene.add(flock)
   const temp=new T.Object3D(),tone=new T.Color()
-  let last=-1
+  let last=-1,shadowTick=-1
   return (h:number,rain:number,t:number,eye:T.Vector3)=>{
-    let n=0
-    for(let i=0;i<people.length;i++){
+    let n=0,mask=0,near=false
+    for(let i=0;i<count;i++){
       const w=timetable(i,h,rain,t)
-      // Suppress a close obstruction before the lens crosses the pedestrian.
-      if(!w.present||Math.hypot(eye.x-w.x,eye.z-w.z,eye.y-1)<2.15)continue
-      temp.position.set(w.x,.007,w.z)
+      const dist=Math.hypot(eye.x-w.x,eye.z-w.z,eye.y-1)
+      if(!w.present||dist<1.36)continue
+      mask|=1<<i
+      if(dist<6&&w.speed>.05)near=true
+      temp.position.set(w.x,.004,w.z)
       temp.rotation.y=w.yaw
-      temp.scale.setScalar(.955+i*.013)
+      const scale=.91+i*.024
+      temp.scale.setScalar(scale)
       temp.updateMatrix()
-      tone.setHex([0xffdad0,0xc6dcff,0xffe6c1,0xd8fff2][i%4]!)
-      for(const {o,phase} of groups){
-        o.setMatrixAt(n,temp.matrix);o.setColorAt(n,tone);phase.setX(n,w.stride)
-      }
+      tone.setHex([0xffe6d2,0xc4e2ff,0xfff3db,0xd2f7eb][i%4]!)
+      flock.setMatrixAt(n,temp.matrix)
+      flock.setColorAt(n,tone)
+
+      const rate=1.04+.052*i
+      const phi=(t*rate+i*.27)%1, opposite=(phi+.5)%1
+      const reach=w.speed/(4*rate*scale)
+      const lift=.54*reach*Math.sin(2*Math.PI*phi)**2
+      stride.setXYZW(n,step(phi)*reach,phi>.5?lift:0,step(opposite)*reach,opposite>.5?lift:0)
+      const breath=settings['Reduced motion']?0:Math.sin(t*1.8+i*2.12)
+      sway.setXY(n,.14*lift+.005*breath,.013*breath-.24*lift)
       n++
     }
-    for(const {o,phase} of groups){
-      o.count=n;o.instanceMatrix.needsUpdate=true;o.instanceColor!.needsUpdate=true;phase.needsUpdate=true
-    }
-    const change=n!==last
-    last=n
+    flock.count=n
+    flock.visible=n>0
+    flock.instanceMatrix.needsUpdate=flock.instanceColor!.needsUpdate=true
+    stride.needsUpdate=sway.needsUpdate=true
+    const tick=Math.floor(t*7)
+    const change=mask!==last||(near&&tick!==shadowTick)
+    shadowTick=tick
+    last=mask
     return {count:n,change}
   }
 }

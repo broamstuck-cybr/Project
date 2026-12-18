@@ -1,3 +1,4 @@
+import { gallery, moulding, railRun } from './ironwork.ts'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { sites, socketPosition, type Site } from './landmarkLayout.ts'
@@ -280,9 +281,12 @@ export class Kit {
     n = 48,
   ) {
     const step = (b - a) / n
+    const width = 2 * Math.tan(step / 2) * (r + d * 0.46)
+    const baked = (k === stone || k === tiles || k === wood) && Math.max(width, h, d) > 1.8
+    if (!baked) return moulding(this, x, y, z, r, h, d, c, k, a, b, n)
     for (let i = 0; i < n; i++) {
       const t = a + step * (i + 0.5)
-      this.at(x, y, z, t, () => this.box(0, 0, r, 2 * Math.tan(step / 2) * (r + d * 0.46), h, d, c, k))
+      this.at(x, y, z, t, () => this.box(0, 0, r, width, h, d, c, k))
     }
   }
   arch(
@@ -309,26 +313,10 @@ export class Kit {
     this.box(x, y + h - 0.09, z, w * 1.4, 0.18, w * 1.4, C)
   }
   rail(a: P, b: P, timber = false) {
-    const len = v(a).distanceTo(v(b)),
-      n = Math.ceil(len / (timber ? 0.48 : 0.47)),
-      k = timber ? wood : 0
-    this.beam([a[0], a[1] + 0.12, a[2]], [b[0], b[1] + 0.12, b[2]], 0.16, 0.15, timber ? W : C, k)
-    this.beam([a[0], a[1] + 0.98, a[2]], [b[0], b[1] + 0.98, b[2]], timber ? 0.13 : 0.17, timber ? 0.13 : 0.16, timber ? W : C, k, timber)
-    for (let i = 0; i < n; i++) {
-      const { x, y, z } = v(a).lerp(v(b), i / n)
-      if (i % 7 === 0) {
-        this.box(x, y + 0.53, z, 0.24, 1.06, 0.24, timber ? B : C, k)
-        if (timber) this.ball(x, y + 1.09, z, 0.095, 0.08, 0.095, G, bronze)
-      } else if (timber) {
-        this.cyl(x, y + 0.53, z, 0.042, 0.91, W, k, 10)
-      } else {
-        this.mod('Baluster', x, y + 0.2, z, 0.24, 0.72, I, 0, 1)
-      }
-    }
+    railRun(this, a, b, timber)
   }
-  balustrade(r: number, h: number, a = -pi, b = pi, n = 32, timber = false) {
-    const p = (t: number): P => [r * sin(t), h, r * cos(t)]
-    circle(n, (t) => this.rail(p(t), p(t + (b - a) / n), timber), a, b)
+  balustrade(r: number, h: number, a = -pi, b = pi, n = 32) {
+    gallery(this, r, h, a, b, n)
   }
   // Origin is the low landing. Local -Z is uphill.
   stairs(w: number, run: number, rise: number, timber = false) {

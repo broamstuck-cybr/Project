@@ -1,47 +1,55 @@
 import { T, green, materials, scene } from './kit.ts'
 
-// A curved, five-petalled corolla. The branch clumps remain the conservative
-// shadow / transport hull. These small two-sided facets only catch light.
 function flower() {
-  const xyz:number[]=[],rgb:number[]=[]
+  const xyz:number[]=[],rgb:number[]=[],ix:number[]=[]
   for(let i=0;i<5;i++){
     const angle=i*Math.PI*.4
-    const fan=(u:number,v:number,y:number,tint:number)=>{
-      xyz.push(u*Math.cos(angle)-v*Math.sin(angle),y,v*Math.cos(angle)+u*Math.sin(angle))
-      rgb.push(1,.42+.55*tint,.35+.64*tint)
+    const petal=(u:number,v:number,y:number,tint:number)=>{
+      xyz.push(u*Math.cos(angle)-v*Math.sin(angle),y+.05*Math.sin(3*i)*u,v*Math.cos(angle)+u*Math.sin(angle))
+      rgb.push(1,.4+.6*tint,.32+.67*tint)
+      return xyz.length/3-1
     }
+    const root=petal(0,0,.03,0)
+    const fold=petal(.6,0,.08,.54)
+    const notch=petal(.91,0,.24,1)
     for(const side of [-1,1]){
-      fan(.04,0,.03,0);fan(.57,side*.36,.28,.65);fan(.71,0,.12,.62)
-      fan(.71,0,.12,.62);fan(.57,side*.36,.28,.65);fan(1,side*.11,.46,1)
+      const lip=petal(.43,side*.26,.19,.39)
+      const flare=petal(.74,side*.34,.31,.75)
+      const tip=petal(.96,side*.18,.3,1)
+      if(side===1)ix.push(root,lip,fold, fold,lip,flare, fold,flare,tip, fold,tip,notch)
+      else ix.push(root,fold,lip, fold,flare,lip, fold,tip,flare, fold,notch,tip)
     }
+    ix.push(petal(0,0,.23,.14),petal(.18,.131,.11,-.26),petal(.18,-.131,.11,-.26))
   }
   const geometry=new T.BufferGeometry()
+  geometry.setIndex(ix)
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
   geometry.setAttribute('uv1',new T.Float32BufferAttribute(new Float32Array(xyz.length/3*2).fill(-1),2))
   geometry.computeVertexNormals()
   return geometry
 }
-type Crown={matrix:T.Matrix4;radius:number;color:T.Color;center:T.Vector3}
 
+type Crown={matrix:T.Matrix4;radius:number;color:T.Color;center:T.Vector3}
 export function blossomLayer(crowns:Crown[]){
   const blooms=crowns.filter(c=>c.color.r>c.color.g*1.3&&c.color.r>.43&&c.center.y>0)
-  const cluster=new T.InstancedMesh(flower(),materials[green]!,blooms.length*8)
-  const world=new T.Matrix4(), up=new T.Vector3(0,1,0)
+  const cluster=new T.InstancedMesh(flower(),materials[green]!,blooms.length*4)
+  const up=new T.Vector3(0,1,0)
   const stem=new T.Object3D(),offset=new T.Vector3()
   const accents=blooms.map(({matrix,radius,color,center},index)=>{
     const transforms=[]
-    for(let i=0;i<8;i++){
+    const shrub=radius<.28&&center.y<1.38
+    for(let i=0;i<4;i++){
       const phi=index*31.61+i*2.39996
-      const y=.91-.165*i
+      const y=.92-.21*i
       offset.set(Math.sin(phi)*Math.sqrt(1-y*y),y,Math.cos(phi)*Math.sqrt(1-y*y))
-      stem.position.copy(offset).multiplyScalar(.88).applyMatrix4(matrix)
-      stem.quaternion.setFromUnitVectors(up,offset)
-      stem.scale.setScalar(Math.min(.091,radius*(.165+.041*Math.cos(phi*5))))
+      stem.position.copy(offset).multiplyScalar(shrub ? .62 : .67).applyMatrix4(matrix)
+      stem.quaternion.setFromUnitVectors(up,offset.transformDirection(matrix))
+      stem.scale.setScalar(Math.min(.073,radius*(.183+.04*Math.cos(phi*5))))
       stem.updateMatrix()
-      transforms.push(world.copy(stem.matrix).clone())
+      transforms.push(stem.matrix.clone())
     }
-    const tint=color.b>.21?0xffc7d4:0xffc478
+    const tint=color.b>.21?0xffd9dd:0xffc478
     return {center,transforms,tone:color.clone().lerp(new T.Color(tint),.87)}
   })
   cluster.name='Coastal flowers'
@@ -54,7 +62,7 @@ export function blossomLayer(crowns:Crown[]){
     for(const {center,transforms,tone} of accents){
       const dist=eye.distanceToSquared(center)
       if(dist>28**2)continue
-      const count=dist<11**2?8:dist<19**2?4:2
+      const count=dist<11**2?4:dist<19**2?2:1
       for(let i=0;i<count;i++){
         cluster.setMatrixAt(n,transforms[i]!)
         cluster.setColorAt(n++,tone)

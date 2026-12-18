@@ -6,14 +6,14 @@ import { listModelFiles, readLocalModel } from '../tools/hub/modelFiles.ts'
 import { isModelKey, validateModelBytes } from '../src/hub/modelPolicy.ts'
 
 const root = mkdtempSync(join(tmpdir(),'sanctuary-model-policy-'))
-const from = 'src/hub/kit/Lyra.vrm'
+const from = 'src/hub/kit/Mira.vrm'
 try {
   for (const folder of ['characters','landmarks','animations']) mkdirSync(join(root,folder))
   assert.deepEqual(listModelFiles(root),[])
-  assert(!isModelKey('../Lyra.glb'))
-  assert(!isModelKey('characters/lyra.glb'))
+  assert(!isModelKey('../Mira.glb'))
+  assert(!isModelKey('characters/mira.glb'))
   assert(!isModelKey('textures/anything'))
-  for (const slot of ['characters/Lyra.glb','landmarks/portal.glb','animations/Idle.glb']) {
+  for (const slot of ['characters/Mira.glb','landmarks/portal.glb','animations/Idle.glb']) {
     copyFileSync(from,join(root,slot))
     assert(readLocalModel(slot, root).byteLength > 100)
   }
@@ -37,7 +37,7 @@ try {
   assert.throws(()=>validateModelBytes(pack({...original,images:[{uri:'example.png'}]})),/embedded/)
   assert.throws(()=>validateModelBytes(pack({...original,extensions:{future:{uri:'example.png'}}})),/embedded/)
   assert.throws(()=>validateModelBytes(new Uint8Array(bytes.subarray(0,-1)).buffer),/container/)
-  symlinkSync(from,join(root,'characters/Kai.glb'))
+  symlinkSync(from,join(root,'characters/Ren.glb'))
   assert.throws(()=>listModelFiles(root),/regular local model/)
 } finally { rmSync(root,{recursive:true,force:true}) }
 console.log('Allowlisted embedded glTF, traversal and symlinks, valid/invalid containers passed')

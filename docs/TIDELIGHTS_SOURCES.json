@@ -26,7 +26,7 @@
       "source": "https://github.com/madjin/vrm-samples/tree/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta",
       "license": "CC0",
       "credit": "scripts/pack-companions.mjs",
-      "use": "Rigged CC0 VRM 0.x humanoid models packed into src/hub/kit/{Kai,Lyra,Sena,Iris}.vrm."
+      "use": "Rigged CC0 VRM humanoid models packed into src/hub/kit/{Mira,Orla,Ren,Yuna}.vrm with custom procedural tailoring and relic rigging."
     },
     {
       "source": "https://github.com/J-Ponzo/gltf-universal-animation-library/tree/e24c23cf2a1323488a3faa226ea7ea21f644b73e/glTF",

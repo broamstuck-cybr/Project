@@ -1,3 +1,4 @@
+import { winterGarden, teaRoom, magnoliaHeart, chalkboard } from './winter-garden.ts'
 import { relief } from './tracery.ts'
 import { carve, pennant } from './ornament.ts'
 import {
@@ -180,11 +181,10 @@ export function garden() {
     [0.66, 0.78, A],
   ] as const)
     k.cyl(0, y, 1, r, 0.2, c, c === A ? light : 0)
-  animate(k,'Crystal',b=>{
-    b.add(new T.SphereGeometry(1,16,12),0,-.192,0,.298,.355,.296,0xffb99f,light)
-    for(const [x,y,z] of [[-.15,.49,0],[.26,.212,-.12],[.03,.86,.19]] as const)
-      b.ball(x,y,z,.064,.089,.064,0xf7d7ae,light)
-  },(g,t)=>{g.position.y+=.092*sin(t);g.rotation.y=-t*.28})
+  animate(k, 'Crystal', magnoliaHeart, (g,t) => {
+    g.position.y += .092 * sin(t)
+    g.rotation.y = -t * .28
+  })
   animate(
     k,
     'Rings',
@@ -198,6 +198,7 @@ export function garden() {
     (g, t) => (g.rotation.y = .22*t),
   )
   carve(k)
+  winterGarden(k)
   k.finish('garden')
 }
 function stall(k: Kit, x: number, z: number, a: number) {
@@ -289,6 +290,7 @@ export function cafe() {
   const k = landmark('cafe'),
     { width: w, upper: h, height: t } = plan.cafe
   for (const y of [0, h]) {
+    teaRoom(k, y)
     const width = y ? w - 3.9 : w,
       x = y ? -1.95 : 0
     k.box(x, y - 0.24, 0, width, 0.46, 7.52, B, wood)
@@ -377,6 +379,7 @@ export function cafe() {
       k.box(0, 0, 0, 0.68, 0.86, 0.038, B, wood)
       k.box(0, 0, 0.021, 0.58, 0.76, 0.01, 0x222629, stone)
       k.box(0, 0.24, 0.027, 0.34, 0.025, 0.006, G, bronze)
+      chalkboard(k)
     }, -0.14)
   })
 
@@ -386,13 +389,14 @@ export function cafe() {
       k.add(bistroPedestalGeo, x, y, 1.56, 1, 1, 1, B, wood)
       k.cyl(x, y + 0.78, 1.56, 0.74, 0.045, W, wood, 20)
       k.cyl(x, y + 0.79, 1.56, 0.75, 0.022, G, bronze, 20)
-      // Ribbed scalloped bistro parasol with wooden ribs & brass finial
-      k.cyl(x, y + 1.38, 1.56, 0.032, 2.74, B, wood, 10)
-      k.add(parasolCanopyGeo, x, y + 2.28, 1.56, 1, 1, 1, idx % 2 ? 0xa34b38 : 0xe0d2bc)
-      k.cyl(x, y + 2.73, 1.56, 0.042, 0.08, G, bronze, 10, 0.4)
-      for (let rib = 0; rib < 8; rib++) {
-        const ra = (rib * pi) / 4
-        k.beam([x, y + 2.61, 1.56], [x + cos(ra) * 1.32, y + 2.31, 1.56 + sin(ra) * 1.32], 0.022, 0.024, B, wood)
+      if (y) {
+        k.cyl(x, y + 1.38, 1.56, 0.032, 2.74, B, wood, 10)
+        k.add(parasolCanopyGeo, x, y + 2.28, 1.56, 1, 1, 1, idx % 2 ? 0xa34b38 : 0xe0d2bc)
+        k.cyl(x, y + 2.73, 1.56, 0.042, 0.08, G, bronze, 10, 0.4)
+        for (let rib = 0; rib < 8; rib++) {
+          const ra = (rib * pi) / 4
+          k.beam([x, y + 2.61, 1.56], [x + cos(ra) * 1.32, y + 2.31, 1.56 + sin(ra) * 1.32], 0.022, 0.024, B, wood)
+        }
       }
       // Turned-leg bistro chairs with upholstered cushions & curved slatted backs
       for (const s of [-1, 1]) {
@@ -421,9 +425,7 @@ export function cafe() {
       k.cyl(x - 0.08, y + 0.91, 1.72, 0.05, 0.018, G, bronze, 10)
     }
   carve(k)
-  const out = k.finish('cafe')
-  // WHY: Keep flush brass trim/tableware out of the shadow pass so draw calls stay inside the High preset budget.
-  for (const child of out.children) if (child.userData.kind === bronze) child.castShadow = false
+  k.finish('cafe')
 }
 export function pergola() {
   const k = landmark('pergola'),

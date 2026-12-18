@@ -1,3 +1,4 @@
+import { railRun } from './ironwork.ts'
 import { type Kit, C, I, B, G, bronze, wood, pi, sin, cos, circle, light } from './kit.ts'
 import { relief } from './tracery.ts'
 
@@ -28,8 +29,9 @@ function observatory(k:Kit) {
     k.beam([0,12.13,6.46],[0,13.42,7.38],.29,.31,I,0)
     k.beam([0,11.84,6.68],[0,13.47,7.54],.065,.091,G,bronze)
     if(i%3===0){
-      k.cyl(0,14.82,7.21,.13,.87,I,0,8,.76)
-      k.cyl(0,15.48,7.21,.128,.56,G,bronze,8,.04)
+      k.cyl(0,14.696,7.21,.126,.998,I,0,12,.76)
+      for(const y of [14.38,15.12,15.196])k.cyl(0,y,7.21,.129,.058,G,bronze,12,.94)
+      k.ball(0,15.317,7.21,.111,.152,.111,0x369093,bronze)
     }
   }))
 }
@@ -62,6 +64,7 @@ function armory(k:Kit){
       k.box(x*s,y-.159,4.025,.355,.18,.246,gilt,bronze)
   }
   for(const s of sides){
+    railRun(k,[s*2.814,.11,6.56],[s*2.814,1.31,4.18],false,true)
     for(const x of [3.34,6.21])for(const y of [1.2,6.2]){
       k.arch(s*x,y+2.67,2.26,1.057,.09,.11,G,bronze,-pi/2,pi/2,20)
       for(const j of [-1,1])k.box(s*x+j*.58,y+1.6,2.274,.036,2.54,.069,gilt,bronze)
@@ -140,7 +143,7 @@ export function carve(k:Kit) {
     case 'rift':
       for(const sign of sides){
         k.box(sign*5,6.24,1.24,1.85,.81,.21,enamel,bronze)
-        k.beam([sign*3.78,.24,13.625],[sign*3.78,5.44,5.3],.098,.093,G,bronze)
+        k.beam([sign*3.78,.24,13.625],[sign*3.78,5.44,5.3],.057,.057,G,bronze,true)
       }
       break
     case 'spire':observatory(k);break

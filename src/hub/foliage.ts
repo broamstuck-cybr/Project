@@ -1,13 +1,11 @@
-import { isAutumnPigment, slenderAutumnTuft } from './autumn-leaves.ts'
+import { leafAtlas, sprays } from './sprays.ts'
 import { blossomLayer } from './blossoms.ts'
 import { T, green, scene, materials } from './kit.ts'
 
-// Group all stationary canopies by projected size. The bake always sees every folded leaf.
-// A shadow-casting tree just beyond the edge still needs its coarse crown.
+// WHY: Retain coarse off-camera branches for the shadow map.
 export function foliageLOD() {
   const entries: { matrix: T.Matrix4; color: T.Color; previewColor?: T.Color; radius: number; center: T.Vector3; detail: number }[] =
     []
-  let high: T.BufferGeometry | undefined
   const originals: T.InstancedMesh[] = []
   scene.traverse((node) => {
     if (
@@ -16,7 +14,6 @@ export function foliageLOD() {
       node.parent?.name === 'sea stacks'
     )
       return
-    high = node.geometry
     originals.push(node)
     for (let i = 0; i < node.count; i++) {
       const matrix = new T.Matrix4(),
@@ -34,29 +31,22 @@ export function foliageLOD() {
       })
     }
   })
-  if (!high) return () => {}
+  if (!originals.length) return () => {}
   originals.forEach((o) => {
     o.removeFromParent()
     o.dispose()
   })
   const flowers=blossomLayer(entries)
-  const coarse = new T.IcosahedronGeometry(0.88, 1)
-  const mid = new T.IcosahedronGeometry(0.84, 1)
-  for (const g of [coarse, mid]) {
-    const p = g.getAttribute('position'),
-      n = g.getAttribute('normal')
-    const rgb = []
-    for (let i = 0; i < p.count; i++) {
-      const v = new T.Vector3().fromBufferAttribute(p, i).normalize()
-      n.setXYZ(i, v.x, v.y, v.z)
-      const light = 0.77 + 0.18 * v.y
-      rgb.push(light, light, light)
-    }
-    g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
-    g.setAttribute('uv1', new T.Float32BufferAttribute(new Float32Array(p.count * 2).fill(-1), 2))
-  }
-  const batches = [coarse, mid, high, slenderAutumnTuft()].map((g, i) => {
-    const o = new T.InstancedMesh(g, materials[green]!, entries.length)
+  const base = materials[green]!
+  const canopy = base.clone()
+  canopy.map = leafAtlas()
+  canopy.alphaTest = .34
+  canopy.roughness = .73
+  canopy.defines = {...base.defines}
+  canopy.onBeforeCompile = base.onBeforeCompile
+  canopy.customProgramCacheKey = () => base.customProgramCacheKey() + 'sprays'
+  const batches = [sprays(5), sprays(12), sprays(9,true)].map((g,i) => {
+    const o = new T.InstancedMesh(g, canopy, entries.length)
     o.name = 'Foliage LOD ' + i
     o.setColorAt(0, new T.Color())
     o.frustumCulled = false
@@ -93,9 +83,9 @@ export function foliageLOD() {
       if (!direct && !mirror && dist > 36) continue
       const radius = ((direct ? 1 : mirror ? 0.55 : 0) * scale * e.radius) / dist
       // Hysteresis prevents flicker around a threshold during a slow orbit.
-      e.detail = radius > (e.detail === 2 ? 8 : 10) ? 2 : radius > (e.detail > 0 ? 3 : 4) ? 1 : 0
-      const fineCrown = e.detail===2 && isAutumnPigment(e.color)
-      const mesh = batches[fineCrown ? 3 : e.detail]!
+      e.detail = radius > (e.detail ? 6 : 8) ? 1 : 0
+      const planter = e.detail && e.radius<.28 && e.center.y<1.38
+      const mesh = batches[planter ? 2 : e.detail]!
       mesh.setMatrixAt(mesh.count, e.matrix)
       mesh.setColorAt(mesh.count++, e.previewColor ?? e.color)
     }

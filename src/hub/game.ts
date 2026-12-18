@@ -1,6 +1,6 @@
 import { enableSoundscape } from './soundscape.ts'
 import { Impact } from './impact.ts'
-import { BowVfx, roxieLead } from './projectile.ts'
+import { BowVfx, archerLead } from './projectile.ts'
 import { T, plan, scene, pi, tau, sin, cos, Kit, A, G, light, bronze } from './kit.ts'
 import { ground } from './world.ts'
 import { cinematic } from './cinema.ts'
@@ -92,7 +92,7 @@ export class Game {
   yaw = 0
   pitch = 0.18
   dist = 4.5
-  hour = 18.5
+  hour = 16.5
   speed = 0
   elevation = 0
   vy = 0
@@ -365,7 +365,7 @@ export class Game {
     tone(213 + slot * 95, 0.13 * settings.Effects, 0.34)
     const targets = this.wave < 0 ? [] :
       this.foes.filter(f => f.visible && f.position.distanceTo(this.player) <= move.reach)
-    if (this.active === 1) this.bow.release(this.actors[1]!, this.camera, roxieLead(targets,slot,stage.boss).map(f => {
+    if (this.active === 1) this.bow.release(this.actors[1]!, this.camera, archerLead(targets,slot,stage.boss).map(f => {
       const at = f.position.clone()
       at.y += f.scale.y * 1.04
       return at
@@ -617,7 +617,14 @@ export class Game {
         .multiplyScalar(dist)
         .add(look)
       if (exhibit) {
-        const offset = dist * Math.tan((fov * pi) / 360) * cam.aspect * 0.362
+        const halfHeight=dist*Math.tan(fov*pi/360)
+        const portrait=cam.aspect<.8
+        const offset=portrait ? 0 : halfHeight*cam.aspect*.362
+        if(portrait){
+          const lift=dist<1?.62:dist<2?.48:0
+          look.y-=lift*halfHeight
+          dest.y-=lift*halfHeight
+        }
         look.x -= offset * cos(yaw)
         dest.x -= offset * cos(yaw)
         look.z += offset * sin(yaw)

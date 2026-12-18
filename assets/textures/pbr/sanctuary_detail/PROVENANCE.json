@@ -19,6 +19,26 @@
       ],
       "bytes": 829808,
       "sha256": "51e3c597eb1f72fd5e8592ea9de7c4fb8cbf3cd9ce15804f46acbe6dd47afc27"
+    },
+    "detail_alloy.webp": {
+      "source": "https://polyhaven.com/a/metal_plate_02",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "channels": "RG normal XY, B roughness, A metal coverage × occlusion",
+      "bytes": 642954,
+      "sha256": "6e011c7c3b808d54caba168bc2e216d91aef3199345d4fdaab09b589b1f8dc62"
+    },
+    "detail_salt.webp": {
+      "source": "https://polyhaven.com/a/mossy_rock",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "channels": "RG normal XY, B occlusion, A mineral density",
+      "bytes": 1396414,
+      "sha256": "49186ee5176d901016af392421723b81f523083e175208c867c2db747ee0991a"
     }
   }
 }
