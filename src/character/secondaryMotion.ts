@@ -163,8 +163,8 @@ export function secondaryMotion(model: T.Object3D, rig: Rig, vrm?: VRM) {
       if (flare > .005 && (j.kind === 'skirt' || j.kind === 'ribbon' || j.kind === 'sleeve')) {
         outward.set(j.anchor.x, 0, j.anchor.z)
         if (outward.lengthSq() > 1e-6) {
-          const boost = j.kind === 'ribbon' ? flare * 1.15 : j.kind === 'skirt' ? flare * .88 : flare * .65
-          target.addScaledVector(outward.normalize(), boost).addScaledVector(up, boost * .24)
+          const boost = j.kind === 'ribbon' ? flare * 1.18 : j.kind === 'skirt' ? flare * .98 : flare * .65
+          target.addScaledVector(outward.normalize(), boost).addScaledVector(up, boost * .26)
         }
       }
       target.normalize()

@@ -98,7 +98,7 @@ function finish(name:Member, label:string){
 
 // WHY: Bind-space tailoring stays on the cloth through pose changes without replacing its painted folds.
 export function tailor(m:MeshStandardMaterial,name:Member){
-  if(name==='Roxie')return
+  if(name==='Roxie'||name==='Lyra')return
   const pattern=finish(name,m.name)
   if(!pattern)return
   const [ink,sea,waist,wrist]=fabric[name]

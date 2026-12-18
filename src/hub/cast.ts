@@ -9,7 +9,7 @@ import Traveler from './kit/Traveler.vrm?url'
 import Mira from './kit/Mira.vrm?url'
 import Orla from './kit/Orla.vrm?url'
 import Yuna from './kit/Yuna.vrm?url'
-const kits: Record<Member, string> = { Traveler, Mira, Yuna, Orla, Roxie: '' }
+const kits: Record<Member, string> = { Traveler, Mira, Yuna, Orla, Roxie: '', Lyra: '' }
 import data from '../data/roster.json'
 export const roster = data.heroes
 export const mission = data.mission
@@ -338,7 +338,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
         move('ElbowR', -0.54, 0.22, 0, 0.65 * guard)
       }
       const female = name !== 'Traveler'
-      const goddess = name === 'Roxie'
+      const goddess = name === 'Roxie' || name === 'Lyra'
       if (balanceStaff) {
         // Clear the wide right sash in neutral and carry the elbow through recovery.
         offset('ArmR', -.08 * stride, -.07, -.39 * (1 - effort) * (1 - seat))

@@ -544,7 +544,7 @@ export class Game {
       if (code === 'Enter') this.snapshot()
       return
     }
-    if (['play', 'heroes', 'system', 'forge', 'armory'].includes(this.mode) && ['Digit1', 'Digit2'].includes(code)) {
+    if (['play', 'heroes', 'system', 'forge', 'armory', 'shop'].includes(this.mode) && ['Digit1', 'Digit2'].includes(code)) {
       this.swap(code === 'Digit1' ? 1 : 0)
       return
     }
@@ -553,7 +553,7 @@ export class Game {
       return
     }
     const panel = (
-      { KeyC: 'heroes', KeyB: 'inventory', KeyJ: 'campaign', KeyM: 'map' } as Record<string, string>
+      { KeyC: 'heroes', KeyB: 'inventory', KeyV: 'shop', KeyJ: 'campaign', KeyM: 'map' } as Record<string, string>
     )[code]
     if (panel) {
       if (this.wave >= 0 && (panel === 'campaign' || panel === 'map')) {
@@ -712,7 +712,7 @@ export class Game {
     if (intro && t - this.introStart >= 20 && !manual) this.go('title')
     this.pedestal.visible = this.mode === 'heroes' || this.mode === 'system'
     const m = movie ? 'intro' : this.mode
-    if (m === 'intro' || m === 'title' || ((m === 'time' || m === 'settings') && this.from === 'title')) {
+    if (m === 'intro' || m === 'title' || ((m === 'time' || m === 'settings' || m === 'shop') && this.from === 'title')) {
       this.speed = 0
       cinematic(
         m === 'intro' ? t - this.introStart : 20 + Math.max(0, t - this.introStart - 20),

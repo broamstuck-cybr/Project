@@ -4,14 +4,16 @@ import { defaults, moveFor, save, settings, store, level } from './state.ts'
 import { roster } from './cast.ts'
 import { canEnter, chapters, warningTime } from './campaign.ts'
 import schema from '../data/settings_schema.json'
-import { companions, chosen, chooseCompanion, memberAt, usesSpear } from './company.ts'
+import { allCharacters, companions, chosen, chooseCompanion, memberAt, selectCharacter, usesSpear } from './company.ts'
 import { equipmentPanel, handleEquipment } from './equipment-panel.ts'
+import { equippedBadgeTitle, handleShop, shopPanel } from './shop.ts'
 import './shell.css'
 const shapes: Record<string, string> = {
   heroes: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 7a4 4 0 1 0 0.01 0 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z',
   map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z M9 3v15 M15 6v15',
   inventory: 'M6 7h12l1.5 13h-15L6 7z M9 7V5a3 3 0 0 1 6 0v2',
+  shop: 'M3 9h18l-1.5 11h-15L3 9z M3 9l2-5h14l2 5 M9 9v2a3 3 0 0 0 6 0V9',
   time: 'M12 2a10 10 0 1 0 0.01 0 M12 6v6l4 2',
   campaign: 'M12 2l7 4v6c0 5-3.2 8.8-7 10-3.8-1.2-7-5-7-10V6l7-4z',
   forge: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
@@ -71,6 +73,7 @@ const names: Record<string, string[]> = {
   map: ['Map', 'Bản đồ'],
   campaign: ['Campaign', 'Chiến dịch'],
   inventory: ['Inventory', 'Túi đồ'],
+  shop: ['Shop', 'Cửa hàng'],
   events: ['Observatory', 'Thiên văn'],
   forge: ['Forge & Shop', 'Rèn & mua'],
   photo: ['Photo', 'Chụp ảnh'],
@@ -199,7 +202,7 @@ function voyager() {
     </button>
     <button data-action="time" class="clock">${engraving('time')}<span>${name('time')}<b></b></span></button>
   </div>
-  <nav class="nav">${list(['campaign','heroes','inventory','photo','system'])}</nav>`
+  <nav class="nav">${list(['campaign','heroes','inventory','shop','photo','system'])}</nav>`
 }
 function atlas(g: Game) {
   return `<div class="gazette">
@@ -234,13 +237,22 @@ function biography(g: Game) {
   ]
   const roles = [1,0].map(i=>btn('hero'+i,roleIcon(i)+roleName(i),g.active===i?'current':'')).join('')
   const members = companions[g.active]!.map((person,i) => btn('member'+i,icon('star')+person.name,i===chosen[g.active]?'current':'')).join('')
-  return `<div class="switch">${roles}</div>
+  const quickAll = g.wave < 0
+    ? `<div class="roster-grid">${allCharacters().map(({ slot, index, entry, stars }) => {
+        const selected = g.active === slot && chosen[slot] === index
+        return `<button data-action="pickchar:${slot}:${index}" class="${selected ? 'current' : ''}">
+          ${roleIcon(slot)}<span>${entry.name}</span><b>${stars}★</b></button>`
+      }).join('')}</div>`
+    : ''
+  const styleRibbon = equippedBadgeTitle()
+  return `${quickAll}<div class="switch">${roles}</div>
     ${g.wave < 0 ? `<div class="switch members">${members}</div>` : ''}
-    <div class="hero-name"><h1>${member.name}</h1><small>${w}</small></div>
+    <div class="hero-name"><h1>${member.name}</h1><small>${w}${styleRibbon ? ' · ' + styleRibbon : ''}</small></div>
     <p class="trait">${tr(member.traitEn,member.traitVi)}</p>
     <div class="tabs">${(vi()?translated:tabs).map((s,i)=>btn('tab'+i,icon(['heroes',g.active?'bow':'sword','events','outfit','story'][i]!)+s,g.tab===i?'current':'')).join('')}</div>
     <article>${details[g.tab]}</article>
-    <div class="switch lens">${[tr('Full','Toàn thân'),tr('Upper','Thân trên'),tr('Face','Khuôn mặt')].map((s,i)=>btn('zoom'+i,icon(['full','upper','face'][i]!)+s)).join('')}${btn('pose',roleIcon(g.active)+(g.pose ? tr('Idle','Nghỉ') : tr('Weapon','Vũ khí')))}</div>`
+    <div class="switch lens">${[tr('Full','Toàn thân'),tr('Upper','Thân trên'),tr('Face','Khuôn mặt')].map((s,i)=>btn('zoom'+i,icon(['full','upper','face'][i]!)+s)).join('')}${btn('pose',roleIcon(g.active)+(g.pose ? tr('Idle','Nghỉ') : tr('Weapon','Vũ khí')))}</div>
+    <div class="roster-actions">${btn('play', icon('play') + tr('Deploy', 'Ra sân ngay'), 'primary')}${btn('shop', icon('shop') + name('shop'))}</div>`
 }
 function skillName(index:number,slot:number) {
   const archer = [tr('Shoot','Bắn'),tr('Pierce','Xuyên'),tr('Volley','Liên xạ'),tr('Rain','Mưa tên'),tr('Flare','Tinh tú')]
@@ -335,7 +347,9 @@ function body(g: Game) {
   const who = roster[g.active]!
   switch (g.mode) {
     case 'system':
-      return `<div class="profile">${compass}<div><h1>Traveler</h1><small>${tr('Lv.','Cấp')} ${level()} · ${save.xp} XP</small></div></div>${rule}<div class="grid">${list(['heroes', 'inventory', 'campaign', 'map', 'time', 'photo', 'events', 'settings', 'title'])}</div>${currency}`
+      return `<div class="profile">${compass}<div><h1>Traveler</h1><small>${tr('Lv.','Cấp')} ${level()} · ${save.xp} XP</small></div></div>${rule}<div class="grid">${list(['heroes', 'inventory', 'shop', 'campaign', 'map', 'time', 'photo', 'events', 'settings', 'title'])}</div>${currency}`
+    case 'shop':
+      return shopPanel(g)
     case 'settings':
       return preferences(g)
     case 'heroes':
@@ -371,7 +385,7 @@ function body(g: Game) {
         btn('swap', icon('swap') + tr('Switch hero', 'Đổi nhân vật')) +
         action('upgrade', icon('forge') + tr('Upgrade', 'Nâng cấp') + '  ·  ◈ ' + cost(g) + '  ✧ 1') +
         btn('trade', icon('swap') + tr('Exchange','Quy đổi') + ' · 1 ✧ → 20 ◈') +
-        list(['heroes','inventory'])
+        list(['heroes','inventory','shop'])
       )
     case 'campaign':
       return campaign(g)
@@ -453,7 +467,12 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       return
     }
     if (m === 'title') {
-      ui.innerHTML = `<section class="title">${seal}<small>${tr('COASTAL', 'THÁNH ĐỊA')}</small><h1>${tr('Sanctuary', 'Hải Vân')}</h1>${rule}${btn('play', engraving('system') + name('play'), 'primary')}${list(['heroes', 'time', 'settings'])}</section>`
+      const strip = allCharacters().map(({ slot, index, entry, stars }) => {
+        const current = g.active === slot && chosen[slot] === index
+        return `<button data-action="pickchar:${slot}:${index}" class="${current ? 'current' : ''}">
+          ${roleIcon(slot)}<span>${entry.name}</span>${stars === 5 ? '<b>5★</b>' : ''}</button>`
+      }).join('')
+      ui.innerHTML = `<section class="title">${seal}<small>${tr('COASTAL', 'THÁNH ĐỊA')}</small><h1>${tr('Sanctuary', 'Hải Vân')}</h1>${rule}<div class="title-roster-label">${tr('Choose hero', 'Chọn nhân vật')}</div><div class="title-roster">${strip}</div>${btn('play', engraving('system') + name('play'), 'primary')}${list(['heroes', 'time', 'settings'])}</section>`
       return
     }
     if (m === 'sit') {
@@ -490,6 +509,12 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
   const act = (id: string) => {
     sound()
     if (handleEquipment(g,id)) return
+    if (handleShop(g,id)) return
+    if (id.startsWith('pickchar:')) {
+      const [, slotStr, idxStr] = id.split(':')
+      selectCharacter(g, Number(slotStr), Number(idxStr), false)
+      return
+    }
     if (/^member[012]$/.test(id)) {
       chooseCompanion(g,+id.slice(-1))
       return

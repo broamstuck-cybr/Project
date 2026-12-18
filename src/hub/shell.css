@@ -110,8 +110,12 @@ button:disabled {
   position: absolute;
   left: 4.8%;
   top: 50%;
-  width: clamp(250px, 24vw, 370px);
-  padding: 1.85em 1.75em;
+  width: clamp(270px, 26vw, 396px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  padding: 1.55em 1.55em;
   border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -122,6 +126,44 @@ button:disabled {
   transform: translateY(-50%);
   text-align: left;
   animation: reveal 0.36s ease-out;
+}
+.title-roster-label {
+  font: 500 0.72em/1.2 ui-monospace, Menlo, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 0 0 0.45em;
+}
+.title-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 0.85em;
+}
+.title .title-roster button {
+  margin: 0;
+  min-height: 36px;
+  padding: 0.4em 0.6em;
+  font-size: 0.84em;
+  justify-content: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-card);
+  gap: 0.4em;
+}
+.title .title-roster button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title .title-roster button b {
+  margin-left: auto;
+  font: 600 0.76em ui-monospace, Menlo, monospace;
+  color: var(--gold);
+}
+.title .title-roster button.current {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, var(--sapphire-dim), var(--surface-hover));
 }
 .compass {
   width: 5.5em;
@@ -353,6 +395,175 @@ header {
 .grid button svg {
   width: 20px;
   height: 20px;
+}
+#SystemMenu .grid [data-action='title'] {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  min-height: 44px;
+}
+.roster-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.roster-grid button {
+  min-height: 40px;
+  padding: 0.38em 0.5em;
+  justify-content: flex-start;
+  font-size: 0.82em;
+  border: 1px solid var(--border);
+  background: var(--surface-card);
+  border-radius: 9px;
+  gap: 0.35em;
+}
+.roster-grid button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roster-grid button b,
+.star-tag {
+  margin-left: auto;
+  font: 600 0.78em ui-monospace, Menlo, monospace;
+  color: var(--gold);
+}
+.glass.heroes {
+  padding: 1.15em 1.35em;
+}
+.heroes header {
+  padding-bottom: 0.55em;
+  margin-bottom: 0.6em;
+}
+.heroes .roster-grid {
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.heroes .roster-grid button {
+  min-height: 35px;
+  padding: 0.28em 0.45em;
+}
+.heroes .switch {
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+}
+.heroes .switch button {
+  min-height: 35px;
+  padding: 0.3em 0.45em;
+}
+.heroes .hero-name h1 {
+  font-size: 1.35em;
+  margin: 0;
+}
+.heroes .trait {
+  margin: 0.15em 0 0.45em;
+}
+.heroes article {
+  min-height: 6.6em;
+  margin: 0.25em 0;
+}
+.heroes .row {
+  padding: 0.46em 0.4em;
+}
+.roster-actions {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.roster-actions button:not(.primary) {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-card);
+}
+.shop-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shop-wallet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55em 0.8em;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-card);
+}
+.shop-wallet span {
+  font-size: 0.84em;
+  color: var(--fg-muted);
+}
+.shop-wallet strong {
+  font: 600 0.96em ui-monospace, Menlo, monospace;
+  color: var(--gold);
+}
+.shop-list {
+  display: grid;
+  gap: 8px;
+  max-height: 52dvh;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.shop-card {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 0.65em 0.75em;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-card);
+}
+.shop-card.active-card {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, var(--sapphire-dim), var(--surface-hover));
+}
+.shop-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--ink);
+  color: var(--gold);
+}
+.shop-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.shop-meta strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.92em;
+  color: var(--fg);
+}
+.shop-meta small {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-family: inherit;
+  font-size: 0.78em;
+  color: var(--fg-muted);
+}
+.shop-act button {
+  min-height: 36px;
+  padding: 0.42em 0.85em;
+  font-size: 0.84em;
+  white-space: nowrap;
+  border: 1px solid var(--border-strong);
+}
+.shop-act button.primary {
+  padding: 0.42em 0.95em;
+}
+.shop-act .shop-owned {
+  background: var(--surface-card);
+  color: var(--gold);
 }
 .tabs,
 .switch {
@@ -1186,8 +1397,8 @@ aside {
   .atlas + .nav {
     width: min(350px, 100vw - var(--edge) * 2 - 76px);
     display: grid;
-    grid-template-columns: 1.25fr 1.15fr .87fr .94fr 1.14fr;
-    gap: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
   }
   #play .atlas + .nav button {
     padding: 4px 0;
@@ -1250,7 +1461,7 @@ aside {
 }
 @media (max-width: 354px) {
   .atlas + .nav {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   #play .atlas + .nav span {
     max-width: 4.2em;

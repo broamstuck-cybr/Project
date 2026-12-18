@@ -4,6 +4,7 @@ import { relief } from '../hub/tracery.ts'
 
 const dyes = {
   Roxie: [0x142554,0xe3b859,0x46b6ff],
+  Lyra: [0x144438,0xe6cb8c,0x5be3b8],
   Traveler:  [0x183549,0xd1a161,0x64dcdf],
   Yuna: [0x852538,0xefbd75,0xff814f],
   Mira: [0x143c59,0xd9b27d,0x6ce8ff],
@@ -71,7 +72,7 @@ function bow(k:Kit, name:Member) {
 export function weapon(name:Member) {
   const k=new Kit()
   handle(k,name)
-  if(name==='Mira'||name==='Orla') bow(k,name)
+  if(name==='Mira'||name==='Orla'||name==='Lyra') bow(k,name)
   else blade(k,name)
   return k.finish('relic',new T.Group())
 }

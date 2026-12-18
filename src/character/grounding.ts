@@ -232,7 +232,7 @@ export function grounding(model: T.Object3D, rig: Rig) {
     // WHY: Root travel comes from physics. Scale the authored foot sweep before capturing the stance.
     const velocity = point.subVectors(root, lastRoot).dot(forward) / Math.max(dt, .001)
     lastRoot.copy(root)
-    const sweep = T.MathUtils.lerp(1.8, 7.9, smoothstep(stride, .57, .94))
+    const sweep = T.MathUtils.lerp(1.8, 4.82, smoothstep(stride, .57, .94))
     const stretch = velocity > .3 && velocity < 7 ? clamp(velocity / sweep - 1, -.35, .42) : 0
     extension = damp(extension, stretch * smoothstep(stride, .2, .45), 12, dt)
     if (Math.abs(extension) < .0001) extension = 0

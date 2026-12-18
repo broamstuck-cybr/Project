@@ -279,7 +279,7 @@ function facialMotion(model: T.Object3D, vrm: VRM | undefined, name: HeroName, s
       if (/^((?:eye)?blink(?:left|right|l|r)?|eyeclose(?:left|right|l|r)?|fclallblink|fcleyeclose)$/.test(ascii(name)))
         shapes.push({ influences: node.morphTargetInfluences, index })
   })
-  const offset = { Roxie: .34, Traveler: 0, Mira: .76, Orla: 1.41, Yuna: 2.1 }[name]
+  const offset = { Roxie: .34, Lyra: .58, Traveler: 0, Mira: .76, Orla: 1.41, Yuna: 2.1 }[name]
   const peaks = [3.77, 7.12 + .36 * offset, 11.76 + .18 * offset, 15.35 + .31 * offset]
   let attention = 0, yaw=0, pitch=0
   return (time: number, delta: number, inspect: boolean, idle = 1, target?:T.Vector3|null) => {
@@ -338,11 +338,15 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
     const size = box.getSize(new T.Vector3())
     if (!size.toArray().every(Number.isFinite) || size.y < .001) throw Error('Invalid character bounds: ' + source)
     const height = 1.8 / size.y
+    const hipsNode = indexRig(skin, vrm).get('Hips')?.bone
+    const hipsPos = new T.Vector3()
+    if (hipsNode) hipsNode.getWorldPosition(hipsPos)
+    const cx = hipsNode ? hipsPos.x : (box.max.x + box.min.x) * .5
+    const cz = hipsNode ? hipsPos.z : (box.max.z + box.min.z) * .5
     // Keep this fit transform separate from the hub's per-frame model pivot.
     const fit = new T.Group()
     fit.scale.setScalar(height)
-    fit.position.set(-(box.max.x + box.min.x) * .5 * height, -box.min.y * height,
-      -(box.max.z + box.min.z) * .5 * height)
+    fit.position.set(-cx * height, -box.min.y * height, -cz * height)
     fit.add(skin)
     model.add(fit)
   }
@@ -368,7 +372,7 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
     function resolve(material: T.Material) {
       let tuned = materials.get(material)
       if (!tuned) {
-        tuned = tuneHeroMaterial(standardize(material), connect, name==='Roxie')
+        tuned = tuneHeroMaterial(standardize(material), connect, name==='Roxie'||name==='Lyra')
         if(!selected) tailor(tuned,name)
         materials.set(material, tuned)
       }

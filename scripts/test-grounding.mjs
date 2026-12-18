@@ -11,6 +11,7 @@ globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} })
 globalThis.ProgressEvent ??= class { constructor(type, init) { Object.assign(this, { type }, init) } }
 const kits = readdirSync(new URL('../src/hub/kit/', import.meta.url)).filter(key => key.endsWith('.vrm'))
 if (existsSync('public/models/characters/Roxie.glb')) kits.push('Roxie.glb')
+if (existsSync('public/models/characters/Lyra.glb')) kits.push('Lyra.glb')
 const assets = {
   modelCatalog: async () => new Set([...states.map(state => 'animations/' + state + '.glb'), ...kits.map(key => 'characters/' + key)]),
   readModelFile: async key => {

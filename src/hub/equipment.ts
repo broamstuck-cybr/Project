@@ -1,3 +1,5 @@
+import { hasShopRelic } from './shop.ts'
+
 export const relics = [
   { id: 'pearl', en: 'Mirror Pearl', vi: 'Châu Hồ Gương', chapter: 0, values: [30, 20, 12] },
   { id: 'ember', en: 'Lantern Ember', vi: 'Hỏa Đăng', chapter: 1, values: [12, 18, 24] },
@@ -13,7 +15,7 @@ type Equipment = { slots: (Key | null)[], ranks: Partial<Record<Key, number>> }
 type Inventory = Journey & { gear: Equipment, coins: number, shards: number }
 
 export function collected(journey: Journey, relic: Relic) {
-  return 'zone' in relic ? journey.found.includes(relic.zone) : journey.completed > relic.chapter
+  return ('zone' in relic ? journey.found.includes(relic.zone) : journey.completed > relic.chapter) || hasShopRelic(relic.id)
 }
 
 // WHY: Existing saves already record first visits and victories. Deriving ownership keeps replays idempotent.

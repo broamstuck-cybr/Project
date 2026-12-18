@@ -8,16 +8,21 @@ from math import sin, cos, pi, tau
 from mathutils import Vector as V, Matrix
 
 root = Path(__file__).resolve().parents[2]
-kit = root / "src/hub/kit"
-shots = root / ".cache/astra-shots"
-shots.mkdir(parents=True, exist_ok=True)
-base = root / ".cache/hairsample.glb"
-shutil.copyfile(kit / "Yuna.vrm", base)
+hero = globals().get("hero", "Roxie")
+jade = hero == "Lyra"
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=str(base))
+# The glTF operator requires a .glb suffix for the VRM container.
+from tempfile import TemporaryDirectory
+with TemporaryDirectory(dir=Path(__file__).parent) as tmp:
+    base = Path(tmp) / "Yuna.glb"
+    shutil.copyfile(root / "src/hub/kit/Yuna.vrm", base)
+    bpy.ops.import_scene.gltf(filepath=str(base))
 scene = bpy.context.scene
 rig = next(o for o in scene.objects if o.type == "ARMATURE")
 face, body, hair = [bpy.data.objects[k] for k in ("Face", "Body", "Hair001")]
+for obj in list(scene.objects):
+    if obj.type == "MESH" and obj not in (face, body, hair):
+        bpy.data.objects.remove(obj, do_unlink=True)
 face.data.shape_keys.key_blocks["target_1"].name = "Blink"
 for m in face.data.materials:
     m["sanctuarySurface"] = "eye" if "Eye" in m.name else "skin"
@@ -34,7 +39,9 @@ for m in face.data.materials:
         pix[:, :3] = np.stack(
             [light**0.73, light**1.16 * 0.81, light**1.4 * 0.35], axis=1
         )
-        new = bpy.data.images.new("Honey", *img.size, alpha=True)
+        if jade:
+            pix[:, :3] = np.stack([0.18 * light, light**0.78, 0.62 * light], axis=1)
+        new = bpy.data.images.new("Jade" if jade else "Honey", *img.size, alpha=True)
         for n in m.node_tree.nodes:
             if n.type == "TEX_IMAGE" and n.image == img:
                 n.image = new
@@ -68,6 +75,14 @@ silk = mat("Seafoam chiffon", "cloth", (0.19, 0.59, 0.93, 0.56))
 mist = mat("Ivory chiffon", "cloth", (1, 0.895, 0.69, 0.46))
 pearl = mat("Moonlight", "hair", (0.96, 0.858, 0.765))
 ash = mat("Pearl shadow", "hair", (0.71, 0.606, 0.603))
+if jade:
+    blue = mat("Malachite", "satin", (0.009, 0.16, 0.116), 0.31)
+    trim = mat("Nacre", "satin", (1, 0.884, 0.681))
+    gold = mat("Champagne", "brass", (1, 0.707, 0.29), 0.29, 0.61)
+    silk = mat("Lagoon", "cloth", (0.083, 0.694, 0.482, 0.55))
+    pearl = mat("Silver", "hair", (0.85, 0.95, 0.92))
+    ash = mat("Sage", "hair", (0.39, 0.648, 0.566))
+    sole = mat("Jade sandals", "leather", (0.012, 0.072, 0.058))
 for i in range(len(hair.data.materials)):
     hair.data.materials[i] = pearl
 bm = bmesh.new()
@@ -132,6 +147,8 @@ for f in bm.faces:
         f.material_index = 4
     elif abs(x) < 0.157 and 0.802 < z < 0.984:
         f.material_index = 3 if z < 0.812 or z > 0.971 else 2 if z < 0.827 else 1
+    elif jade and abs(x) < 0.14 and 0.984 <= z <= 1.145:
+        f.material_index = 2 if abs(x) < 0.055 + (z - 1.07)**2 * 5 else 1
     elif abs(x) < 0.141 and 1.145 < z < 1.266:
         f.material_index = 3 if z < 1.155 or z > 1.255 else 2 if z < 1.169 else 1
     else:
@@ -141,10 +158,17 @@ for v in bm.verts:
     x, y, z = v.co
     for _ in range(5):
         v.co.z = z + style(x, y, v.co.z)
+# Weld UV splits on the untextured throat before rebuilding smooth normals.
+bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if 1.28 < v.co.z < 1.415], dist=0.00005)
+for edge in bm.edges:
+    if all(1.28 < v.co.z < 1.415 for v in edge.verts):
+        edge.smooth = True
+bm.normal_update()
 bm.to_mesh(body.data)
 bm.free()
-bpy.ops.import_scene.gltf(filepath=str(kit / "Astrolabe.glb"))
-parts = {o.name: o for o in bpy.context.selected_objects}
+if body.data.has_custom_normals:
+    body.data.attributes.remove(body.data.attributes["custom_normal"])
+body.data.update()
 head = "J_Bip_C_Head"
 hips = "J_Bip_C_Hips"
 chest = "J_Bip_C_UpperChest"
@@ -155,31 +179,6 @@ def bind(o):
     o.modifiers.new("Skin", "ARMATURE").object = rig
 
 
-def jewel(name, pos, bone, scale=1, angle=0):
-    src = parts[name]
-    o = bpy.data.objects.new(name + " fitted", src.data.copy())
-    scene.collection.objects.link(o)
-    o.data.transform(
-        Matrix.Translation(pos)
-        @ Matrix.Rotation(angle, 4, "Z")
-        @ Matrix.Diagonal((scale, scale, scale, 1))
-    )
-    o.vertex_groups.new(name=bone).add(list(range(len(o.data.vertices))), 1, "REPLACE")
-    bind(o)
-    return o
-
-
-jewel("Lunette", (0, -0.012, 1.54), head, 0.955, pi)
-jewel("Evenstar", (0, 0.144, 1.2), chest, 1.45, pi)
-jewel("Evenstar", (0, 0.113, 0.967), hips, 1.12, pi)
-for s, side in [(1, "R"), (-1, "L")]:
-    jewel("Evenstar", (s * 0.103, 0.045, 1.463), head, 0.83, pi)
-    jewel("Evenstar", (s * 0.081, 0.101, 1.516), head, 0.54, pi)
-    jewel(
-        "Talon_" + side, (s * 0.077, -0.045, 0.144), "J_Bip_" + side + "_Foot", 0.78, pi
-    )
-for o in parts.values():
-    bpy.data.objects.remove(o, do_unlink=True)
 bpy.context.view_layer.objects.active = rig
 bpy.ops.object.mode_set(mode="EDIT")
 
@@ -193,23 +192,19 @@ def chain(prefix, pts, parent):
         parent = bone.name
 
 
-for s in [-1, 1]:
-    chain(
-        "HairWave%d_" % s,
-        [
-            (s * (0.056 + 0.06 * i / 5), -0.117 - 0.086 * i / 5, 1.52 - 0.115 * i)
-            for i in range(6)
-        ],
-        head,
-    )
-    chain(
-        "Silk%d_" % s,
-        [
-            (s * (0.146 + 0.112 * i / 5), -0.045 - 0.127 * i / 5, 0.973 - 0.126 * i)
-            for i in range(6)
-        ],
-        hips,
-    )
+def names(side):
+    return (("Hair_Back" if jade else "HairWave_") + side + "_",
+            ("Ribbon_" if jade else "Silk_") + side + "_")
+
+
+for s, side in [(1, "R"), (-1, "L")]:
+    locks, tails = names(side)
+    chain(locks, [(s*(0.055+0.012*i), -0.09-0.016*i, 1.52-0.11*i) for i in range(6)], head)
+    chain(tails, [(s*(0.108+0.048*i), -0.076-0.073*i, 0.973-0.162*i) for i in range(6)], hips)
+    for back, a in [("",1.24), ("B",2.5)]:
+        chain("Skirt_"+back+side+"_", [
+            (s*(0.134+0.075*i)*sin(a), (0.1+0.078*i)*cos(a), 0.975-0.202*i)
+            for i in range(5)], hips)
 bpy.ops.object.mode_set(mode="OBJECT")
 
 
@@ -224,8 +219,12 @@ def socket(name, bone, pos):
     o.matrix_world = Matrix.Translation(pos)
 
 
-socket("grip", "J_Bip_R_Hand", (0.589, 0.018, 1.273))
-socket("quiver", chest, (-0.07, -0.109, 1.24))
+if jade:
+    socket("quiver", chest, (-0.07, -0.109, 1.24))
+else:
+    socket("grip", "J_Bip_R_Hand", (0.589, 0.018, 1.273))
+    socket("quiver", chest, (-0.07, -0.109, 1.24))
+    socket("sheath", hips, (-0.148, -0.05, 0.956))
 verts = []
 faces = []
 materials = []
@@ -282,8 +281,9 @@ def steps(n):
 
 
 for s, side in [(1, "R"), (-1, "L")]:
-    braid = lambda t: chain_weights("HairWave%d_" % s, t)
-    drape = lambda t: chain_weights("Silk%d_" % s, t)
+    locks, tails = names(side)
+    braid = lambda t: chain_weights(locks, t)
+    drape = lambda t: chain_weights(tails, t)
     # Face-framing locks sweep over each shoulder.
     for i in range(2):
         rows = []
@@ -304,11 +304,11 @@ for s, side in [(1, "R"), (-1, "L")]:
         rows = []
         for t in steps(23):
             a = i * 2.4
-            length = 0.505 + 0.066 * sin(a)
+            length = (0.556 if jade else 0.505) + 0.066 * sin(a)
             x = s * (
                 (0.005 + 0.111 * i / 10) * (0.64 + 0.75 * t)
-                + 0.024 * sin(t * 11 + a * 0.24) * t
-                + 0.041 * t * t
+                + (0.039 if jade else 0.024) * sin(t * 11 + a * 0.24) * t
+                + (0.007 if jade else 0.041) * t * t
             )
             y = -0.081 - 0.047 * sin(t * pi * 0.88) - 0.04 * t + 0.019 * sin(a + 9 * t)
             z = 1.525 - length * t
@@ -324,31 +324,60 @@ for s, side in [(1, "R"), (-1, "L")]:
                 ]
             )
         surface(rows, ash if i % 4 == 2 else pearl, braid)
-    for layer in range(3):
+    # Separate overlapping petals share a pinned waist and open above the knees.
+    for back in (False, True):
+        prefix = "Skirt_" + ("B" if back else "") + side + "_"
+        for layer, fabric in enumerate([blue, trim, silk, mist]):
+            length = ([0.81, 0.66, 0.74, 0.49] if back else [0.69, 0.51, 0.61, 0.38])[layer]
+            def panel(t):
+                f = min(3, max(0, t*length/0.202 - 0.35))
+                k = min(2, int(f))
+                w = min(1, t*9)
+                return {hips:1-w, prefix+str(k):w*(1+k-f), prefix+str(k+1):w*(f-k)}
+            rows = []
+            for t in steps(16):
+                row = []
+                for u in steps(10):
+                    slit = 0.05 + 0.77 * min(1, t*length*4)**0.85
+                    lo, hi = (1.54, pi+0.018) if back else (slit, 1.87)
+                    a = lo + (hi-lo)*u + 0.085*sin(pi*t) + 0.035*layer*(1-2*u)
+                    drop = t*length*(1-(0.13 if back else 0.24)*abs(2*u-1)**2)
+                    flare = 0.12*drop**0.53 + 0.31*drop**1.65 + layer*(0.003+0.026*drop)
+                    flare += (0.008+0.023*drop)*sin(12*a+2*t)*min(1,6*t)
+                    row.append((s*(0.142+flare)*sin(a), 0.008+(0.105+flare)*cos(a), 0.976-drop))
+                rows.append(row if s==1 else row[::-1])
+            surface(rows, fabric, panel, False)
+            if layer < 2:
+                cable(rows[-1], 0.003, lambda _:panel(1))
+                cable([row[0 if s==1 else -1] for row in rows], 0.0024, panel)
+                # A gold lance inset follows the same deformation as the petal.
+                for j in (-1,1):
+                    cable([V(row[5+j*round(2*sin(pi*t))])+V((0.004*s,0,0))
+                           for t,row in zip(steps(16),rows)],0.0017,panel)
+    for i in range(2):
         rows = []
-        for t in steps(24):
-            row = []
-            for u in steps(10):
-                x = s * (
-                    0.121
-                    + 0.112 * t
-                    + 0.05 * sin(t * pi)
-                    + (0.04 + 0.107 * sin(2.6 * t)) * (u - 0.5)
-                    + 0.023 * layer * t
-                )
-                y = (
-                    -0.026
-                    - 0.167 * t
-                    - 0.048 * sin(t * pi)
-                    + 0.025 * cos(9 * u + 6 * t)
-                    + layer * 0.023
-                )
-                z = 0.976 - (0.637 - 0.101 * layer) * t + 0.095 * u * t
-                row.append((x, y, z))
-            rows.append(row if s == 1 else row[::-1])
-        surface(rows, [blue, silk, mist][layer], drape, False)
-        for j in [0, -1]:
-            cable([row[j] for row in rows], 0.0019, drape, n=4)
+        for t in steps(20):
+            x = 0.098 + 0.256*t + 0.064*sin(6*t+i)*t
+            y = -0.077 - 0.426*t - 0.034*i
+            rows.append([(s*(x+(u-0.5)*(0.055+0.09*sin(pi*t))), y+0.019*sin(6*u+9*t),
+                          0.973-t*(0.811-0.128*i-0.084*u)) for u in steps(6)])
+        surface(rows, silk if i==0 else mist, drape, False)
+        cable([row[0] for row in rows],0.002,drape)
+    # Swept temple leaves, a split diadem and a pendant.
+    cable([(s*0.108*sin(1.6*t),0.119*cos(1.6*t),1.537+0.056*sin(pi*t)) for t in steps(24)],0.003,head)
+    for i in range(4):
+        rows = []
+        for t in steps(9):
+            x = s*(0.086+0.009*i+0.021*t)
+            y = 0.078-0.022*i-0.028*t
+            z = 1.55-0.011*i+t*(0.071-0.007*i)
+            w = 0.0003+0.011*sin(pi*t)
+            rows.append([(x+w*cos(j*tau/6),y+w*sin(j*tau/6),z) for j in range(6)])
+        surface(rows, gold if i%2==0 else blue,head)
+    if jade:
+        for r in (0.027,0.035):
+            cable([(s*(0.103+r*cos(4.8*t+0.7)),0.061,1.514+r*sin(4.8*t+0.7))
+                   for t in steps(22)],0.003,head)
     for x, r, part in [
         (0.201, 0.041, "UpperArm"),
         (0.214, 0.04, "UpperArm"),
@@ -481,15 +510,13 @@ for s, side in [(1, "R"), (-1, "L")]:
         0.0025,
         chest,
     )
-for h in [1.338, 1.357]:
-    cable(
-        [(0.045 * sin(t * tau), -0.009 + 0.055 * cos(t * tau), h) for t in steps(28)],
-        0.004,
-        "J_Bip_C_Neck",
-    )
-mesh = bpy.data.meshes.new("Vesper")
+for z,y,r,bone in [(1.535,0.12,0.011,head),(1.204,0.151,0.021,chest),(0.953,0.122,0.024,hips)]:
+    for size,material,offset in [(r,gold,0),(0.72*r,blue if jade else trim,0.006)]:
+        surface([[(size*cos(tau*j/6)*w,y+offset+0.38*size*sin(tau*j/6)*w,z+size*h)
+                  for j in range(6)] for h,w in [(-1.55,0.01),(0,1),(1.25,0.01)]],material,bone)
+mesh = bpy.data.meshes.new(hero + " Regalia")
 mesh.from_pydata(verts, [], faces)
-o = bpy.data.objects.new("Vesper", mesh)
+o = bpy.data.objects.new(hero + " Regalia", mesh)
 scene.collection.objects.link(o)
 for m in materials:
     mesh.materials.append(m)
@@ -513,7 +540,7 @@ rig.rotation_mode = "XYZ"
 rig.rotation_euler.z = pi
 rig.scale = (1.8 / max(v.co.z for v in hair.data.vertices),) * 3
 bpy.context.view_layer.update()
-out = root / "public/models/characters/Roxie.glb"
+out = root / f"public/models/characters/{hero}.glb"
 out.parent.mkdir(exist_ok=True)
 bpy.ops.export_scene.gltf(
     filepath=str(out),
@@ -523,44 +550,4 @@ bpy.ops.export_scene.gltf(
     export_morph_normal=False,
 )
 if "--turnaround" in sys.argv:
-    for s, side in [(1, "R"), (-1, "L")]:
-        arm = rig.pose.bones["J_Bip_" + side + "_UpperArm"]
-        pivot = Matrix.Translation(arm.head)
-        arm.matrix = (
-            pivot @ Matrix.Rotation(s * 1.27, 4, "Y") @ pivot.inverted() @ arm.matrix
-        )
-    scene.world = bpy.data.worlds.new("Dusk")
-    scene.world.color = (0.085, 0.113, 0.19)
-
-    def point(o, loc):
-        o.location = loc
-        o.rotation_euler = (
-            (V((0, 0, 0.93)) - o.location).to_track_quat("-Z", "Y").to_euler()
-        )
-
-    for loc, w, col in [
-        ((-2, -3, 3), 220, (1, 0.89, 0.76)),
-        ((2, -2, 2), 110, (0.8, 0.9, 1)),
-        ((1, 2, 3), 330, (0.63, 0.81, 1)),
-    ]:
-        bpy.ops.object.light_add(type="AREA")
-        l = bpy.context.object
-        point(l, loc)
-        l.data.energy = w
-        l.data.color = col
-        l.data.size = 2
-    bpy.ops.object.camera_add()
-    cam = scene.camera = bpy.context.object
-    cam.data.type = "ORTHO"
-    cam.data.ortho_scale = 2.02
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = 5
-    scene.cycles.use_denoising = True
-    scene.render.resolution_x = 800
-    scene.render.resolution_y = 1280
-    scene.render.resolution_percentage = 100
-    for deg in [0, 45, 90, 180]:
-        a = deg * pi / 180
-        point(cam, (4 * sin(a), -4 * cos(a), 0.93))
-        scene.render.filepath = str(shots / f"blender-{deg:03}.png")
-        bpy.ops.render.render(write_still=True)
+    exec(Path(__file__).with_name("turnaround.py").read_text())

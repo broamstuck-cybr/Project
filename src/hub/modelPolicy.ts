@@ -1,5 +1,5 @@
 // File names are a contract, not a directory listing. Unknown siblings are never read.
-export const characterKeys = ['Mira', 'Traveler', 'Yuna', 'Orla', 'Roxie'].flatMap(name =>
+export const characterKeys = ['Mira', 'Traveler', 'Yuna', 'Orla', 'Roxie', 'Lyra'].flatMap(name =>
   ['vrm','glb'].map(extension => 'characters/' + name + '.' + extension))
 export const clipKeys = ['Idle','Walk','Run','Jump','Sit','WeaponInspect','Skill1','Skill2','Skill3','Skill4']
   .map(name => 'animations/' + name + '.glb')
