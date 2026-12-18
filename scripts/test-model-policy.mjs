@@ -37,7 +37,7 @@ try {
   assert.throws(()=>validateModelBytes(pack({...original,images:[{uri:'example.png'}]})),/embedded/)
   assert.throws(()=>validateModelBytes(pack({...original,extensions:{future:{uri:'example.png'}}})),/embedded/)
   assert.throws(()=>validateModelBytes(new Uint8Array(bytes.subarray(0,-1)).buffer),/container/)
-  symlinkSync(from,join(root,'characters/Ren.glb'))
+  symlinkSync(from,join(root,'characters/Traveler.glb'))
   assert.throws(()=>listModelFiles(root),/regular local model/)
 } finally { rmSync(root,{recursive:true,force:true}) }
 console.log('Allowlisted embedded glTF, traversal and symlinks, valid/invalid containers passed')

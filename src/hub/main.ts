@@ -11,10 +11,12 @@ import { loadLandmarks, connectLandmarks } from './landmarkLoader.ts'
 import { createViewerStudio } from './studio.ts'
 import { modelCatalog, readModelFile } from './modelCatalog.ts'
 import { foliageLOD } from './foliage.ts'
+import { scenery,staticLayer } from './scenery.ts'
 import { scene, T, readKit, ticks, plan, regions } from './kit.ts'
 import { cameraArm } from './boom.ts'
+import { registerCompanions, atelier } from './company.ts'
 import { actor } from './cast.ts'
-import { takeIndex } from './cinema.ts'
+import { introLenses, takeIndex } from './cinema.ts'
 import { Game } from './game.ts'
 import { settings } from './state.ts'
 import { shell } from './shell.ts'
@@ -46,6 +48,14 @@ renderer.shadowMap.type = T.PCFShadowMap
 renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.needsUpdate = true
 const camera = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.055, 550)
+const manual = new URLSearchParams(location.search).has('manual')
+const loadingEl = document.getElementById('loading')
+const loadBar = document.getElementById('loading-bar') as HTMLElement | null
+const loadNote = document.getElementById('loading-note') as HTMLElement | null
+function setLoadStage(pct: number, viText: string, enText: string) {
+  if (loadBar) loadBar.style.width = `${pct}%`
+  if (loadNote) loadNote.textContent = settings.Language === 'Tiếng Việt' ? viText : enText
+}
 function startupFailure(title: string, error: unknown): never {
   const overlay = document.querySelector('#loading')
   if (overlay) {
@@ -56,9 +66,11 @@ function startupFailure(title: string, error: unknown): never {
   }
   throw error
 }
+setLoadStage(15, 'Đang dựng kiến trúc ven biển…', 'Building coastal sanctuary…')
 const catalogue = await modelCatalog().catch(error => startupFailure('Model catalogue unavailable', error))
 readKit(await (await fetch(kitURL)).arrayBuffer())
 buildWorld()
+setLoadStage(30, 'Đang thắp nắng Vườn Mùa Đông…', 'Lighting the Winter Garden…')
 const landmarks = await loadLandmarks(catalogue,readModelFile)
 const air = atmosphere()
 const districts=createDistricts()
@@ -77,6 +89,33 @@ const advanceWeather=createWeather()
 const footfalls=footsteps()
 let skyHour=-1, previousHour=-1, skyCover=-1, previousFrame=-1
 let weatherState=advanceWeather(camera.position,0,16.5,'After rain',true,false)
+let loadRaf = 0
+if (!manual && loadingEl) {
+  // Show a sunlit 3D Winter Garden glasshouse camera drifting gently behind the loading glass.
+  loadingEl.classList.add('live')
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
+  renderer.setSize(innerWidth, innerHeight)
+  renderer.toneMappingExposure = settings.Exposure
+  const gardenWeather = advanceWeather(camera.position, 0, 16.5, 'Clear', false, settings['Reduced motion'])
+  setSkyHour(16.5, gardenWeather)
+  envCam.update(renderer, horizon)
+  scene.environment = env.texture
+  const startTime = performance.now()
+  const gardenTick = (now: number) => {
+    const t = (now - startTime) * 0.001
+    const sway = settings['Reduced motion'] ? 0 : Math.sin(t * 0.28) * 0.65
+    clock.value = t
+    districts(camera.position, settings.Wind ? t : 0, settings.Petals)
+    camera.fov = 46
+    camera.position.set(-15.8 + sway * 0.45, 2.38 + Math.cos(t * 0.22) * 0.08, 2.35 + sway)
+    camera.lookAt(-20.6, 2.52, 0.55)
+    camera.updateProjectionMatrix()
+    renderer.render(scene, camera)
+    loadRaf = requestAnimationFrame(gardenTick)
+  }
+  loadRaf = requestAnimationFrame(gardenTick)
+}
+setLoadStage(52, 'Đang kết nối ánh sáng & mặt nước…', 'Calibrating ocean & reflections…')
 function updateIBL(t:number) {
   const dt=previousFrame<0?0:T.MathUtils.clamp(t-previousFrame,0,.25)
   previousFrame=t
@@ -101,6 +140,7 @@ function updateIBL(t:number) {
   skyHour=hour
   skyCover=weatherState.cloud
   water.invalidate()
+  background.invalidate()
 }
 await coastDetail(settings['Terrain detail']).catch(async () => {
   settings['Terrain detail'] = '2K'
@@ -112,8 +152,13 @@ const promenade=residents(connect)
 const visits=harborVisits()
 let eventId='',residentCount=0
 const water = mirror(air.sea)
-const leaves = foliageLOD()
+const shadowLayer = 30
+sun.shadow.camera.layers.enable(shadowLayer)
+const leaves = foliageLOD(shadowLayer)
+const sceneryLOD = await scenery(shadowLayer)
+setLoadStage(76, 'Đang triệu hồi đội hình nhân vật…', 'Loading heroes & animations…')
 // An invalid installed hero is not silently replaced or an endless spinner.
+registerCompanions(catalogue)
 const team = await Promise.all([actor(0, connect), actor(1, connect)])
   .catch(error => startupFailure('Model could not open',error))
 team.forEach((c, i) => c.root.position.set(i ? 0.63 : -0.63, 0, 9.24))
@@ -139,11 +184,13 @@ function boundCostume(actor:typeof team[number]) {
 const key = new T.DirectionalLight(0xffead3, 0.61)
 key.position.set(-4, 7, 6)
 scene.add(key)
+setLoadStage(92, 'Đang hoàn tất sảnh mở đầu…', 'Preparing opening vista…')
+const background = staticLayer(renderer,camera,water.ocean.getReflectionCamera(camera),sun,air.sky)
 const { composer, bloom, aa, sharp, medium } = post(renderer, camera)
-const stream=streamDistricts(medium.visibility,()=>water.invalidate())
-// Preload the opening gallery while collision data initializes.
-void stream.prepare(new T.Vector3(-21.603,1.35,6.986))
-const game = new Game(camera, team, await cameraArm())
+const stream=streamDistricts(medium.visibility,()=>{ water.invalidate(); background.invalidate() })
+// WHY: Skipping the opening must show the quay lanterns on the first title frame, and intro scrubbing must never pop right-side lanterns in late.
+const [arm] = await Promise.all([cameraArm(), stream.prepare(...introLenses)])
+const game = new Game(camera, team, arm)
 const offshore = createOffshore()
 const fighters = team.map(actor => [actor.root, ...game.foes])
 let lastStage = 0
@@ -153,6 +200,7 @@ const studio = createViewerStudio(scene, {
 })
 if (import.meta.hot) import.meta.hot.dispose(() => {
   stream.dispose()
+  background.dispose()
   studio.dispose()
   game.bow.dispose()
 })
@@ -166,6 +214,7 @@ const resize = () => {
 }
 game.apply = () => {
   water.invalidate()
+  background.invalidate()
   coastDetail(settings['Terrain detail']).catch(() => game.note('Coastal texture set unavailable'))
   resize()
   renderer.toneMappingExposure = settings.Exposure
@@ -199,6 +248,11 @@ game.apply = () => {
 game.apply()
 addEventListener('resize', resize)
 const hud = shell(game, canvas)
+if (atelier) {
+  game.swap(0)
+  game.go('play')
+  game.go('heroes')
+}
 let movie = false
 function probe(id: keyof typeof plan.views) {
   game.mode = 'probe'
@@ -281,8 +335,6 @@ function frameStats() {
 let lastShadow = -1
 let lastMode = '', lastCast = '', lastCut = -1, wasMoving = false
 const shadowPosition = new T.Vector3()
-
-const manual = new URLSearchParams(location.search).has('manual')
 function frame(t: number) {
   const filming = game.mode === 'probe' && movie
   if (game.mode !== 'probe' || filming) game.update(t, manual, filming)
@@ -316,10 +368,10 @@ function frame(t: number) {
   const mask = team.map(c => c.root.visible ? c.root.name : '').join('/')
   const active = team[game.active]!.root
   const moving = game.speed > 0 || game.elevation > 0 || game.swing > game.actionTime || game.wave >= 0
-  const displaced = shadowPosition.distanceToSquared(active.position) > 0.4
+  const displaced = shadowPosition.distanceToSquared(active.position) > 2.25
   const change = game.mode !== lastMode || lastCast !== mask || lastCut !== cut ||
     displaced || (wasMoving && !moving) || t < lastShadow
-  if (settings.Shadows && (change || (moving && t - lastShadow >= 0.1))) {
+  if (settings.Shadows && (change || (moving && t - lastShadow >= 0.25))) {
     renderer.shadowMap.needsUpdate = true
     lastShadow = t
     shadowPosition.copy(active.position)
@@ -328,6 +380,7 @@ function frame(t: number) {
   lastCut = cut
   lastMode = game.mode
   wasMoving = moving
+  sceneryLOD(camera, canvas.height)
   leaves(camera, canvas.height, water.ocean.visible)
   // Retain a readable warm key on the seaward inspection platform.
   if (studio.update(camera,viewing,{
@@ -337,20 +390,26 @@ function frame(t: number) {
   key.position.set(-4, 7, 6)
   key.intensity = viewing ? .61 : .152
   districts(camera.position,settings.Wind?t:0,settings.Petals)
-  stream.update(camera,water.ocean.visible)
+  stream.update(camera,water.ocean.visible,...(game.mode==='intro'?introLenses:[]))
   hud()
   renderer.info.reset()
   water.beginFrame(camera,t)
+  background.update(t,!stage&&!moving&&weatherState.flash===0)
   composer.render(1 / 60)
   completedFrames++
 }
+if (loadRaf) {
+  cancelAnimationFrame(loadRaf)
+  loadRaf = 0
+}
+setLoadStage(100, 'Sẵn sàng vào thánh địa…', 'Ready to enter…')
 frame(0)
-const loading = document.getElementById('loading')
+const loading = loadingEl
 if (loading) {
   if (manual) loading.remove()
   else {
     loading.style.opacity = '0'
-    window.setTimeout(() => loading.remove(), 480)
+    window.setTimeout(() => loading.remove(), 550)
   }
 }
 Object.assign(window, { game, camera, __PREPARE_DISTRICTS__:()=>stream.prepare(camera.position), __HUB_FRAME__: frameStats, __GAME_AUDIT__: audit, __SET_CAMERA_PROBE__: probe, frame })

@@ -1,13 +1,16 @@
-import { memberAt, type Member } from './company.ts'
+import { astrolabe, spearBalance } from '../character/astrolabe.ts'
+import { memberAt, usesSpear, type Member } from './company.ts'
 import { loadHero } from '../character/heroLoader.ts'
+import { grounding, type GroundQuery } from '../character/grounding.ts'
 import { heroState } from '../character/heroMotion.ts'
 import { bowstring, quiver, weapon } from '../character/relic.ts'
 import { T, scene, cos, sin } from './kit.ts'
-import Ren from './kit/Ren.vrm?url'
+import Traveler from './kit/Traveler.vrm?url'
 import Mira from './kit/Mira.vrm?url'
 import Orla from './kit/Orla.vrm?url'
 import Yuna from './kit/Yuna.vrm?url'
-const kits={Ren,Mira,Yuna,Orla}
+import Roxie from './kit/Roxie.glb?url'
+const kits={Traveler,Mira,Yuna,Orla,Roxie}
 import data from '../data/roster.json'
 export const roster = data.heroes
 export const mission = data.mission
@@ -32,6 +35,8 @@ export async function actor(index:number,connect:Lighting){
     return ()=>{
       root.remove(slot.model)
       root.add(next.model)
+      next.support.reset()
+      next.secondary.reset()
       root.name=name
       Object.assign(slot,next)
     }
@@ -39,8 +44,8 @@ export async function actor(index:number,connect:Lighting){
   return slot
 }
 async function outfit(index:number,connect:Lighting,name:Member){
-  const { model, rig, source, sockets, motion, rejected, face, external } = await loadHero(name,kits[name],connect)
-  const item = weapon(name)
+  const { model, rig, source, sockets, motion, rejected, face, external, secondary, vrmGaze } = await loadHero(name,kits[name],connect)
+  const item = usesSpear(name) ? await astrolabe(connect) : weapon(name)
   const side = index ? 'L' : 'R'
   const wrist = rig.get('Hand' + side)
   const hand = wrist ?? rig.get('Elbow' + side)!
@@ -69,6 +74,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
     socket.quaternion.copy(hand.poseBasis).invert()
   }
   socket.add(item)
+  const balanceStaff=usesSpear(name)?spearBalance(item,socket,model):undefined
   const drawHand = rig.get('rightindexintermediate') ?? rig.get('HandR') ?? rig.get('ElbowR')!
   const draw = index ? bowstring(name,item,drawHand.bone) : undefined
   const chest = rig.get('Chest') ?? rig.get('Spine')!
@@ -83,11 +89,9 @@ async function outfit(index:number,connect:Lighting,name:Member){
       holder.quaternion.copy(basis).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.22,0,.74)))
     }
   }
-  const feet = ['FootL','FootR','ToesL','ToesR'].flatMap(id=>rig.get(id) ?? [])
-  const footPoint = new T.Vector3()
+  const support = grounding(model,rig)
   const folds = external ? [] : [...rig.values()].filter(({bone})=>
     bone.name.includes('_Skirt') && !bone.name.endsWith('_end'))
-  const spring = new Map<string, [number, number]>()
   const qTarget = new T.Quaternion(), qEuler = new T.Euler(), goal = new T.Quaternion()
   const rotation = (basis: T.Quaternion, x: number, y: number, z: number) =>
     goal.copy(basis).invert().multiply(qTarget.setFromEuler(qEuler.set(x,y,z))).multiply(basis)
@@ -123,8 +127,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
     follow = 0,
     weaponPhase = 0,
     phase = 0,
-    last = 0,
-    turnSmooth = 0
+    last = 0
   function pose(
     t: number,
     speed: number,
@@ -136,17 +139,21 @@ async function outfit(index:number,connect:Lighting,name:Member){
     showcase = false,
     cinema = false,
     turnRate = 0,
+    skillPhase = -1,
+    sample?: GroundQuery,
+    target?: T.Vector3 | null,
+    reduced = false,
   ) {
     const dt = T.MathUtils.clamp(t - last, 0, 0.08)
     last = t
     motion.begin()
     const approach = (a: number, b: number, rate = 12) => T.MathUtils.damp(a, b, rate, dt)
-    const advance = (value: number, active: boolean) => T.MathUtils.clamp(value + (active ? dt : -dt) / .2, 0, 1)
+    const advance = (value: number, active: boolean, duration = .2) => T.MathUtils.clamp(value + (active ? dt : -dt) / duration, 0, 1)
     stride = approach(stride, speed, 11)
     seatPhase = advance(seatPhase, sit)
-    airPhase = advance(airPhase, air)
+    airPhase = advance(airPhase, air,.1)
     guardPhase = advance(guardPhase, show && attack <= 0)
-    weaponPhase = advance(weaponPhase, show || attack > 0)
+    weaponPhase = advance(weaponPhase, show || attack > 0, attack > 0 ? .1 : .16)
     const seat = T.MathUtils.smoothstep(seatPhase, 0, 1)
     const airborne = T.MathUtils.smoothstep(airPhase, 0, 1)
     const guard = T.MathUtils.smoothstep(guardPhase, 0, 1)
@@ -154,7 +161,6 @@ async function outfit(index:number,connect:Lighting,name:Member){
     effort = approach(effort, attack, 22)
     follow = approach(follow, effort, 9)
     const inertia = effort - follow
-    turnSmooth = approach(turnSmooth, T.MathUtils.clamp(turnRate, -2.5, 2.5), 9)
     const cadence = .93 + stride * .68
     phase += dt * cadence * 2 * Math.PI
     const inhale = t * 1.76 + index + .23 * sin(t * .71 + index)
@@ -170,7 +176,6 @@ async function outfit(index:number,connect:Lighting,name:Member){
     const slash = !index ? weaponPose : 0
     const drawBack = aim * (.84 + .16 * follow)
     const glance = (cinema ? 0.14 : showcase ? 0.07 : 0.03) * (0.5 + 0.5 * cos(t * 1.45 + index * 1.2)) * relaxed
-    const bank = T.MathUtils.clamp(turnSmooth * 0.11, -0.16, 0.16) * stride
 
     const animState = attack > 0 && skill === 0 ? (index ? 'Skill2' : 'Skill1') : heroState(speed, sit, attack, skill, show, air)
     const clipsReady = motion.clips.length > 0
@@ -179,29 +184,29 @@ async function outfit(index:number,connect:Lighting,name:Member){
       model.position.y = -0.004 - (1 - Math.abs(counterSwing)) * 0.015 * stride + Math.max(0, Math.abs(swing) - 0.65) * 0.016 - 0.351 * seat
 
       const hipYaw = turn * 0.85 - 0.16 * swing + drawBack * 0.52 + slash * (-0.38 + attack * 0.92)
-      const hipRoll = rest * 0.055 * balance + 0.052 * swing + bank * 0.45
+      const hipRoll = rest * 0.055 * balance + 0.052 * swing
       move('Hips', 0.035 * stride - 0.12 * seat, hipYaw, hipRoll)
       move(
         'Spine',
         0.024 * breath + stride * 0.11 - 0.08 * seat + slash * attack * 0.14,
         -turn * 0.42 - 0.09 * swing + drawBack * 0.12 + slash * (0.14 + attack * 0.34),
-        -hipRoll * 0.48 + 0.016 * breath + bank * 0.55,
+        -hipRoll * 0.48 + 0.016 * breath,
       )
       move(
         'Chest',
         0.022 * breathLag + stride * 0.07 - 0.05 * seat,
         -turn * 0.32 - 0.06 * swing - drawBack * 0.16 + slash * (0.12 + attack * 0.25),
-        -hipRoll * 0.25 + 0.012 * breathLag + bank * 0.4,
+        -hipRoll * 0.25 + 0.012 * breathLag,
       )
       move(
         'UpperChest',
         0.016 * breathLag + stride * 0.03,
         -turn * 0.18 - drawBack * 0.14,
-        0.008 * breathLag + bank * 0.25,
+        0.008 * breathLag,
       )
       const headCounterYaw = -(hipYaw * 0.48) - drawBack * 0.26 + balance * glance
-      move('Neck', -0.01 * breathLag - 0.05 * stride, headCounterYaw * 0.42, 0.012 * sin(t * 1.4 + index) - bank * 0.2)
-      move('Head', -0.014 * breath - 0.05 * stride - glance * 0.28, headCounterYaw * 0.58, 0.018 * sin(t * 1.61 + index) - bank * 0.25)
+      move('Neck', -0.01 * breathLag - 0.05 * stride, headCounterYaw * 0.42, 0.012 * sin(t * 1.4 + index))
+      move('Head', -0.014 * breath - 0.05 * stride - glance * 0.28, headCounterYaw * 0.58, 0.018 * sin(t * 1.61 + index))
 
       for (const s of [-1, 1]) {
         const key = s > 0 ? 'L' : 'R'
@@ -285,24 +290,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
       }
     }
 
-    // Cloth/hair secondary spring chains always sway cleanly alongside skeletal motion.
-    for (const s of [-1, 1]) {
-      const key = s > 0 ? 'L' : 'R'
-      for (const name of ['Lock', 'Ribbon', 'Silk']) {
-        const id = name + key
-        const [val, vel] = spring.get(id) || [0, 0]
-        const target =
-          name === 'Lock'
-            ? 0.048 * sin(t * 2.5 + s)
-            : 0.25 + stride * 0.48 + 0.141 * sin(2.72 * t + s + name.length) + 0.11 * Math.abs(attack) + seat * 0.22
-        const force = (target - val) * 83 - vel * 14
-        const nv = vel + force * dt,
-          angle = val + dt * nv
-        spring.set(id, [angle, nv])
-        move(id, angle, 0.04 * s, s * (0.078 + 0.062 * cos(2.48 * t + name.length + s)))
-      }
-    }
-    const lift = motion.apply(animState, dt, cadence)
+    const lift = motion.apply(animState, dt, cadence, skillPhase)
     if (clipsReady) {
       curlFingers(palm,1.08 + .05 * weaponPose,1)
       const freeCurl = .285 + .035 * breathLag + .055 * stride + .39 * drawBack
@@ -350,16 +338,26 @@ async function outfit(index:number,connect:Lighting,name:Member){
         move('ArmR', -0.58, -0.18, -0.52, 0.65 * guard)
         move('ElbowR', -0.54, 0.22, 0, 0.65 * guard)
       }
+      const female = name !== 'Traveler'
+      const goddess = name === 'Roxie'
       const shift = relaxed * sin(.83 * t + index + .31 * sin(t * .48))
       const { lead, transfer } = motion.gait
-      const sway = stride * transfer
-      const twist = stride * lead
-      const lean = bank * (1 - airborne) * (1 - seat)
-      offset('Hips', 0, .019 * shift, .024 * shift + .021 * sway)
-      offset('Spine', .009 * breath, -.012 * shift - .027 * twist, -.018 * shift - .031 * sway + .42 * lean)
-      offset('Chest', .014 * breathLag, -.018 * shift - .033 * twist, -.015 * shift + .38 * lean)
-      offset('Neck', -.009 * breath, .009 * shift + .023 * twist, -.19 * lean)
-      offset('Head', -.012 * breathLag, balance * glance + .02 * twist, .007 * shift - .26 * lean)
+      const sway = stride * transfer * (goddess ? 1.38 : female ? 1.22 : 1)
+      const twist = stride * lead * (goddess ? 1.28 : female ? 1.16 : 1)
+      offset('Hips', 0, .019 * shift * (female ? 1.15 : 1), .024 * shift + .021 * sway)
+      offset('Spine', .009 * breath + (goddess ? .02 * stride : 0), -.012 * shift - .027 * twist, -.018 * shift - .031 * sway)
+      offset('Chest', .014 * breathLag, -.018 * shift - .033 * twist, -.015 * shift)
+      offset('Neck', -.009 * breath, .009 * shift + .023 * twist, 0)
+      offset('Head', -.012 * breathLag, balance * glance + .02 * twist, .007 * shift)
+      if (female && !aim && !slash) {
+        const poise = (1 - seat) * (1 - effort)
+        const wristWave = sin(phase - .7) * stride * .08
+        for (const [side, s] of [['L', 1], ['R', -1]] as const) {
+          offset('Arm' + side, -.045 * stride, 0, s * (.035 + .025 * relaxed + .018 * stride) * poise)
+          offset('Elbow' + side, -.16 * (.62 + .38 * stride) * poise, 0, 0)
+          offset('Hand' + side, wristWave * s - .05 * poise, s * .06 * poise, -s * .07 * poise)
+        }
+      }
       for (const sign of [-1,1]) {
         const suffix = sign > 0 ? 'L' : 'R'
         offset('Shoulder' + suffix, sign * .02 * twist, 0, sign * .014 * breathLag * (1 - .75 * aim))
@@ -368,7 +366,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
         offset('Foot' + suffix, stride * (.095 * toe - .06 * heel), 0, 0)
         offset('Toes' + suffix, -.12 * toe * stride, 0, 0)
       }
-      model.position.y = -0.004 - 0.18 * seat
+      model.position.y = (goddess ? .026 * stride - .004 : -0.004) - 0.18 * seat
     } else {
       model.position.y = -0.004 + (model.position.y + 0.004) * (1 - Math.min(1, lift))
     }
@@ -382,20 +380,15 @@ async function outfit(index:number,connect:Lighting,name:Member){
       offset('HandR', -.26 * inertia, .08 * follow, .12 * inertia)
     }
     const contact = (1 - airborne) * (1 - T.MathUtils.smoothstep(seat, 0, .55))
-    if(!external && feet.length && contact > .0001) {
-      // WHY: Different heels and leg lengths need a shared contact plane after retargeting.
-      const origin = model.getWorldPosition(footPoint).y
-      let ground = Infinity
-      for(const foot of feet) ground = Math.min(ground,foot.bone.getWorldPosition(footPoint).y - foot.origin.y - origin)
-      model.position.y = T.MathUtils.lerp(model.position.y,T.MathUtils.clamp(-ground,-.12,.14),contact)
-    }
-    if (!gripNode && fore && middle && little) {
+    support.update({dt,contact,stride,turnRate,sample,target,reduced,eyes:!vrmGaze,tracking:motion.lookWeight})
+    if (balanceStaff) balanceStaff(dt,stride,guard,skillPhase,skill)
+    else if (!gripNode && fore && middle && little) {
       item.rotation.set(index ? .08 * (1-aim) : .24 * (1-slash), index ? -.19*(1-aim) : .5, 0)
     }
     draw?.(T.MathUtils.smoothstep(aim - .19 * inertia,.08,.9))
-    face(t, dt, show || showcase, relaxed)
+    face(t, dt, show || showcase, relaxed,motion.lookWeight>.5?target:null)
     // WHY: Original skirts are thigh children. Limit spring lag so hems follow the lift of the knee.
-    const drape = Math.max(seat*.99,.74+.17*stride)
+    const drape = seat*.99
     for(const joint of folds) {
       const {bone,q,position} = joint
       bone.quaternion.slerp(q,drape)
@@ -409,6 +402,6 @@ async function outfit(index:number,connect:Lighting,name:Member){
     }
     item.visible = seat < 0.5
   }
-  return { model, pose, rig, item, source, motion, rejected }
+  return { model, pose, rig, item, socket, source, motion, rejected, support, secondary }
 }
 export type Actor = Awaited<ReturnType<typeof actor>>

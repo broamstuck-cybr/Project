@@ -6,9 +6,17 @@
     <link rel="icon" href="data:," />
     <title>Coastal Sanctuary · Project</title>
     <style>
+      :root {
+        --load-bg: #0c1018;
+        --load-scrim: rgba(10, 14, 22, 0.34);
+        --load-fg: #f6f0e6;
+        --load-gold: #e5c68a;
+        --load-muted: #b7c3d1;
+        --load-line: rgba(229, 198, 138, 0.28);
+      }
       body {
         margin: 0;
-        background: #10182e;
+        background: var(--load-bg);
       }
       canvas {
         display: block;
@@ -22,41 +30,98 @@
         place-content: center;
         justify-items: center;
         text-align: center;
-        font:
-          16px Georgia,
-          serif;
-        color: #f9e5bc;
-        letter-spacing: 0.08em;
-        background: radial-gradient(ellipse at 50% 80%, #263d61, #0d1731 68%);
-        transition: opacity 0.45s ease;
+        gap: 14px;
+        font: 15px / 1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        color: var(--load-fg);
+        background:
+          radial-gradient(ellipse at 50% 42%, rgba(38, 54, 82, 0.72), rgba(10, 14, 22, 0.96) 72%),
+          var(--load-bg);
+        transition: opacity 0.55s ease, background-color 0.6s ease;
         z-index: 30;
         pointer-events: none;
+        overflow: hidden;
+      }
+      #loading.live {
+        background:
+          linear-gradient(180deg, rgba(10, 14, 22, 0.28) 0%, rgba(10, 14, 22, 0.14) 48%, rgba(10, 14, 22, 0.72) 100%);
+      }
+      #loading-vignette {
+        position: absolute;
+        inset: 20px;
+        border: 1px solid var(--load-line);
+        border-radius: 16px;
+        pointer-events: none;
+      }
+      #loading-card {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+        padding: 26px 40px 24px;
+        border-radius: 16px;
+        background: rgba(12, 16, 24, 0.62);
+        border: 1px solid var(--load-line);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      }
+      #loading-emblem {
+        width: 48px;
+        height: 48px;
+        color: var(--load-gold);
+        animation: astrolabe-spin 16s linear infinite;
       }
       #loading strong {
-        font-weight: 400;
-        font-variant: small-caps;
-        font-size: clamp(26px, 4.5vw, 52px);
+        font-family: Georgia, 'Times New Roman', serif;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-size: clamp(22px, 3vw, 34px);
+        color: var(--load-fg);
       }
       #loading span {
-        color: #b2d0de;
-        margin: 1em;
-        letter-spacing: 0.04em;
+        color: var(--load-muted);
+        font-size: 13px;
+        letter-spacing: 0.06em;
         max-width: 34em;
       }
-      #loading::before {
-        content: '✧';
-        font-size: 56px;
-        color: #ecce97;
-        animation: pulse 1.6s ease-in-out infinite alternate;
+      #loading-track {
+        width: min(260px, 60vw);
+        height: 3px;
+        margin-top: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
       }
-      @keyframes pulse {
-        from {
-          opacity: 0.48;
-        }
-        to {
-          opacity: 1;
-          text-shadow: 0 0 18px #7cd9fc;
-        }
+      #loading-bar {
+        width: 14%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #b89454, var(--load-gold), #f7e6bf);
+        transition: width 0.28s ease-out;
+      }
+      .load-petal {
+        position: absolute;
+        width: 9px;
+        height: 5px;
+        border-radius: 8px 2px;
+        background: rgba(246, 224, 198, 0.62);
+        opacity: 0;
+        animation: petal-drift var(--dur, 7s) linear infinite;
+        animation-delay: var(--delay, 0s);
+      }
+      @keyframes astrolabe-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes petal-drift {
+        0% { transform: translate3d(-8vw, -10vh, 0) rotate(0deg); opacity: 0; }
+        15% { opacity: 0.72; }
+        85% { opacity: 0.55; }
+        100% { transform: translate3d(24vw, 108vh, 0) rotate(260deg); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loading-emblem, .load-petal { animation: none; }
       }
       canvas:active {
         cursor: grabbing;
@@ -64,10 +129,27 @@
     </style>
   </head>
   <body>
-    <div id="loading" role="status"><strong>Coastal Sanctuary</strong><span>Đang dựng cảnh 3D…</span></div>
+    <div id="loading" role="status">
+      <div id="loading-vignette" aria-hidden="true"></div>
+      <div class="load-petal" style="left:12%;--dur:7.5s;--delay:-1s" aria-hidden="true"></div>
+      <div class="load-petal" style="left:36%;--dur:9s;--delay:-3.5s" aria-hidden="true"></div>
+      <div class="load-petal" style="left:64%;--dur:8s;--delay:-2s" aria-hidden="true"></div>
+      <div class="load-petal" style="left:82%;--dur:10s;--delay:-5s" aria-hidden="true"></div>
+      <div id="loading-card">
+        <svg id="loading-emblem" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+          <circle cx="32" cy="32" r="24" stroke-opacity="0.45"/>
+          <circle cx="32" cy="32" r="16" stroke-dasharray="2 5" stroke-opacity="0.7"/>
+          <path d="M32 4v8M32 52v8M4 32h8M52 32h8" stroke-opacity="0.8"/>
+          <polygon points="32,14 36,28 50,32 36,36 32,50 28,36 14,32 28,28" fill="currentColor" fill-opacity="0.18"/>
+        </svg>
+        <strong>Coastal Sanctuary</strong>
+        <span id="loading-note">Đang mở cổng Vườn Mùa Đông…</span>
+        <div id="loading-track" aria-hidden="true"><div id="loading-bar"></div></div>
+      </div>
+    </div>
     <script>
       function bootFailed() {
-        const note = document.querySelector('#loading span')
+        const note = document.querySelector('#loading-note') || document.querySelector('#loading span')
         if (note)
           note.textContent =
             'Không tải được cảnh. Kiểm tra WebGL2, tăng tốc phần cứng và kết nối rồi tải lại trang.'

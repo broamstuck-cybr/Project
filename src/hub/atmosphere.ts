@@ -38,6 +38,7 @@ import {
   ToneMappingEffect,
   ToneMappingMode,
   SMAAEffect,
+  SMAAPreset,
   Effect,
 } from 'postprocessing'
 export const activeFar = { value: 550 }
@@ -186,6 +187,7 @@ export function atmosphere() {
     'p.z+=sin(p.x*.14+p.y*.28+tm*1.13)*.19+sin(p.y*.37-p.x*.09+tm*1.38)*.092;',
   )
   sea.rotation.x = -pi / 2
+  sea.renderOrder = 18
   sea.material.uniforms = { ...uniforms, shore: { value: shoreDistance(scene) } }
   const core = surface(
     new T.RingGeometry(0, 4.12, 112, 36),
@@ -398,6 +400,7 @@ export function mirror(sea: T.Mesh) {
   const ocean = new Reflector(g, { textureWidth: 1280, textureHeight: 720, clipBias: 0.001, multisample: 0 })
   ocean.rotation.x = -pi / 2
   ocean.position.y = 0.018
+  ocean.renderOrder = -1
   const m = ocean.material as T.ShaderMaterial
   Object.assign(m.uniforms,hydrology,{bedSky:{value:bedSky}})
   m.uniforms.tm = clock
@@ -418,16 +421,18 @@ export function mirror(sea: T.Mesh) {
  ${puddle ? 'uniform sampler2D relief;'+pavingGLSL+coastalLight : ''}
  void main(){vec2 p=wp.xz;float r=length(p);
  ${puddle ? `
+ if(wp.y<-.07 || r<8.5 || r>24.1)discard;
+ float pool=waterField(p);
+ if(pool<.18)discard;
  vec2 tex=vec2(p.x,-p.y)*.46;
  vec4 stone=texture2D(relief,tex);
  vec4 micro=texture2D(relief,mat2(.8,.6,-.6,.8)*tex*5.3);
  float variation;
  vec2 bevel;
  vec2 seam=joints(p,micro.a,variation,bevel);
- float pool=waterField(p);
  float film=smoothstep(.31,.55,pool+.16*(stone.a-.5)+.074*(micro.a-.5));
  float edge=smoothstep(.464,.611,pool+.078*(stone.a-.5)+.051*(variation-.5));
- if(film<.002 || wp.y<-.07 || r<8.5)discard;
+ if(film<.002)discard;
  ` : ''}
  vec3 V=normalize(cameraPosition-wp);
  float t=tm*wind;
@@ -444,7 +449,7 @@ export function mirror(sea: T.Mesh) {
  float dampRough=clamp((1.-edge)*(.56+.44*stone.b),0.,1.);
  ` : ''}
  float strength=${puddle ? '.019' : '.010'};
- vec3 ripple=drops(p,tm)*fade;
+ vec3 ripple=fade>.01&&rainPools>.01?drops(p,tm)*fade:vec3(0.);
  slope+=ripple.xy*6.;
  vec3 N=normalize(vec3(strength*slope.x,1.,strength*slope.y));
  vec2 uv=coord.xy/coord.w+vec2(slope.x,slope.y*1.73)*strength*(.072+.071*fade);
@@ -455,13 +460,16 @@ export function mirror(sea: T.Mesh) {
  float fresnel=.022+.978*pow(1.-max(0.,dot(V,N)),5.);
  float lod=${puddle ? '.08+.22*swell+dampRough*(1.32+.78*stone.b)' : '.11+.33*swell'};
  ${puddle ? `
- float grazeBias=1.+1.78*(1.-clamp(V.y,0.,1.));
- vec2 stretch=vec2(.0032,.0165)*dampRough*grazeBias;
- vec3 refl=.36*textureLod(tDiffuse,uv,lod).rgb
-   +.16*textureLod(tDiffuse,clamp(uv+vec2(0.,stretch.y),.002,.998),lod).rgb
-   +.16*textureLod(tDiffuse,clamp(uv-vec2(0.,stretch.y),.002,.998),lod).rgb
-   +.16*textureLod(tDiffuse,clamp(uv+vec2(stretch.x,stretch.y*.35),.002,.998),lod).rgb
-   +.16*textureLod(tDiffuse,clamp(uv+vec2(-stretch.x,-stretch.y*.35),.002,.998),lod).rgb;
+ vec3 refl;
+ if(dampRough<.08 || fade<.05){
+   refl=textureLod(tDiffuse,uv,lod).rgb;
+ }else{
+   float grazeBias=1.+1.78*(1.-clamp(V.y,0.,1.));
+   float sy=.0165*dampRough*grazeBias;
+   refl=.46*textureLod(tDiffuse,uv,lod).rgb
+     +.27*textureLod(tDiffuse,clamp(uv+vec2(0.,sy),.002,.998),lod).rgb
+     +.27*textureLod(tDiffuse,clamp(uv-vec2(0.,sy),.002,.998),lod).rgb;
+ }
  ` : `
  vec3 refl=textureLod(tDiffuse,clamp(uv,.002,.998),lod).rgb;
  `}
@@ -513,36 +521,38 @@ export function mirror(sea: T.Mesh) {
   let ran = false, lastRefresh = -Infinity, refreshes = 0
   const lastPose = new T.Matrix4(), lastLens = new T.Matrix4()
   let time = 0
-  const stable = (a: T.Matrix4,b: T.Matrix4) => a.elements.every((v,i)=>Math.abs(v-b.elements[i]!)<1e-7)
-  const cameraMotionIsSubpixel = (camera: T.Camera) => {
+  // WHY: Projective UVs stay fixed on the water plane between captures. Waves,
+  // footfalls and highlights animate at the presentation rate independently.
+  function reflectionLifetime(camera:T.Camera) {
     const a = camera.matrixWorld.elements, b = lastPose.elements
-    // The tiled landing area never has the lens below the surface. This
-    // sub-texel allowance prevents idle title breathing from invalidating the
-    // entire target for every sub-millimetre change.
-    const translation = Math.hypot(a[12]! - b[12]!, a[13]! - b[13]!, a[14]! - b[14]!)
-    const maxShift = Math.max(.0001,Math.min(.0018,(a[13]! - ocean.position.y)*.0009))
-    if (translation > maxShift) return false
-    return [0,1,2,4,5,6,8,9,10].every(i=>Math.abs(a[i]! - b[i]!) < .00055)
+    const translation = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14])
+    const rotation = Math.hypot(a[8]-b[8], a[9]-b[9], a[10]-b[10])
+    const lens = camera.projectionMatrix.elements, prev = lastLens.elements
+    if (Math.abs(lens[0]-prev[0])+Math.abs(lens[5]-prev[5])>.01) return 0
+    if (translation < .003 && rotation < .001) return .25
+    if (translation < Math.min(.75, a[13] * .32) && rotation < .055) return .17
+    return .16
   }
   function updateMirror(renderer: T.WebGLRenderer, target: T.Scene, camera: T.Camera, geometry: T.BufferGeometry,
     material: T.Material, group: T.Group) {
     if (ran || camera !== frameCamera) return
     ran = true
-    // Reuse the full-resolution reflection only with the same projection and
-    // a sub-texel camera change. Visible movement/orbit refreshes every frame.
-    if (time >= lastRefresh && time - lastRefresh < 1 / 31.7 &&
-        cameraMotionIsSubpixel(camera) && stable(camera.projectionMatrix,lastLens)) return
+    if (time >= lastRefresh && time - lastRefresh < reflectionLifetime(camera)) return
     lastRefresh=time
     lastPose.copy(camera.matrixWorld)
     lastLens.copy(camera.projectionMatrix)
     refreshes++
     const prev = wet.visible
+    const flowersMesh = target.getObjectByName('Coastal flowers')
+    const flowersPrev = flowersMesh?.visible ?? false
     const visible = submerged.map(o=>o.visible)
     wet.visible = false
+    if (flowersMesh) flowersMesh.visible = false
     submerged.forEach(o=>{o.visible=false})
     try { reflect(renderer,target,camera,geometry,material,group) }
     finally {
       wet.visible = prev
+      if (flowersMesh) flowersMesh.visible = flowersPrev
       submerged.forEach((o,i)=>{o.visible=visible[i]!})
     }
   }
@@ -553,7 +563,7 @@ export function mirror(sea: T.Mesh) {
     stats: () => ({ refreshes, width:ocean.getRenderTarget().width, height:ocean.getRenderTarget().height }),
     invalidate: () => { lastRefresh=-Infinity },
     resize(w:number,h:number,high:boolean){
-      const scale=Math.min(high?1:.62,1920/w,1080/h)
+      const scale=Math.min(high?.34:.30,1280/w,720/h)
       reflection.setSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)))
       lastRefresh=-Infinity
     },
@@ -670,6 +680,9 @@ ${k >= 0 ? '#ifdef USE_UV1\n chart=uv1;\n #endif' : ''}
       s.fragmentShader =
         `varying vec3 wp;varying vec2 chart;uniform float rainPools;uniform sampler2D wetMask, relief, salt;\n${fieldGLSL}\n${roomGLSL}\n${noise}\n${k === tiles ? pavingGLSL : ''}\n` +
         s.fragmentShader
+      // WHY: Punctual lamps outside their finite radius have no direct light.
+      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>',
+        T.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,','if (directLight.visible) RE_Direct( directLight,'))
       if (k === 1 || k === green) s.fragmentShader = coastalLight + '\n' + s.fragmentShader
       if (k === 7) {
         s.fragmentShader = cliffPbr + '\n' + s.fragmentShader
@@ -761,7 +774,8 @@ export function post(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
   const composer = new EffectComposer(renderer, { frameBufferType: T.HalfFloatType })
   const bloom = new BloomEffect({
     mipmapBlur: true,
-    levels: 5,
+    resolutionScale: .33,
+    levels: 4,
     luminanceThreshold: 1.06,
     luminanceSmoothing: 0.26,
     intensity: 0.39,
@@ -786,7 +800,7 @@ export function post(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
  dst=vec4(rgb,c.a);}`,
     { uniforms: new Map([['amount', new T.Uniform(0.08)]]) },
   )
-  const aa = new EffectPass(camera, new SMAAEffect())
+  const aa = new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.LOW }))
   composer.addPass(new RenderPass(scene, camera))
   const medium=new CoastalAirPass(camera,sun,lights,lampPower,nocturne)
   composer.addPass(medium)

@@ -2,7 +2,7 @@
   "heroes": [
     {
       "id": "1001",
-      "displayName": "Ren",
+      "displayName": "Traveler",
       "archetype": "melee",
       "weapon": "sword",
       "star": 1,

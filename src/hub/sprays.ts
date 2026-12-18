@@ -80,7 +80,7 @@ export function leafAtlas() {
   return tex
 }
 
-export function sprays(count:number, garden=false) {
+export function sprays(count:number, garden=false, detail=2) {
   const p:number[]=[], n:number[]=[], color:number[]=[], uv:number[]=[], indices:number[]=[]
   const down=new T.Vector3(0,-1,0)
   for(let i=0;i<count;i++){
@@ -93,9 +93,12 @@ export function sprays(count:number, garden=false) {
     const quadrant=garden?3:i%3
     const reach=(garden?1.24:.92)+.17*Math.sin(i*5.12)
     const span=garden ? .56 : .67+.14*Math.cos(i*6.83)
-    for(let j=0;j<3;j++){
-      const t=j*.5
-      for (const side of [-1,0,1]){
+    const rows=detail===2?2:1
+    const cols=detail===0?2:3
+    for(let j=0;j<=rows;j++){
+      const t=j/rows
+      for(let column=0;column<cols;column++){
+        const side=2*column/(cols-1)-1
         const pt=axis.clone().multiplyScalar(t*reach)
           .addScaledVector(width,side*span*(.7+.3*t))
           .addScaledVector(normal,.16*Math.sin(t*3.14)-.15*side*side)
@@ -108,7 +111,7 @@ export function sprays(count:number, garden=false) {
         color.push(v,v,v*(1.04-.16*t))
         uv.push((.5+side*.5+quadrant%2)*.5,(t+1-(quadrant>>1))*.5)
         const k=p.length/3-1
-        if(j && side>-1) indices.push(k-4,k-3,k,k-4,k,k-1)
+        if(j && column) indices.push(k-cols-1,k-cols,k,k-cols-1,k,k-1)
       }
     }
   }

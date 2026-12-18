@@ -9,11 +9,16 @@ Use self-contained GLB 2.0 containers, one scene, Y-up metres and local +Z forwa
 | Character | Preferred | Also accepted |
 | --- | --- | --- |
 | Mira · 1005 | `characters/Mira.vrm` | `characters/Mira.glb` |
-| Ren · 1001 | `characters/Ren.vrm` | `characters/Ren.glb` |
+| Traveler · 1001 | `characters/Traveler.vrm` | `characters/Traveler.glb` |
 | Orla · 1005 | `characters/Orla.vrm` | `characters/Orla.glb` |
 | Yuna · 1001 | `characters/Yuna.vrm` | `characters/Yuna.glb` |
+| Roxie · 1001 · optional | `characters/Roxie.vrm` | `characters/Roxie.glb` |
 
-The four bundled companions use [these public-domain VRoid samples](https://github.com/madjin/vrm-samples/tree/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta). Ren uses [Sakurada Fumiriya](https://vroid.pixiv.help/hc/en-us/articles/360014788554-Sakurada-Fumiriya), Mira uses [Sendagaya Shino](https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino), Orla uses [Vivi](https://vroid.pixiv.help/hc/en-us/articles/360014900273), and Yuna uses [HairSample Female](https://vroid.pixiv.help/hc/en-us/articles/4402614652569). Run `node scripts/pack-companions.mjs` to reproduce the embedded models. This checks Git blob IDs and permissions before processing. The game adds embroidered cloth in [regalia.ts](../../src/character/regalia.ts) and fits weapons and quivers from [relic.ts](../../src/character/relic.ts) to the live skeleton. External costumes keep their original colors.
+Roxie appears only when installed in the inventory. Export the 1.80 m character without a hand-held weapon. The right-hand grip accepts the detachable Astrolabe from `src/hub/kit/Astrolabe.glb`. The accessory source lives in `tools/character/Sapphire.blend`. Only the staff is mounted at runtime. The loose crown, pin, wing and cloth studies must be fitted and weighted in Blender before export.
+
+Open `/hub.html?atelier&lang=vi` for an inspection session. With the optional slot empty, this previews the staff on Yuna and keeps her name. The preview leaves the saved crew selection intact. Press Escape to play.
+
+The four bundled companions use [these public-domain VRoid samples](https://github.com/madjin/vrm-samples/tree/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta). Traveler uses [Sakurada Fumiriya](https://vroid.pixiv.help/hc/en-us/articles/360014788554-Sakurada-Fumiriya), Mira uses [Sendagaya Shino](https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino), Orla uses [Vivi](https://vroid.pixiv.help/hc/en-us/articles/360014900273), and Yuna uses [HairSample Female](https://vroid.pixiv.help/hc/en-us/articles/4402614652569). Run `node scripts/pack-companions.mjs` to reproduce the embedded models. This checks Git blob IDs and permissions before processing. The game adds embroidered cloth in [regalia.ts](../../src/character/regalia.ts) and fits weapons and quivers from [relic.ts](../../src/character/relic.ts) to the live skeleton. External costumes keep their original colors.
 
 Use a skinned humanoid with the soles at its floor. The viewer fits standing scale to 1.8 m. VRM 0.x is normalized; VRM 1.x retains authored SpringBone and blendshape expressions. A GLB can use the supplied rig aliases or name its bones through `extras.sanctuaryBone`. See [heroMotion.ts](../../src/character/heroMotion.ts) for exact aliases. Optional leaf sockets may identify `grip` and `quiver` through `extras.sanctuarySocket`. A bad installed character is reported on the loading screen rather than silently replaced. Built-in models load when the external slot is empty. Model limit: 96 MiB.
 
@@ -21,7 +26,7 @@ Assign PBR surface tags through material `extras.sanctuarySurface`: `skin`, `eye
 
 ## Animation clips
 
-The humanoid clips use the [CC0 Universal Animation Library](https://github.com/J-Ponzo/gltf-universal-animation-library/tree/e24c23cf2a1323488a3faa226ea7ea21f644b73e/glTF). For a Mixamo or compatible humanoid rig, export one named take per file in `animations/`: `Idle.glb`, `Walk.glb`, `Run.glb`, `Jump.glb`, `Sit.glb`, `WeaponInspect.glb`, `Skill1.glb`, `Skill2.glb`, `Skill3.glb`, and `Skill4.glb`. Each file is at most 24 MiB. Clips have 0.2 s state fades and leave horizontal translation under game/physics control. A clip that doesn't match the rig is reported and not played.
+The humanoid clips use the [CC0 Universal Animation Library](https://github.com/J-Ponzo/gltf-universal-animation-library/tree/e24c23cf2a1323488a3faa226ea7ea21f644b73e/glTF). For a Mixamo or compatible humanoid rig, export one named take per file in `animations/`: `Idle.glb`, `Walk.glb`, `Run.glb`, `Jump.glb`, `Sit.glb`, `WeaponInspect.glb`, `Skill1.glb`, `Skill2.glb`, `Skill3.glb`, and `Skill4.glb`. Each file is at most 24 MiB. Jump and attack interrupts blend over 0.10 s. Ground transitions use 0.15–0.22 s. Walk and Run share a normalized stride phase. The game controls horizontal translation. A clip that doesn't match the rig is reported and not played.
 
 ## Drop-in landmark models
 

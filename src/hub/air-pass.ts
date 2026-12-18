@@ -44,15 +44,15 @@ float occlusion(vec3 p,vec2 px){
   float span=clamp(.24/(-p.z*unproject[1][1]*px.y),4.,62.);
   // A deterministic disk keeps static surfaces stable during a camera hold.
   vec2 dir=vec2(.91,.414);
-  for(int i=0;i<14;i++){
-    float t=(float(i)+.6)/14.;
+  for(int i=0;i<7;i++){
+    float t=(float(i)+.6)/7.;
     vec2 tap=st+px*round(dir*(1.5+t*t*span));
     vec3 v=atPixel(tap)-p;
     float r2=dot(v,v)+.000001;
     blocked+=max(0.,(dot(v,n)-.008)*inversesqrt(r2)-.085)*max(0.,1.-4.8*r2);
     dir=mat2(-.791,.612,-.612,-.791)*dir;
   }
-  return min(.64,blocked*.215)*(1.-smoothstep(12.,28.,-p.z));
+  return min(.64,blocked*.43)*(1.-smoothstep(12.,28.,-p.z));
 }
 void main(){
   vec3 p=atPixel(st);
@@ -64,7 +64,7 @@ void main(){
     vec3 ray=p/max(.0001,lengthToPixel);
     float reach=min(lengthToPixel,41.);
     vec3 worldRay=mat3(eyeWorld)*ray;
-    for(int k=0;k<8;k++)local+=column(worldRay,glow[k],lengthToPixel,1.68);
+    if(lamps>.001)for(int k=0;k<8;k++)local+=column(worldRay,glow[k],lengthToPixel,1.68);
     local*=air*lamps*(1.98+.36*blueHour);
     float cosine=clamp(dot(worldRay,toKey),-1.,1.);
     float phase=pow(max(0.,cosine),5.);
@@ -73,20 +73,26 @@ void main(){
     float shaft=0.;
     float last=0.;
     float offset=fract(dot(gl_FragCoord.xy,vec2(.75487767,.56984029)));
-    for(int j=0;j<32;j++){
-      float fraction=(float(j)+1.)/32.;
+    vec3 shadowRay=mat3(eyeShadow)*ray;
+    vec3 origin=eyeWorld[3].xyz;
+    bool arcade=abs(origin.x)>9. && abs(origin.z)<10. && origin.y<7.;
+    int steps=arcade ? 18 : (reach < 12. ? 7 : 12);
+    float invSteps=1./float(steps);
+    for(int j=0;j<steps;j++){
+      float fraction=(float(j)+1.)*invSteps;
       float next=reach*fraction*(.53+.47*fraction);
       float ds=next-last;
       float s=last+offset*ds;
       last=next;
-      vec3 pos=ray*s;
-      vec3 q=(eyeShadow*vec4(pos,1.)).xyz;
+      vec3 q=eyeShadow[3].xyz+shadowRay*s;
       if(all(greaterThan(q,vec3(0.)))&&all(lessThan(q,vec3(1.)))){
         float alt=eyeWorld[3].y+worldRay.y*s;
         vec2 quay=eyeWorld[3].xz+worldRay.xz*s;
         vec2 fall=vec2(abs(quay.x)-7.,quay.y+19.9);
         float spray=exp(-dot(fall,fall)*.129-max(0.,alt)*.72);
-        float vault=max(gardenCover(quay),cafeCover(quay))*(1.-smoothstep(4.,6.8,alt));
+        float vault=0.;
+        if(abs(quay.x)>9. && abs(quay.y)<10. && alt<6.8)
+          vault=max(gardenCover(quay),cafeCover(quay))*(1.-smoothstep(4.,6.8,alt));
         float saltAir=exp(-.106*max(0.,alt)-s*.050);
         float density=saltAir*(.58+spray*4.8);
         float visibility=texture(keyShadow,q-vec3(0.,0.,.00022));
@@ -109,18 +115,20 @@ uniform sampler2D image, medium;
 uniform vec3 beam;
 void main(){
   vec4 c=texture2D(image,st);
-  float z=-atPixel(st).z;
+  float z=-unproject[3].z/(unproject[2].w*texture2D(sceneZ,st).x*2.+unproject[3].w-unproject[2].w);
   ivec2 bounds=textureSize(medium,0)-1;
   vec2 g=st*vec2(bounds+1)-.5;
-  ivec2 ctr=ivec2(round(g));
+  ivec2 ctr=ivec2(floor(g));
   vec3 sum=vec3(0.);
   float count=.001;
-  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+  vec2 k=smoothstep(vec2(-.15),vec2(1.15),fract(g));
+  float invSigma=1./(.035+.023*z);
+  for(int i=0;i<=1;i++)for(int j=0;j<=1;j++){
     ivec2 tap=clamp(ctr+ivec2(i,j),ivec2(0),bounds);
     vec4 f=texelFetch(medium,tap,0);
-    vec2 d=vec2(tap)-g;
-    float dw=(z-f.a)/(.035+.023*z);
-    float w=exp(-dot(d,d)*1.14)/(1.+dw*dw*2.);
+    float dw=(z-f.a)*invSigma;
+    float weight=(i==0 ? 1.-k.x : k.x)*(j==0 ? 1.-k.y : k.y);
+    float w=weight/(1.+dw*dw*2.);
     count+=w;
     sum+=f.rgb*w;
   }
@@ -158,7 +166,7 @@ export class CoastalAirPass extends Pass {
     this.fullscreenMaterial=this.field
   }
   override setDepthTexture(value:T.Texture|null){ this.z.value=value }
-  override setSize(w:number,h:number){this.target.setSize(Math.ceil(w/2),Math.ceil(h/2))}
+  override setSize(w:number,h:number){this.target.setSize(Math.ceil(w/2.5),Math.ceil(h/2.5))}
   override render(renderer:T.WebGLRenderer,src:T.WebGLRenderTarget,dst:T.WebGLRenderTarget){
     if(this.z.value)this.visibility.update(renderer,this.z.value)
     const eye=this.lens.position

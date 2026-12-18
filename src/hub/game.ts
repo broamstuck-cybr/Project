@@ -1,7 +1,8 @@
 import { enableSoundscape } from './soundscape.ts'
 import { Impact } from './impact.ts'
+import { SkillTrail, strikes } from './skill-trail.ts'
 import { BowVfx, archerLead } from './projectile.ts'
-import { T, plan, scene, pi, tau, sin, cos, Kit, A, G, light, bronze } from './kit.ts'
+import { T, plan, scene, pi, sin, cos, Kit, A, G, light, bronze } from './kit.ts'
 import { ground } from './world.ts'
 import { cinematic } from './cinema.ts'
 import type { Actor } from './cast.ts'
@@ -45,6 +46,8 @@ export function sound() {
   enableSoundscape(audio)
   tone(763, 0.066 * settings.Effects, 0.24)
 }
+const up = new T.Vector3(0, 1, 0)
+const swingDuration = .5
 const markerPlane = new T.CircleGeometry(1, 72).rotateX(-pi / 2)
 function dangerMarker() {
   const material = new T.ShaderMaterial({
@@ -96,6 +99,7 @@ export class Game {
   speed = 0
   elevation = 0
   vy = 0
+  private coyote = 0
   clock = 0
   actionTime = 0
   last = 0
@@ -120,7 +124,30 @@ export class Game {
   private guardReady = 0
   hits = 0
   hostile = new T.Group()
-  slash = new T.Group()
+  private readonly trail = new SkillTrail()
+  readonly slash = this.trail.mesh
+  private readonly turnTarget = new T.Quaternion()
+  private turning = false
+  private readonly dash = new T.Vector3()
+  private dashTime = 0
+  private armed = false
+  private readonly struck = new Set<T.Group>()
+  private readonly poseDelay = [0, 0]
+  private impulseAt = -Infinity
+  private paused = 0
+  hitstop = 0
+  get skillPhase() {
+    const left = this.swing - this.actionTime
+    if (left <= 1e-9) return -1
+    const {start, end} = strikes[this.skill]!
+    const phase = 1 - (left + this.paused) / swingDuration
+    if (Math.abs(phase - start) < 1e-9) return start
+    if (Math.abs(phase - end) < 1e-9) return end
+    if (!this.paused || phase <= end) return phase
+    // WHY: Absorb contact time in the recovery so a cast still finishes at exactly 500 ms.
+    const recovery = swingDuration * (1 - end) - this.paused
+    return 1 - (1 - end) * left / recovery
+  }
   bow = new BowVfx()
   private impact = new Impact()
   pedestal = new T.Group()
@@ -130,7 +157,9 @@ export class Game {
   endurance = 3
   stagger = 0
   interacting = false
-  readonly constrain: (from: T.Vector3, to: T.Vector3) => void
+  private readonly focus = new T.Vector3()
+  private readonly facing = new T.Vector3()
+  readonly constrain: Awaited<ReturnType<typeof import('./boom.ts').cameraArm>>
   constructor(
     cam: T.PerspectiveCamera,
     actors: Actor[],
@@ -139,6 +168,7 @@ export class Game {
     this.constrain = constrain
     this.camera = cam
     this.actors = actors
+    for (const {root} of actors) root.rotation.reorder('YXZ')
     this.hostile.add(this.impact.mesh)
     scene.add(this.hostile, this.slash, this.bow.root)
     this.hostile.visible = this.slash.visible = false
@@ -160,9 +190,6 @@ export class Game {
     this.pedestal = podium.finish('showcase')
     this.pedestal.visible = false
     this.pedestal.position.set(0, 9.2, 22)
-    const slash = new Kit()
-    slash.arch(0, 0, 0, 1.54, 0.072, 0.043, A, light, -1.9, 1.7, 34)
-    slash.finish('slash', this.slash)
     for (let i = 0; i < 5; i++) {
       const sentinel = new T.Group()
       this.foes.push(sentinel)
@@ -244,6 +271,7 @@ export class Game {
       return
     }
     const z = zones[i]!
+    this.resetStrike()
     this.bow.clear()
     this.player.fromArray(z.pos)
     this.yaw = z.yaw
@@ -256,13 +284,17 @@ export class Game {
     this.paint()
   }
   sit() {
+    this.resetStrike()
     this.go('sit')
     this.player.fromArray(plan.pergola.seat.pos)
     this.yaw = plan.pergola.seat.yaw
     this.pitch = 0.17
   }
   swap(i: number) {
-    if (this.active !== i) this.bow.clear()
+    if (this.active !== i) {
+      this.resetStrike()
+      this.bow.clear()
+    }
     this.actors[i]!.root.rotation.y = this.actors[this.active]!.root.rotation.y
     this.active = i
     this.paint()
@@ -292,7 +324,8 @@ export class Game {
     this.near = -1
     this.elevation = this.vy = 0
     this.wave = 0
-    this.swing = this.stagger = this.guardReady = 0
+    this.resetStrike()
+    this.stagger = this.guardReady = 0
     this.bow.clear()
     this.cd.forEach(slots => slots.fill(0))
     this.hostile.visible = true
@@ -300,6 +333,7 @@ export class Game {
     this.next()
   }
   next() {
+    this.armed = false
     this.strike = this.actionTime + 3
     this.hits = this.turn = 0
     const stage = chapters[this.chapter]!
@@ -326,8 +360,6 @@ export class Game {
     const stage = chapters[this.chapter]!
     if (this.wave < 0 || (won && this.wave !== stage.waves.length)) return
     const lost = !won && this.endurance <= 0
-    this.swing = 0
-    this.bow.clear()
     this.hostile.visible = false
     this.wave = -1
     this.travel(0, false)
@@ -354,17 +386,38 @@ export class Game {
     } else if (lost) this.note(vi ? 'Thất bại · Trở về Khe Nứt' : 'Defeated · Back at the Rift')
     else this.note(vi ? 'Đã rút lui' : 'Retreated')
   }
+  private resetStrike() {
+    this.swing = this.paused = this.hitstop = this.dashTime = 0
+    this.impulseAt = -Infinity
+    this.armed = this.turning = false
+    this.struck.clear()
+    this.trail.clear()
+  }
   attack(slot: number) {
     if (this.mode !== 'play' || !Number.isInteger(slot) || slot < 0 || slot > 4) return
+    if (this.cd[this.active]![slot] > this.actionTime || this.swing > this.actionTime + 0.32 || this.hitstop > 0) return
+    this.cd[this.active]![slot] = this.actionTime + moveFor(this.active, slot).cd
+    this.skill = slot
+    this.swing = this.actionTime + swingDuration
+    this.paused = 0
+    this.armed = true
+    this.struck.clear()
+    this.trail.clear()
+    tone(213 + slot * 95, 0.13 * settings.Effects, 0.34)
+    if (!slot) {
+      const actor = this.actors[this.active]!
+      if (!this.active) this.trail.sample(actor.item,actor.root.name,0,false)
+      this.resolveStrike()
+    }
+  }
+  private resolveStrike() {
+    const slot = this.skill
     const stage = chapters[this.chapter]!
     const move = moveFor(this.active, slot)
-    if (this.cd[this.active]![slot] > this.actionTime || this.swing > this.actionTime + 0.32) return
-    this.cd[this.active]![slot] = this.actionTime + move.cd
-    this.skill = slot
-    this.swing = this.actionTime + 0.5
-    tone(213 + slot * 95, 0.13 * settings.Effects, 0.34)
     const targets = this.wave < 0 ? [] :
-      this.foes.filter(f => f.visible && f.position.distanceTo(this.player) <= move.reach)
+      this.foes.filter(f => f.visible && !this.struck.has(f) && f.position.distanceTo(this.player) <= move.reach)
+    // WHY: A bow releases once. A blade can catch a new target until the active window closes.
+    if (this.active === 1 || !slot || this.wave < 0) this.armed = false
     if (this.active === 1) this.bow.release(this.actors[1]!, this.camera, archerLead(targets,slot,stage.boss).map(f => {
       const at = f.position.clone()
       at.y += f.scale.y * 1.04
@@ -372,9 +425,14 @@ export class Game {
     }), this.actionTime, move.reach, slot)
     if (this.wave < 0) return
     for (const f of targets) {
+      this.struck.add(f)
       const bonus = f.name === stage.boss ? power(save.gear, this.active, 'star') : 0
       f.userData.hp -= Math.round(move.damage * (1 + bonus / 100))
       f.userData.hitAt = this.actionTime
+      if (slot && f.name === '2204' && !settings['Reduced motion']) {
+        this.hitstop = strikes[slot]!.stop
+        this.impulseAt = this.actionTime
+      }
       f.visible = f.userData.hp > 0
       if (!settings['Reduced motion']) this.impact.emit(f.position,f.scale.y*1.04,this.actionTime,f.visible?'hit':'break')
       if (!f.visible) {
@@ -510,8 +568,14 @@ export class Game {
     if (this.mode !== 'play') return
     this.keys.add(code)
     if (code === 'ShiftLeft' && settings.Sprint === 'Toggle') this.sprint = !this.sprint
+    if ((code === 'ShiftLeft' || code === 'ShiftRight') && this.skill && this.skillPhase > strikes[this.skill]!.end) {
+      this.cancelRecovery(this.direction(), true)
+    }
     if (code === 'KeyK') this.attack(0)
-    if (code === 'Space' && this.elevation === 0) this.vy = 5.14
+    if (code === 'Space' && (this.elevation === 0 || (this.coyote > 0 && this.vy <= 0))) {
+      this.vy = 5.14
+      this.coyote = 0
+    }
     if ((code === 'KeyF' || (code === 'KeyE' && settings.Interact === 'E')) && this.near >= 0) {
       this.interact()
       return
@@ -535,38 +599,67 @@ export class Game {
     a.download = 'Sanctuary.png'
     a.click()
   }
-  walk(dt: number) {
+  private direction() {
     const k = (id: string) => +this.keys.has(id)
-    const dx = k('KeyD') - k('KeyA'),
-      dz = k('KeyS') - k('KeyW')
-    const step = new T.Vector3(dx, 0, dz).normalize().applyAxisAngle(new T.Vector3(0, 1, 0), this.yaw)
-    const moving = step.length() > 0
-    this.speed = moving ? ((settings.Sprint === 'Toggle' ? this.sprint : k('ShiftLeft')) ? 1 : 0.51) : 0
+    return new T.Vector3(k('KeyD') - k('KeyA'), 0, k('KeyS') - k('KeyW')).normalize().applyAxisAngle(up, this.yaw)
+  }
+  private cancelRecovery(step: T.Vector3, dash: boolean) {
+    this.resetStrike()
+    if (!dash || this.elevation) return
+    this.dashTime = .12
+    if (step.lengthSq()) this.dash.copy(step)
+    else this.dash.set(0, 0, 1).applyQuaternion(this.actors[this.active]!.root.quaternion)
+  }
+  walk(dt: number) {
+    // WHY: Hold just the attack clip and its pose clock. The encounter, movement and cooldowns keep advancing.
+    const held = Math.min(dt, this.hitstop)
+    this.hitstop -= held
+    this.paused += held
+    this.poseDelay[this.active]! += held
+    const root = this.actors[this.active]!.root
+    const step = this.direction()
+    const input = step.lengthSq() > 0
+    const shift = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')
+    const window = strikes[this.skill]!
+    if (this.skill && this.skillPhase > window.end && (input || shift)) this.cancelRecovery(step, shift)
+    const dashStep = Math.min(dt, this.dashTime)
+    this.dashTime -= dashStep
+    if (dashStep) step.copy(this.dash)
+    const moving = input || dashStep > 0
+    const pace = input ? ((settings.Sprint === 'Toggle' ? this.sprint : shift) ? 1 : .51) : 0
+    this.speed = dashStep ? 1 : pace
+    const distance = 9.8 * dashStep + (dt - dashStep) * pace * 5.2
     const stage = this.wave >= 0 ? chapters[this.chapter] : null
-    const n = Math.ceil(dt / 0.019)
+    const n = Math.ceil(Math.max(dt / 0.019, distance / .1))
+    this.coyote = this.elevation === 0 ? 0.12 : Math.max(0, this.coyote - dt)
     for (let j = 0; j < n; j++) {
       let moved = false
+      const airborne = this.elevation > 0.03 || this.vy > 0
+      const absY = this.player.y + this.elevation
       for (const axis of ['x', 'z'] as const) {
         const p = this.player.clone()
-        p[axis] += (step[axis] * this.speed * dt * 5.2) / n
+        p[axis] += step[axis] * distance / n
         if (stage && Math.hypot(p.x - stage.x, p.z - stage.z) > 7.66) continue
-        const y = stage && this.chapter > 0 ? 0 : ground(p.x, p.y, p.z, 0.24)
+        const y = stage && this.chapter > 0 ? 0 : ground(p.x, absY, p.z, 0.24, airborne)
         if (y !== null) {
+          this.elevation = airborne || absY - y > 0.32 ? Math.max(0, absY - y) : 0
           this.player.set(p.x, y, p.z)
           moved = true
         }
       }
       // WHY: Rotated café and garden railings run obliquely to world axes; probe ±45° tangents so movement glides instead of snagging.
       if (!moved && moving && !stage) {
-        const reach = (this.speed * dt * 5.2) / n
+        const reach = distance / n
+        const curAbsY = this.player.y + this.elevation
         for (const angle of [0.7854, -0.7854]) {
           const c = cos(angle),
             s = sin(angle)
           const p = this.player.clone()
           p.x += (step.x * c - step.z * s) * reach * 0.65
           p.z += (step.x * s + step.z * c) * reach * 0.65
-          const y = ground(p.x, p.y, p.z, 0.24)
+          const y = ground(p.x, curAbsY, p.z, 0.24, airborne)
           if (y !== null) {
+            this.elevation = airborne || curAbsY - y > 0.32 ? Math.max(0, curAbsY - y) : 0
             this.player.set(p.x, y, p.z)
             break
           }
@@ -574,17 +667,30 @@ export class Game {
       }
       this.vy -= (12 * dt) / n
       this.elevation = Math.max(0, this.elevation + (this.vy * dt) / n)
-      if (!this.elevation) this.vy = 0
+      if (!this.elevation) {
+        this.vy = 0
+        if (!stage && ground(this.player.x, this.player.y, this.player.z, 0.24, false) === null) {
+          for (const d of [0.32, 0.64, 0.96]) {
+            let freed = false
+            for (const angle of [0, 1.57, -1.57, 3.14]) {
+              const tx = this.player.x + Math.sin(angle) * d, tz = this.player.z + Math.cos(angle) * d
+              const y = ground(tx, this.player.y, tz, 0.24, false)
+              if (y !== null) { this.player.set(tx, y, tz); freed = true; break }
+            }
+            if (freed) break
+          }
+        }
+      }
     }
-    if (moving) {
-      const root = this.actors[this.active]!.root
-      const diff = Math.atan2(step.x, step.z) - root.rotation.y
-      const deltaYaw = Math.atan2(sin(diff), cos(diff))
-      root.rotation.y += deltaYaw * (1 - Math.exp(-18 * dt))
-      this.turnRate = T.MathUtils.damp(this.turnRate, deltaYaw / Math.max(dt, 0.016), 10, dt)
-    } else {
-      this.turnRate = T.MathUtils.damp(this.turnRate, 0, 10, dt)
-    }
+    const heading = moving ? Math.atan2(step.x, step.z) : this.yaw + pi
+    const diff = heading - root.rotation.y
+    const deltaYaw = Math.atan2(sin(diff), cos(diff))
+    this.turning = !moving && !this.elevation && this.skillPhase < 0 &&
+      Math.abs(deltaYaw) > (this.turning ? .012 : 65 * pi / 180)
+    const blend = moving || this.turning ? 1 - Math.exp(-(moving ? 18 : 10) * dt) : 0
+    if (blend) root.quaternion.slerp(this.turnTarget.setFromAxisAngle(up, heading), blend)
+    this.turnRate = T.MathUtils.damp(this.turnRate, deltaYaw * blend / Math.max(dt, .001), 10, dt)
+    if (this.armed && this.skillPhase >= window.start && this.skillPhase <= window.end) this.resolveStrike()
     const near =
       this.wave < 0
         ? zones.findIndex((z) => this.player.distanceTo(new T.Vector3().fromArray(z.pos)) < z.radius)
@@ -658,6 +764,13 @@ export class Game {
       this.chase = true
       cam.position.lerp(dest, factor)
       if (m === 'play' && !offshore) this.constrain(look, cam.position)
+      const recoil = this.actionTime - this.impulseAt
+      if (m === 'play' && !settings['Reduced motion'] && recoil < .15) {
+        const kick = .008 * dist * cos(32 * recoil) * (1 - recoil / .15) ** 2
+        look.y += kick
+        look.x += .48 * kick * cos(yaw)
+        look.z -= .48 * kick * sin(yaw)
+      }
       cam.fov = T.MathUtils.lerp(cam.fov, fov, factor)
       cam.quaternion.slerp(
         new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(dest, look, cam.up)),
@@ -665,30 +778,57 @@ export class Game {
       )
       cam.updateProjectionMatrix()
     }
-    const hit = m === 'play' && this.swing > this.actionTime ? sin((this.swing - this.actionTime) * tau) : 0
+    const phase = m === 'play' ? this.skillPhase : -1
+    const hit = phase > 0 ? sin(phase * pi) : 0
+    const onFoot = m === 'play' && !(this.wave >= 0 && this.chapter > 0)
+    const look = this.focus
+    let aim = false
+    if (this.wave >= 0 && m === 'play') {
+      let nearest = 144
+      for (const foe of this.foes) if (foe.visible) {
+        const d = foe.position.distanceToSquared(a.position)
+        if (d < nearest) {
+          nearest=d
+          look.copy(foe.position)
+          look.y += 1.16
+          aim=true
+        }
+      }
+    }
+    if (!aim && !intro && m !== 'title') {
+      const forward = this.facing.set(0,0,1).applyQuaternion(a.quaternion)
+      const toCamera = look.subVectors(cam.position,a.position).setY(0).normalize()
+      if (forward.dot(toCamera) > -.1) look.copy(cam.position)
+      else {
+        cam.getWorldDirection(look).multiplyScalar(6).add(a.position)
+        look.y+=1.58
+      }
+      aim=true
+    }
     this.actors.forEach((c, i) =>
       c.pose(
-        t,
+        t - this.poseDelay[i]!,
         i === this.active ? this.speed : 0,
-        m === 'sit',
-        hit,
+        m === 'sit' || (m === 'photo' && this.from === 'sit'),
+        i === this.active ? hit : 0,
         this.skill,
         this.pose && ['heroes', 'photo'].includes(m),
         this.elevation > 0.05,
         m === 'heroes' || m === 'system',
         m === 'intro' || m === 'title',
         i === this.active ? this.turnRate : 0,
+        i === this.active ? phase : -1,
+        i === this.active && onFoot ? this.constrain.footHeight : undefined,
+        i === this.active && aim ? look : null,
+        settings['Reduced motion'],
       ),
     )
     this.impact.update(this.actionTime,this.wave >= 0 && !settings['Reduced motion'])
     this.bow.update(this.actionTime, m === 'play', settings['Reduced motion'])
-    this.slash.visible = this.active === 0 && hit > 0 && m === 'play'
-    if (this.slash.visible) {
-      this.slash.position.copy(a.position)
-      this.slash.position.y += 1
-      this.slash.rotation.set(pi / 2, hit * 3, 0.21)
-    }
-
+    const window = strikes[this.skill]!
+    if (phase >= 0 && phase <= window.end && (this.skill || !this.active) && !settings['Reduced motion']) {
+      this.trail.sample(actor.item, actor.root.name, phase * swingDuration, phase >= window.start)
+    } else this.trail.clear()
   }
   photoFov = 52
 }

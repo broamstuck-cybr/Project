@@ -379,7 +379,7 @@ export function buildWorld({ copperCanopy = requestedCopperCanopy } = {}) {
   street()
 }
 const p = new T.Vector3()
-export function ground(x: number, y: number, z: number, radius = 0) {
+export function ground(x: number, y: number, z: number, radius = 0, airborne = false) {
   let h = islands.some(([u = 0, v = 0, r = 0]) => Math.hypot(x - u, z - v) < r - 0.32) ? 0 : -Infinity
   if (Math.abs(x) < 4 && z < -12.4) h = -Infinity
   for (const a of paths) {
@@ -393,5 +393,5 @@ export function ground(x: number, y: number, z: number, radius = 0) {
     const f = y - p.y - (p.z * a.rise) / a.d
     if (f < y + 0.42) h = Math.max(h, f)
   }
-  return !Number.isFinite(h) || h < y - 0.72 ? null : h
+  return !Number.isFinite(h) || (!airborne && h < y - 0.85) ? null : h
 }

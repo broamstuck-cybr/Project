@@ -3,7 +3,8 @@ import type { Member } from '../hub/company.ts'
 import { relief } from '../hub/tracery.ts'
 
 const dyes = {
-  Ren:  [0x183549,0xd1a161,0x64dcdf],
+  Roxie: [0x142554,0xe3b859,0x46b6ff],
+  Traveler:  [0x183549,0xd1a161,0x64dcdf],
   Yuna: [0x852538,0xefbd75,0xff814f],
   Mira: [0x143c59,0xd9b27d,0x6ce8ff],
   Orla: [0x294839,0xffc467,0xccec81],

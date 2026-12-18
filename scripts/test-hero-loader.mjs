@@ -145,7 +145,7 @@ const connect = (m, k) => {
 const entries = {
   'characters/Mira.vrm': fixture({ vrm: true }),
   'characters/Mira.glb': fixture(),
-  'characters/Ren.glb': fixture(),
+  'characters/Traveler.glb': fixture(),
   ...Object.fromEntries(states.map(state => ['animations/' + state + '.glb', fixture({ state, cubeSpline: state === 'Walk' })])),
 }
 const r = reader(entries)
@@ -218,8 +218,8 @@ assert.deepEqual([
 ], states)
 assert.equal(heroState(0,false,1,0,false,false), 'Attack')
 
-const swordsman = await loadHero('Ren', '', connect, r)
-assert.equal(swordsman.source, 'characters/Ren.glb')
+const swordsman = await loadHero('Traveler', '', connect, r)
+assert.equal(swordsman.source, 'characters/Traveler.glb')
 assert.notEqual(g.rig.get('Hips').bone, swordsman.rig.get('Hips').bone)
 assert.equal(r.reads.filter(key => key === 'animations/Walk.glb').length, 1, 'share immutable source clips')
 const plainSkin = swordsman.skin.getObjectByName('GenuineWeightedFixture')
@@ -265,7 +265,7 @@ for (let i = 1; i <= 63; i++) {
   assert.ok(angle(a, b) < .001, 'spring must be independent of stage translation at frame ' + i)
 }
 
-for (const id of ['Ren','Mira','Yuna','Orla']) {
+for (const id of ['Traveler','Mira','Yuna','Orla']) {
   const bundle = readFileSync(new URL('../src/hub/kit/' + id + '.vrm', import.meta.url))
   validateModelBytes(Uint8Array.from(bundle).buffer)
   const model = JSON.parse(bundle.toString('utf8',20,20+bundle.readUInt32LE(12)))

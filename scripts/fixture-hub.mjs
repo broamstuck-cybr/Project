@@ -20,7 +20,7 @@ try {
   assert.equal(first.landmarks.length,7)
   assert(first.landmarks.every(site=>site.status==='loaded'))
   report.landmarks=first.landmarks.map(x=>[x.id,x.height])
-  assert.deepEqual(first.heroes.map(h=>h.source),['characters/Ren.glb','characters/Mira.vrm'])
+  assert.deepEqual(first.heroes.map(h=>h.source),['characters/Traveler.glb','characters/Mira.vrm'])
   assert(first.heroes.every(h=>h.clips.length===10 && h.rejected.length===0))
   assert(requests.has('models/characters/Mira.vrm') && !requests.has('models/characters/Mira.glb'))
   assert([...requests].some(path=>path.startsWith('assets/three-vrm.module-')))
@@ -52,7 +52,7 @@ try {
   await inspectState('Sit','pergola bench')
   await key('Escape')
   await key('2')
-  await inspectState('Idle','swap to GLB Ren')
+  await inspectState('Idle','swap to GLB Traveler')
   assert.deepEqual(errors,[])
   report.status='passed'
 } catch(error) {

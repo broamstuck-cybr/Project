@@ -84,6 +84,6 @@ float discEnergy=.32*exp(-sunAngle*5.)+1.26*exp(-sunAngle*19.)+6.5*(1.-smoothste
 float sunVeil=exp(-sunAngle*3.45)*(.31+day*1.39);
 col+=(1.-night)*(1.-.82*rim)*(disc*discEnergy*2.25+vec3(1.07,.84,.52)*sunVeil);
 col+=vec3(.54,.44,.28)*air*day*(1.-.8*rim);
-col=mix(col,vec3(.27,.36,.52)*(.08+.54*day+.23*(1.-night))*(.39+.69*rim+.29*clouds(d.xz*9.)),overcast*.83);
+if(overcast>0.)col=mix(col,vec3(.27,.36,.52)*(.08+.54*day+.23*(1.-night))*(.39+.69*rim+.29*clouds(d.xz*9.)),overcast*.83);
 col+=vec3(.43,.58,.96)*flash*(.35+rim);
 gl_FragColor=vec4(col,1.);

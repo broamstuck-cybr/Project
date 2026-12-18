@@ -1,9 +1,10 @@
 import { leafAtlas, sprays } from './sprays.ts'
 import { blossomLayer } from './blossoms.ts'
+import { clock, wind } from './atmosphere.ts'
 import { T, green, scene, materials } from './kit.ts'
 
 // WHY: Retain coarse off-camera branches for the shadow map.
-export function foliageLOD() {
+export function foliageLOD(shadowLayer:number) {
   const entries: { matrix: T.Matrix4; color: T.Color; previewColor?: T.Color; radius: number; center: T.Vector3; detail: number }[] =
     []
   const originals: T.InstancedMesh[] = []
@@ -40,21 +41,56 @@ export function foliageLOD() {
   const base = materials[green]!
   const canopy = base.clone()
   canopy.map = leafAtlas()
-  canopy.alphaTest = .34
+  // WHY: Trim overlapping cutout cards before running PBR and light probes.
+  const cutout=new T.MeshBasicMaterial({
+    map:canopy.map,side:T.DoubleSide,alphaTest:.34,colorWrite:false,
+  })
+  cutout.onBeforeCompile = (s) => {
+    s.uniforms.tm = clock
+    s.uniforms.wind = wind
+    s.vertexShader = 'uniform float tm,wind;\n' + s.vertexShader.replace(
+      '#include <project_vertex>',
+      `vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;
+  #ifdef USE_INSTANCING
+  wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+  #endif
+  transformed.x+=.109*wind*sin(1.5*tm+wp.y+wp.x);
+  #include <project_vertex>`,
+    )
+  }
+  cutout.customProgramCacheKey = () => 'leaf-depth-wind-only'
+  canopy.depthFunc=T.EqualDepth
+  canopy.depthWrite=false
   canopy.roughness = .73
   canopy.defines = {...base.defines}
   canopy.onBeforeCompile = base.onBeforeCompile
   canopy.customProgramCacheKey = () => base.customProgramCacheKey() + 'sprays'
-  const batches = [sprays(5), sprays(12), sprays(9,true)].map((g,i) => {
+  const shadow = new T.InstancedMesh(sprays(4,false,0),cutout,entries.length)
+  shadow.name = 'Canopy shadow'
+  shadow.layers.set(shadowLayer)
+  shadow.castShadow = true
+  entries.forEach((e,i)=>shadow.setMatrixAt(i,e.matrix))
+  scene.add(shadow)
+  const batches = [sprays(4,false,0),sprays(7,false,0),sprays(7,true),sprays(10)].map((g,i) => {
     const o = new T.InstancedMesh(g, canopy, entries.length)
     o.name = 'Foliage LOD ' + i
     o.setColorAt(0, new T.Color())
     o.frustumCulled = false
-    o.castShadow = o.receiveShadow = true
+    o.receiveShadow = true
+    o.renderOrder = 8
     o.instanceMatrix.setUsage(T.DynamicDrawUsage)
     o.instanceColor!.setUsage(T.DynamicDrawUsage)
     scene.add(o)
     return o
+  })
+  const masks=batches.map((o,i)=>{
+    const mask=new T.InstancedMesh(o.geometry,cutout,0)
+    mask.name='Foliage depth '+i
+    mask.frustumCulled=false
+    mask.instanceMatrix=o.instanceMatrix
+    mask.renderOrder=5
+    scene.add(mask)
+    return mask
   })
   const frustum = new T.Frustum(),
     mat = new T.Matrix4(),
@@ -66,11 +102,11 @@ export function foliageLOD() {
     mat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     // Positions are stationary; wind is applied independently by the vertex shader.
     if (height === previousHeight && reflected === previousReflection && previousClip.equals(mat)) return
-    flowers(camera.position)
     previousClip.copy(mat)
     previousHeight = height
     previousReflection = reflected
     frustum.setFromProjectionMatrix(mat)
+    flowers(camera.position,frustum,reflected)
     const scale = height * 0.5 * camera.projectionMatrix.elements[5]
     for (const b of batches) b.count = 0
     for (const e of entries) {
@@ -80,16 +116,18 @@ export function foliageLOD() {
       sphere.center.y = 0.036 - e.center.y
       const mirror = reflected && frustum.intersectsSphere(sphere)
       const dist = Math.max(1, e.center.distanceTo(camera.position))
-      if (!direct && !mirror && dist > 36) continue
+      if (!direct && !mirror) continue
       const radius = ((direct ? 1 : mirror ? 0.55 : 0) * scale * e.radius) / dist
       // Hysteresis prevents flicker around a threshold during a slow orbit.
-      e.detail = radius > (e.detail ? 6 : 8) ? 1 : 0
+      e.detail = radius > (e.detail===3 ? 34 : 40) ? 3 : radius > (e.detail ? 10 : 13) ? 1 : 0
       const planter = e.detail && e.radius<.28 && e.center.y<1.38
       const mesh = batches[planter ? 2 : e.detail]!
       mesh.setMatrixAt(mesh.count, e.matrix)
       mesh.setColorAt(mesh.count++, e.previewColor ?? e.color)
     }
-    for (const b of batches) {
+    for (const [i,b] of batches.entries()) {
+      masks[i]!.count=b.count
+      masks[i]!.visible=b.count>0
       b.visible = b.count > 0
       if (!b.count) continue
       for (const attr of [b.instanceMatrix, b.instanceColor!]) {

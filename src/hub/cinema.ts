@@ -39,6 +39,9 @@ const takes = [
     ]),
   },
 ]
+export const openingLens = takes[0]!.lens.getPointAt(0)
+export const titleLens = takes[2]!.lens.getPointAt(1)
+export const introLenses = takes.flatMap((t) => [t.lens.getPointAt(0), t.lens.getPointAt(0.5), t.lens.getPointAt(1)])
 const target = new T.Vector3()
 export function takeIndex(t: number) {
   return t < 7 ? 0 : t < 14 ? 1 : 2
@@ -49,7 +52,6 @@ export function cinematic(t: number, cam: T.PerspectiveCamera, team: Actor[]) {
   const u = T.MathUtils.clamp((t - take.start) / take.duration, 0, 1)
   const s = i === 2 ? 1 - (1 - u) ** 1.72 : u + 0.31 * u * (1 - u) * (2 * u - 1)
   take.lens.getPointAt(s, cam.position)
-  if (t > 20) cam.position.x += 0.22 * (1 - Math.cos((t - 20) * 0.175))
   cam.lookAt(take.focus.getPointAt(s, target))
   cam.fov = T.MathUtils.lerp(take.from, take.to, T.MathUtils.smoothstep(u, 0, 1))
   cam.updateProjectionMatrix()

@@ -141,10 +141,10 @@ try {
   await key('k')
   await p.waitForFunction(() => {
     const state = window.__GAME_AUDIT__()
-    return state.bladeTrail && state.hero === 'Ren'
+    return state.bladeTrail && state.hero === 'Traveler'
   })
   await key('1')
-  report.samples.weaponEffects = ['Mira arrows without blade trail', 'Ren blade trail']
+  report.samples.weaponEffects = ['Mira arrows without blade trail', 'Traveler blade trail']
   await check('dial-heroes-input-jump')
   await key('p')
   await p.locator('[data-fov]').focus()

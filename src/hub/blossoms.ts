@@ -50,19 +50,25 @@ export function blossomLayer(crowns:Crown[]){
       transforms.push(stem.matrix.clone())
     }
     const tint=color.b>.21?0xffd9dd:0xffc478
-    return {center,transforms,tone:color.clone().lerp(new T.Color(tint),.87)}
+    return {center,radius,transforms,tone:color.clone().lerp(new T.Color(tint),.87)}
   })
   cluster.name='Coastal flowers'
   cluster.frustumCulled=false
   cluster.receiveShadow=true
   cluster.setColorAt(0,new T.Color())
   scene.add(cluster)
-  return (eye:T.Vector3)=>{
+  const bounds=new T.Sphere()
+  return (eye:T.Vector3,frustum:T.Frustum,reflected:boolean)=>{
     let n=0
-    for(const {center,transforms,tone} of accents){
+    for(const {center,radius,transforms,tone} of accents){
       const dist=eye.distanceToSquared(center)
-      if(dist>28**2)continue
-      const count=dist<11**2?4:dist<19**2?2:1
+      if(dist>20**2)continue
+      bounds.set(center,radius+.16)
+      if(!frustum.intersectsSphere(bounds)){
+        bounds.center.y=.036-center.y
+        if(!reflected||!frustum.intersectsSphere(bounds))continue
+      }
+      const count=dist<8**2?3:dist<14**2?2:1
       for(let i=0;i<count;i++){
         cluster.setMatrixAt(n,transforms[i]!)
         cluster.setColorAt(n++,tone)

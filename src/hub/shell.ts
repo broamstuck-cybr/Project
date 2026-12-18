@@ -4,7 +4,7 @@ import { defaults, moveFor, save, settings, store, level } from './state.ts'
 import { roster } from './cast.ts'
 import { canEnter, chapters, warningTime } from './campaign.ts'
 import schema from '../data/settings_schema.json'
-import { companions, chosen, chooseCompanion } from './company.ts'
+import { companions, chosen, chooseCompanion, memberAt, usesSpear } from './company.ts'
 import { equipmentPanel, handleEquipment } from './equipment-panel.ts'
 import './shell.css'
 const shapes: Record<string, string> = {
@@ -208,8 +208,8 @@ function atlas(g: Game) {
       Math.round(Math.hypot(z.pos[0]! - g.player.x, z.pos[2]! - g.player.z)) + ' m</small>', i===g.near ? 'current' : '')).join('')}</div>
   </div>`
 }
-const weaponName = (index: number) => index ? tr('Celestial Recurve','Cung Thiên Tinh') : tr('Runic Katana','Kiếm Phù Văn')
-const roleName = (index: number) => index ? tr('Bow','Cung') : tr('Blade','Kiếm')
+const weaponName = (index: number) => index ? tr('Celestial Recurve','Cung Thiên Tinh') : usesSpear(memberAt(0).name) ? tr('Astrolabe Spear','Thương Thiên Nghi') : tr('Runic Katana','Kiếm Phù Văn')
+const roleName = (index: number) => index ? tr('Bow','Cung') : companions[0]!.length>2 || usesSpear(memberAt(0).name) ? tr('Melee','Cận chiến') : tr('Blade','Kiếm')
 const roleIcon = (index: number) => icon(index ? 'bow':'sword')
 function biography(g: Game) {
   const hero = roster[g.active]!
@@ -335,7 +335,7 @@ function body(g: Game) {
   const who = roster[g.active]!
   switch (g.mode) {
     case 'system':
-      return `<div class="profile">${compass}<div><h1>${who.displayName}</h1><small>${tr('Lv.','Cấp')} ${level()} · ${save.xp} XP</small></div></div>${rule}<div class="grid">${list(['heroes', 'inventory', 'campaign', 'map', 'time', 'photo', 'events', 'settings', 'title'])}</div>${currency}`
+      return `<div class="profile">${compass}<div><h1>Traveler</h1><small>${tr('Lv.','Cấp')} ${level()} · ${save.xp} XP</small></div></div>${rule}<div class="grid">${list(['heroes', 'inventory', 'campaign', 'map', 'time', 'photo', 'events', 'settings', 'title'])}</div>${currency}`
     case 'settings':
       return preferences(g)
     case 'heroes':
@@ -490,7 +490,7 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
   const act = (id: string) => {
     sound()
     if (handleEquipment(g,id)) return
-    if (/^member[01]$/.test(id)) {
+    if (/^member[012]$/.test(id)) {
       chooseCompanion(g,+id.slice(-1))
       return
     }

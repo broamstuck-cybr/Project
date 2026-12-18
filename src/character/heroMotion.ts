@@ -24,7 +24,7 @@ const aliases = new Map<string, string>([
 for (const [name, words] of Object.entries({
   Shoulder: ['shoulder', 'clavicle'], Arm: ['arm', 'upperarm'], Elbow: ['forearm', 'lowerarm', 'elbow'],
   Hand: ['hand', 'wrist'], Thigh: ['upleg', 'upperleg', 'thigh'], Calf: ['leg', 'lowerleg', 'calf', 'shin'],
-  Foot: ['foot', 'ankle'], Toes: ['toebase', 'toes', 'toe'],
+  Eye: ['eye', 'faceeye'], Foot: ['foot', 'ankle'], Toes: ['toebase', 'toes', 'toe'],
 })) {
   for (const word of words) for (const side of ['left', 'right']) {
     const s = side[0]!
@@ -59,7 +59,7 @@ type Joint = {
   origin: T.Vector3
   position: T.Vector3
 }
-type Rig = Map<string, Joint>
+export type Rig = Map<string, Joint>
 const worldQ = (o: T.Object3D) => o.getWorldQuaternion(new T.Quaternion())
 export function indexRig(scene: T.Object3D, vrm?: VRM, clipOnly = false) {
   const ids = new Map<T.Object3D, string>()
@@ -180,6 +180,15 @@ function bindTake(state: State, { clip, rig: src }: Take, dst: Rig, mixer: T.Ani
   return { state, action, channels, cycle, from: 0, weight: 0 }
 }
 
+type Motion = State | 'Attack'
+export function blendDuration(from: Motion, to: Motion) {
+  if (to === 'Jump' || to === 'Attack' || to.startsWith('Skill')) return .1
+  if (to === 'Sit' || from === 'Sit') return .22
+  if (from === 'Jump' || from === 'Attack' || from.startsWith('Skill')) return .15
+  if ((from === 'Walk' || from === 'Run') && (to === 'Walk' || to === 'Run')) return .15
+  return .2
+}
+
 export function heroMotion(rig: Rig, takes: Map<State, Take>) {
   // Sample into independent poses. The hub continues to animate every unkeyed
   // bone (cloth, expression, grip) even during a partial or interrupted take.
@@ -192,7 +201,8 @@ export function heroMotion(rig: Rig, takes: Map<State, Take>) {
     rejected.push(name)
   }
   const weights = new Map<T.Quaternion | T.Vector3, number>()
-  const gait = { lead: 0, transfer: 0 }
+  const gait = { phase: 0, lead: 0, transfer: 0 }
+  let cadenceHz = 0, stopped = 0, lookWeight = 1
   const relative = new T.Quaternion()
   function blendRotation(base: T.Quaternion, target: T.Quaternion, arc: T.Quaternion, weight: number) {
     if (weight >= 1 - 1e-7) {
@@ -211,10 +221,12 @@ export function heroMotion(rig: Rig, takes: Map<State, Take>) {
     if (weight < .5) base.slerp(midpoint, 2 * weight)
     else base.copy(midpoint).slerp(target, 2 * weight - 1)
   }
-  let state: State | 'Attack' = 'Idle', fade = 0
+  let state: Motion = 'Idle', fade = 0, duration = .2
   let active: (typeof layers)[number] | undefined
   return {
     get state() { return state },
+    get fadeDuration() { return duration },
+    get lookWeight() { return lookWeight },
     gait,
     clips: layers.map((l) => l.state),
     rejected,
@@ -225,34 +237,50 @@ export function heroMotion(rig: Rig, takes: Map<State, Take>) {
         bone.position.copy(position)
       }
     },
-    apply(target: State | 'Attack', delta: number, cadence?: number) {
-      state = target
-      if (!layers.length) return 0
+    apply(target: Motion, delta: number, cadence?: number, skillPhase = -1) {
       const next = layers.find((l) => l.state === target)
-      if (next !== active) {
+      if (target !== state || next !== active) {
+        duration = blendDuration(state, target)
+        state = target
         fade = 0
         for (const l of layers) l.from = l.weight
-        if (next && !next.weight) {
-          next.action.reset().play()
-          if (next.cycle && active?.cycle) next.action.time = active.action.time / active.cycle * next.cycle
-        }
+        if (next && (!next.weight || target.startsWith('Skill'))) next.action.reset().play()
         active = next
       }
-      fade = Math.min(1, fade + delta / 0.2)
+      if (!layers.length) return 0
+      if (active && target.startsWith('Skill') && skillPhase >= 0) {
+        active.action.paused = true
+        active.action.time = Math.min(1, skillPhase) * active.action.getClip().duration
+      }
+      // WHY: A single stride clock survives a reversal or an interrupted cross-fade.
+      if (active?.cycle) {
+        cadenceHz = cadence ?? 1 / active.cycle
+        stopped = 0
+      } else if (target === 'Idle' || target === 'Sit' || target === 'WeaponInspect') {
+        stopped += delta
+        if (stopped > .25) cadenceHz = gait.phase = 0
+      }
+      gait.phase = (gait.phase + delta * cadenceHz) % 1
+      fade = Math.min(1, fade + delta / duration)
       const blend = T.MathUtils.smoothstep(fade, 0, 1)
       weights.clear()
       let lift = 0
+      lookWeight = 1
       for (const l of layers) {
         l.weight = T.MathUtils.lerp(l.from, +(l === active), blend)
         if (!l.weight) {
-          if (l !== active && l.from) {
+          if (l !== active && l.action.isScheduled()) {
             l.action.stop()
             l.from = 0
             for (const channel of l.channels) channel.arc?.identity()
           }
           continue
         }
-        if (l.cycle) l.action.setEffectiveTimeScale(cadence === undefined ? 1 : cadence * l.cycle)
+        if (l.state.startsWith('Skill') || l.state === 'Jump') lookWeight = Math.max(0, lookWeight - l.weight)
+        if (l.cycle) {
+          l.action.paused = true
+          l.action.time = gait.phase * l.cycle
+        }
         for (const { joint: { bone }, arc } of l.channels) {
           if (!arc) lift += l.weight
           const property = arc ? bone.quaternion : bone.position

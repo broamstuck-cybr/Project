@@ -1,3 +1,4 @@
+import { secondaryMotion } from './secondaryMotion.ts'
 import { tailor } from './regalia.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -101,7 +102,7 @@ const eyeLight = /* glsl */`
     reflectedLight.indirectSpecular += vec3(1.,.64,.37) * fill * (.09 + .25 * reflectedLight.indirectDiffuse);
   #endif`
 
-function heroDetail(type: Surface, pairedIris: boolean) {
+function heroDetail(type: Surface, pairedIris: boolean, range?: readonly [number,number]) {
   if (type === 'eye') return pairedIris ? /* glsl */`
     vec2 iris = vec2(fract(vUv.x * 2.),vUv.y) - .5;
     float radius = length(iris);
@@ -122,13 +123,18 @@ function heroDetail(type: Surface, pairedIris: boolean) {
     float pit = 1. - smoothstep(.04,.28,dot(pore,pore));
     float heroGrain = (pit * (.5 + fract((cellHash.x + cellHash.y)*cellHash.z)) - .35) * resolved;` : `
     float heroGrain = sin(fiberUV.x * 6.283) * sin(fiberUV.y * 6.283) * resolved;`}
-    roughnessFactor = clamp(roughnessFactor + heroGrain * ${type === 'skin' ? '.028' : pores ? '.062' : '.040'}, ${limits[type as keyof typeof limits].join(', ')});
+    roughnessFactor = clamp(roughnessFactor + heroGrain * ${type === 'skin' ? '.028' : pores ? '.062' : '.040'}, ${range!.join(', ')});
     diffuseColor.rgb *= 1. + heroGrain * ${type === 'skin' ? '.006' : '.058'};`
 }
 
-export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect) {
+const celestial = {
+  skin:.48, eye:.24, hair:.22, satin:.32, cloth:.28, brass:.24, emitter:.08, leather:.48
+} as const
+export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect, sapphire=false) {
   const type = heroSurface(m)
-  const range = type in limits ? limits[type as keyof typeof limits] : undefined
+  const finish = sapphire && Object.hasOwn(celestial,type) ? celestial[type as keyof typeof celestial] : undefined
+  const range: readonly [number,number]|undefined = finish !== undefined
+    ? [finish-.025,finish+.025] : type in limits ? limits[type as keyof typeof limits] : undefined
   if (type !== 'emitter') {
     m.emissive.setRGB(0, 0, 0)
     m.emissiveIntensity = 0
@@ -143,6 +149,17 @@ export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect) {
       if (type === 'skin') m.specularIntensity = Math.min(m.specularIntensity, 0.65)
     }
   }
+  if(finish!==undefined) {
+    m.roughness=finish
+    m.metalness=+(type==='brass')
+    for(const map of [m.map,m.roughnessMap,m.normalMap,m.emissiveMap]) if(map) map.anisotropy=8
+    if(type==='cloth' && (m.transparent || m.opacity < .98 || /chiffon|veil|sheer/i.test(m.name))) {
+      m.transparent=true
+      m.depthWrite=false
+      m.alphaTest=0
+    }
+    if(type==='emitter' && !m.emissive.getHex()) m.emissive.setHex(0x238ef5)
+  }
   connect(m, -1)
   const textile = type === 'cloth' || type === 'satin' || type === 'leather'
   const detailed = textile || type === 'skin' || type === 'hair' || type === 'eye'
@@ -151,13 +168,13 @@ export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect) {
     if (detailed) m.defines = { ...m.defines, USE_UV: 1 }
     const original = m.onBeforeCompile
     const key = m.customProgramCacheKey()
-    m.customProgramCacheKey = () => key + ':hero-pbr:' + type + (pairedIris ? ':paired' : '')
+    m.customProgramCacheKey = () => key + ':hero-pbr:' + type + (pairedIris ? ':paired' : '') + (sapphire ? ':sapphire':'')
     m.onBeforeCompile = (s, renderer) => {
       original.call(m, s, renderer)
-      const remap = range && m.roughnessMap
+      const remap = range && m.roughnessMap && !sapphire
         ? `roughnessFactor = mix(${range[0]}, ${range[1]}, clamp(roughnessFactor, 0., 1.));` : ''
       s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>\n${remap}\n${detailed ? heroDetail(type, pairedIris) : ''}`)
+        `#include <roughnessmap_fragment>\n${remap}\n${detailed ? heroDetail(type, pairedIris, range) : ''}`)
       if (!detailed) return
       const light = type === 'skin' ? skinLight : type === 'hair' ? hairLight : type === 'eye' ? eyeLight : /* glsl */`
         float clothSheen = pow(1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.), ${type === 'cloth' ? '3.' : '4.5'});
@@ -251,7 +268,7 @@ function selectedClip(animations: T.AnimationClip[], state: State, separate: boo
   return animations.find(clip => ascii(clip.name.split(/[|:/]/).at(-1) ?? clip.name) === ascii(state)) ??
     (separate && animations.length === 1 ? animations[0] : undefined)
 }
-function facialMotion(model: T.Object3D, vrm: VRM | undefined, name: HeroName) {
+function facialMotion(model: T.Object3D, vrm: VRM | undefined, name: HeroName, secondary: ReturnType<typeof secondaryMotion>) {
   const expressions = vrm?.expressionManager
   const blink = ['blink', 'blinkLeft', 'blinkRight'].filter(name => expressions?.getExpression(name))
   if (blink.includes('blink')) blink.splice(1)
@@ -262,11 +279,11 @@ function facialMotion(model: T.Object3D, vrm: VRM | undefined, name: HeroName) {
       if (/^((?:eye)?blink(?:left|right|l|r)?|eyeclose(?:left|right|l|r)?|fclallblink|fcleyeclose)$/.test(ascii(name)))
         shapes.push({ influences: node.morphTargetInfluences, index })
   })
-  const offset = { Ren: 0, Mira: .76, Orla: 1.41, Yuna: 2.1 }[name]
-  const peaks = [3.77, 7.1 + offset, 12.25 - .48 * offset, 15.4 + offset]
-  let attention = 0
-  return (time: number, delta: number, inspect: boolean, idle = 1) => {
-    const phase = time % (19.22 + offset)
+  const offset = { Roxie: .34, Traveler: 0, Mira: .76, Orla: 1.41, Yuna: 2.1 }[name]
+  const peaks = [3.77, 7.12 + .36 * offset, 11.76 + .18 * offset, 15.35 + .31 * offset]
+  let attention = 0, yaw=0, pitch=0
+  return (time: number, delta: number, inspect: boolean, idle = 1, target?:T.Vector3|null) => {
+    const phase = Math.max(0,time) % 16
     let value = 0
     for (const peak of peaks) {
       const elapsed = phase - peak
@@ -275,17 +292,21 @@ function facialMotion(model: T.Object3D, vrm: VRM | undefined, name: HeroName) {
     attention = T.MathUtils.damp(attention, inspect ? 1 : idle * .77, 8, delta)
     if (vrm?.lookAt && !vrm.lookAt.target) {
       const beat = time + offset
-      vrm.lookAt.yaw = attention * (3.7 * Math.tanh(3 * Math.sin(beat * .83)) + .83 * Math.sin(beat * 2.3))
-      vrm.lookAt.pitch = attention * (1.65 * Math.sin(beat * 1.13) - .54 * Math.cos(beat * 2.7))
+      const gaze = vrm.lookAt
+      if (target) {
+        vrm.humanoid.getRawBoneNode('head')?.updateWorldMatrix(true,false)
+        gaze.lookAt(target)
+      }
+      const x = target ? T.MathUtils.clamp(gaze.yaw,-13,13) : attention * (3.7*Math.tanh(3*Math.sin(beat*.83)))
+      const y = target ? T.MathUtils.clamp(gaze.pitch,-9,9) : attention * 1.65*Math.sin(beat*1.13)
+      gaze.yaw = yaw = T.MathUtils.damp(yaw,x,26,delta)
+      gaze.pitch = pitch = T.MathUtils.damp(pitch,y,26,delta)
     }
     for (const name of blink) expressions!.setValue(name, value)
     for (const shape of shapes) shape.influences[shape.index] = value
     if (expressions?.getExpression('relaxed'))
       expressions.setValue('relaxed', T.MathUtils.damp(expressions.getValue('relaxed') ?? 0, inspect ? .14 : 0, 9, delta))
-    // SpringBone measures the current length from child world matrices.
-    // Refresh both the actor transform and its descendants before simulation.
-    if (vrm?.springBoneManager?.joints.size) model.updateWorldMatrix(true, true)
-    vrm?.update(delta)
+    secondary.update(delta)
   }
 }
 const core = [
@@ -296,7 +317,9 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
   const files = await assets.modelCatalog()
   const candidates = [`characters/${name}.vrm`, `characters/${name}.glb`]
   const selected = candidates.find(key => files.has(key))
-  const source = selected ?? `kit/${name}.vrm`
+  if(!selected && !bundledURL)throw Error('Missing character model for '+name)
+  const isGlbUrl = !selected && /\.glb(?:[?#]|$)/i.test(bundledURL)
+  const source = selected ?? `kit/${name}.${isGlbUrl ? 'glb' : 'vrm'}`
   const bundle = async () => {
     const response=await fetch(bundledURL)
     if(!response.ok) throw Error('Missing hero kit')
@@ -308,6 +331,10 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
     .then(bytes=>parseHero(bytes,source.endsWith('.vrm')))
     .catch((cause:unknown)=>{throw Error('Could not load '+source,{cause})})
   const skin = gltf.scene
+  if (!vrm && source === 'kit/Roxie.glb') {
+    skin.rotation.y = Math.PI
+    skin.updateMatrixWorld(true)
+  }
   const model = new T.Group()
   model.add(skin)
   {
@@ -345,7 +372,7 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
     function resolve(material: T.Material) {
       let tuned = materials.get(material)
       if (!tuned) {
-        tuned = tuneHeroMaterial(standardize(material), connect)
+        tuned = tuneHeroMaterial(standardize(material), connect, name==='Roxie')
         if(!selected) tailor(tuned,name)
         materials.set(material, tuned)
       }
@@ -380,6 +407,7 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
   }
   const motion = heroMotion(rig, takes)
   rejected.push(...motion.rejected)
-  const face = facialMotion(model, vrm, name)
-  return { skin, model, rig, source, external: !!selected, sockets, motion, rejected, face }
+  const secondary = secondaryMotion(model,rig,vrm)
+  const face = facialMotion(model, vrm, name,secondary)
+  return { skin, model, rig, source, external: !!selected, sockets, motion, rejected, face, secondary, vrmGaze:!!vrm?.lookAt }
 }

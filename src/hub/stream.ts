@@ -32,11 +32,11 @@ export function streamDistricts(visibility:HarborVisibility,refresh:()=>void,loa
     released++
     refresh()
   }
-  function planLoads(eye:T.Vector3){
+  function planLoads(...eyes: T.Vector3[]){
     if(disposed)return
     for(const c of cells){
       const threshold=c.radius+(c.wanted?27:21)
-      c.wanted=c.id==='plaza'||c.center.distanceToSquared(eye)<threshold*threshold
+      c.wanted=c.id==='plaza'||eyes.some(e=>c.center.distanceToSquared(e)<threshold*threshold)
       if(!c.wanted){release(c);continue}
       if(c.node||c.pending||performance.now()<c.retry)continue
       c.pending=load('./districts/'+c.id+'.json?v=1').then(async r=>{
@@ -52,12 +52,12 @@ export function streamDistricts(visibility:HarborVisibility,refresh:()=>void,loa
     }
   }
   return {
-    async prepare(eye:T.Vector3){
-      planLoads(eye)
+    async prepare(...eyes:T.Vector3[]){
+      planLoads(...eyes)
       await Promise.all(cells.map(c=>c.pending))
     },
-    update(camera:T.PerspectiveCamera,mirrors:boolean){
-      planLoads(camera.position)
+    update(camera:T.PerspectiveCamera,mirrors:boolean,...extras:T.Vector3[]){
+      planLoads(camera.position,...extras)
       camera.updateMatrixWorld()
       frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
       hidden=0

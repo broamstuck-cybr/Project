@@ -6,7 +6,7 @@ import { validateModelBytes } from '../src/hub/modelPolicy.ts'
 
 const root = 'https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/'
 const cast = [
-  ['Ren','Sakurada_Fumiriya','99839f8daf465bab05ac0ca7959373468bb9ce35'],
+  ['Traveler','Sakurada_Fumiriya','99839f8daf465bab05ac0ca7959373468bb9ce35'],
   ['Mira','Sendagaya_Shino','91f7c9e9ec990efb9de305e4c1d0e32a46498830'],
   ['Yuna','HairSample_Female','0e5235f9a7972fbcbceb74960479b208c27a8707'],
   ['Orla','Vivi','bed294ca40452e8703b530f93db4c5fc015e307d'],

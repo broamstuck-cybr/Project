@@ -2,7 +2,7 @@ import type { MeshStandardMaterial } from 'three'
 import type { Member } from '../hub/company.ts'
 
 const fabric = {
-  Ren:  ['.021,.038,.068', '.047,.142,.178', '1.129', '.516'],
+  Traveler:  ['.021,.038,.068', '.047,.142,.178', '1.129', '.516'],
   Mira: ['.012,.057,.093', '.038,.254,.285', '.915', '.450'],
   Yuna: ['.064,.011,.034', '.432,.027,.064', '.973', '.423'],
   Orla: ['.049,.035,.016', '.14,.26,.072', '.789', '.344'],
@@ -70,7 +70,7 @@ function finish(name:Member, label:string){
     fabric=mix(fabric,ink*(.58+luma),${name==='Orla'?'.24':'.85'});
     thread=strand(y-.033,.0023);
   `
-  if(label.includes('_Bottoms_'))return name==='Ren' ? /* glsl */`
+  if(label.includes('_Bottoms_'))return name==='Traveler' ? /* glsl */`
     fabric*=vec3(.88,.94,1.);
     fabric=mix(fabric,ink*(.66+3.*luma),1.-smoothstep(.31,.33,y));
     thread=.64*strand(y-.327,.004);
@@ -80,7 +80,7 @@ function finish(name:Member, label:string){
     thread=max(strand(abs(hem)-.008,.002),strand(y-.76,.002));
   `
   if(label.includes('_Tops_')){
-    if(name==='Ren')return officer
+    if(name==='Traveler')return officer
     if(name==='Mira')return mariner
     if(name==='Yuna')return vermilion
     return /* glsl */`
@@ -98,6 +98,7 @@ function finish(name:Member, label:string){
 
 // WHY: Bind-space tailoring stays on the cloth through pose changes without replacing its painted folds.
 export function tailor(m:MeshStandardMaterial,name:Member){
+  if(name==='Roxie')return
   const pattern=finish(name,m.name)
   if(!pattern)return
   const [ink,sea,waist,wrist]=fabric[name]
