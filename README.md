@@ -1,12 +1,22 @@
 # Coastal Sanctuary · Hải trình
 
-Game hành động 3D chạy trên trình duyệt. Nhánh `codex/tidelights` có bảy điểm khám phá quanh hồ và ba ải liên tiếp. [Hình ảnh và cách chơi](docs/TIDELIGHTS.md) · [Clip từ game](qa/tidelights/voyage.mp4) · [Bàn giao](docs/CONTINUE.md).
+Game hành động 3D chạy trực tiếp trên trình duyệt (WebGL2). Nhánh `main` có Nhà kính Vườn cổ, bảy điểm khám phá quanh hồ, bốn nhân vật VRM (`Mira`, `Ren`, `Yuna`, `Orla`) và ba ải chiến dịch liên tiếp.
 
-![Từ quán nhìn về cổng sau mưa](qa/tidelights/avenue.jpg)
+<p>
+  <a href="https://broamstuck-cybr.github.io/Project/play/"><img src="docs/badges/play.svg" alt="Chơi game ngay" height="38" /></a>
+  &nbsp;
+  <a href="docs/TIDELIGHTS.md"><img src="docs/badges/gallery.svg" alt="Ảnh và cách chơi" height="36" /></a>
+  &nbsp;
+  <a href="qa/tidelights/voyage.mp4"><img src="docs/badges/clip.svg" alt="Clip từ game" height="36" /></a>
+  &nbsp;
+  <a href="docs/CONTINUE.md"><img src="docs/badges/handoff.svg" alt="Bàn giao" height="36" /></a>
+</p>
+
+![Quán cà phê ven hồ sau mưa với ánh đèn lồng trên đá ướt](qa/tidelights/cafe.jpg)
 
 ## Features
 
-- Dạo quanh hồ, xem giờ và thời tiết, chụp ảnh, nâng cấp vũ khí ở lò rèn.
+- Dạo quanh hồ, Nhà kính Vườn cổ và quán cà phê ven bờ; xem giờ, 10 kiểu thời tiết, chụp ảnh, nâng cấp vũ khí ở lò rèn.
 - Chọn kiếm hoặc cung, vượt qua Hồ Gương, Bến Đèn và Thiên Nghi. Mỗi sân có trùm riêng.
 - Chơi bằng bàn phím hoặc cảm ứng, chọn tiếng Việt hoặc tiếng Anh, lưu tiến độ trên trình duyệt.
 
@@ -17,7 +27,7 @@ Node.js 26, npm và trình duyệt hỗ trợ WebGL2.
 ## Installation
 
 ```sh
-git clone --branch codex/tidelights --single-branch --depth 1 https://github.com/broamstuck-cybr/Project.git
+git clone --branch main --single-branch --depth 1 https://github.com/broamstuck-cybr/Project.git
 cd Project
 npm ci
 ```
@@ -28,13 +38,19 @@ npm ci
 npm run play:hub
 ```
 
-[Mở bản vừa chạy](http://127.0.0.1:4173/hub.html?lang=vi). Chọn **Vào thánh địa → J → Đến cổng → F → Vào trận**. Khi trở lại cổng, nhấn **F** để chọn ải tiếp theo. [Trang công khai](https://broamstuck-cybr.github.io/Project/play/?v=06b3a857bca0) vẫn ở phiên bản trước.
+<p>
+  <a href="https://broamstuck-cybr.github.io/Project/play/"><img src="docs/badges/play.svg" alt="Chơi game ngay" height="36" /></a>
+  &nbsp;
+  <a href="http://127.0.0.1:4173/hub.html?lang=vi"><img src="docs/badges/local.svg" alt="Mở bản trên máy" height="36" /></a>
+</p>
+
+Vào thánh địa, nhấn **J → Đến cổng → F → Vào trận**. Khi trở lại cổng, nhấn **F** để chọn ải tiếp theo.
 
 | Input | Action |
 | --- | --- |
 | Drag / scroll | Orbit / zoom |
 | WASD · Shift · Space | Move · sprint · jump |
-| 1 · 2 · Tab | Roxie · Gus · keyboard focus |
+| 1 · 2 · Tab | Mira · Ren · keyboard focus |
 | F · M | Interact · fast travel |
 | C · Esc | Live character viewer · system menu |
 | J · B | Campaign (travel to the Rift, then interact) · inventory |
@@ -43,7 +59,7 @@ npm run play:hub
 
 ## Configuration
 
-Không cần tài khoản hoặc khóa dịch vụ. Nhấn F1 để chỉnh đồ họa và ngôn ngữ. Lần mở đầu, `?lang=vi` chọn tiếng Việt nếu chưa có cài đặt ngôn ngữ.
+Không cần tài khoản hoặc khóa dịch vụ. Nhấn `F1` để chỉnh đồ họa và ngôn ngữ. Lần mở đầu, `?lang=vi` chọn tiếng Việt nếu chưa có cài đặt ngôn ngữ.
 
 | Biến kiểm tra | Giá trị mẫu | Công dụng |
 | --- | --- | --- |
@@ -53,11 +69,11 @@ Không cần tài khoản hoặc khóa dịch vụ. Nhấn F1 để chỉnh đ�
 
 ## Contributing
 
-Xem [bàn giao](docs/CONTINUE.md) và [cách kiểm tra](docs/TIDELIGHTS.md). Giữ nguyên dữ liệu sáng khi so vật liệu. Chạy `npm run test:light` và `npm run build:hub`. Sau khi có Chromium cho Playwright, chạy `node scripts/voyage.mjs` để kiểm cả ba ải từ hồ sơ trống.
+Xem tài liệu bàn giao tại `docs/CONTINUE.md` và hướng dẫn kiểm chứng tại `docs/TIDELIGHTS.md`. Giữ nguyên dữ liệu sáng khi so vật liệu. Chạy `npm run test:light`, `npm run build:hub` và `node scripts/flow-hub.mjs`.
 
 ## License
 
-Xem [nguồn và phạm vi sử dụng](docs/TIDELIGHTS_SOURCES.json), [ghi công ánh sáng](docs/COASTAL_LIGHT.md) và [thông báo MIT](src/hub/optics/coastal-light.glsl). Từng thành phần giữ điều khoản riêng.
+Xem nguồn và phạm vi sử dụng tại `docs/TIDELIGHTS_SOURCES.json`, ghi công ánh sáng tại `docs/COASTAL_LIGHT.md` và thông báo MIT tại `src/hub/optics/coastal-light.glsl`. Từng thành phần giữ điều khoản riêng.
 
 ## Dọn dung lượng trong Project
 

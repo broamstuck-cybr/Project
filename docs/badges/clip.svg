@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="36" viewBox="0 0 144 36" role="img" aria-label="Clip từ game">
+  <rect x="1" y="1" width="142" height="34" rx="8" fill="#151513" stroke="#d8a15a" stroke-opacity="0.65" stroke-width="1"/>
+  <rect x="12" y="10.5" width="16" height="15" rx="2.5" fill="none" stroke="#e6be82" stroke-width="1.5"/>
+  <path d="M18 14.5l5.5 3.5-5.5 3.5z" fill="#e6be82"/>
+  <text x="36" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#f4efe6">Clip từ game</text>
+</svg>
