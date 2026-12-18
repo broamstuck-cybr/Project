@@ -5,7 +5,8 @@ import { modelCatalog, readModelFile } from '../hub/modelCatalog.ts'
 import { heroMotion, indexRig, relaxArms, states } from './heroMotion.ts'
 import type { State, Take } from './heroMotion.ts'
 
-type HeroName = 'Gus' | 'Roxie'
+import type { Member as HeroName } from '../hub/company.ts'
+import { validateModelBytes } from '../hub/modelPolicy.ts'
 type Connect = (material: T.MeshStandardMaterial, probe: number) => void
 type AssetReader = {
   modelCatalog: () => Promise<ReadonlySet<string>>
@@ -53,7 +54,7 @@ export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect) {
     }
   }
   connect(m, -1)
-  if ((range && m.roughnessMap) || type === 'skin') {
+  if ((range && m.roughnessMap) || type === 'skin' || type === 'hair' || type === 'eye' || type === 'cloth' || type === 'satin') {
     const original = m.onBeforeCompile
     const key = m.customProgramCacheKey()
     m.customProgramCacheKey = () => key + ':hero-pbr:' + type
@@ -63,17 +64,49 @@ export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect) {
         s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
            roughnessFactor = mix(${range[0]}, ${range[1]}, clamp(roughnessFactor, 0., 1.));`)
-      // Area-averaged diffuse wrap adds a warm, bounded terminator, not flat
-      // self-illumination. Leave authored normal/AO textures and probe GI intact.
+      // Bounded MIT anime shading accents (warm skin terminator, Kajiya-Kay hair
+      // angel-ring band, eye catchlight, and soft fabric grazing sheen) without
+      // overriding authored normal/AO textures or probe GI.
       if (type === 'skin')
         s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
           `#include <lights_fragment_end>
            #if NUM_DIR_LIGHTS > 0
              float heroNdotL = dot(normal, directionalLights[0].direction);
              float heroWrap = max(0., (heroNdotL + .42) / 1.42 - max(0., heroNdotL));
-             reflectedLight.indirectDiffuse += .075 * heroWrap * directionalLights[0].color *
-               diffuseColor.rgb * vec3(1., .73, .61);
+             float heroTerm = smoothstep(-.36, .08, heroNdotL) * (1. - smoothstep(.04, .48, heroNdotL));
+             reflectedLight.indirectDiffuse += (.075 * heroWrap + .055 * heroTerm) * directionalLights[0].color *
+               diffuseColor.rgb * vec3(1., .71, .59);
            #endif`)
+      else if (type === 'hair')
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+           #if NUM_DIR_LIGHTS > 0
+             vec3 hairV = normalize(vViewPosition);
+             vec3 hairL = directionalLights[0].direction;
+             vec3 hairUp = normalize(mat3(viewMatrix) * vec3(0., 1., 0.));
+             vec3 hairT = normalize(hairUp - normal * dot(hairUp, normal) + vec3(0., 1.e-5, 0.));
+             vec3 hairH = normalize(hairL + hairV);
+             float shiftT = clamp(dot(hairT, hairH) - .14, -1., 1.);
+             float angelRing = pow(max(0., sqrt(max(0., 1. - shiftT * shiftT))), 22.);
+             float hairLit = smoothstep(-.15, .5, dot(normal, hairL));
+             float hairRim = pow(1. - max(0., dot(normal, hairV)), 3.2);
+             reflectedLight.directSpecular += directionalLights[0].color * angelRing * hairLit *
+               mix(vec3(.22), diffuseColor.rgb, .38) * .28;
+             reflectedLight.indirectSpecular += (reflectedLight.indirectDiffuse + vec3(.08)) * hairRim * .12;
+           #endif`)
+      else if (type === 'eye')
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+           #if NUM_DIR_LIGHTS > 0
+             vec3 eyeH = normalize(directionalLights[0].direction + normalize(vViewPosition));
+             float catchlight = pow(max(0., dot(normal, eyeH)), 160.);
+             reflectedLight.directSpecular += directionalLights[0].color * catchlight * .38;
+           #endif`)
+      else if (type === 'cloth' || type === 'satin')
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+           float clothSheen = pow(1. - max(0., dot(normal, normalize(vViewPosition))), 3.5);
+           reflectedLight.indirectDiffuse += diffuseColor.rgb * clothSheen * ${type === 'satin' ? '.09' : '.065'};`)
     }
     m.needsUpdate = true
   }
@@ -191,17 +224,21 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
   const files = await assets.modelCatalog()
   const candidates = [`characters/${name}.vrm`, `characters/${name}.glb`]
   const selected = candidates.find(key => files.has(key))
-  const source = selected ?? `kit/${name}.glb`
-  // A broken installed model is not "absent": report it without silently
-  // dropping to a different costume or fetching a second external model.
-  const { gltf, vrm } = await (selected
-    ? assets.readModelFile(selected).then(bytes => parseHero(bytes, selected.endsWith('.vrm')))
-    : new GLTFLoader().loadAsync(bundledURL).then(gltf => ({ gltf, vrm: undefined })))
-    .catch((cause: unknown) => { throw Error('Could not load ' + source, { cause }) })
+  const source = selected ?? `kit/${name}.vrm`
+  const bundle = async () => {
+    const response=await fetch(bundledURL)
+    if(!response.ok) throw Error('Missing hero kit')
+    const bytes=await response.arrayBuffer()
+    validateModelBytes(bytes)
+    return bytes
+  }
+  const { gltf, vrm } = await (selected ? assets.readModelFile(selected) : bundle())
+    .then(bytes=>parseHero(bytes,source.endsWith('.vrm')))
+    .catch((cause:unknown)=>{throw Error('Could not load '+source,{cause})})
   const skin = gltf.scene
   const model = new T.Group()
   model.add(skin)
-  if (selected) {
+  {
     const box = new T.Box3().setFromObject(skin, true)
     const size = box.getSize(new T.Vector3())
     if (!size.toArray().every(Number.isFinite) || size.y < .001) throw Error('Invalid character bounds: ' + source)
@@ -231,7 +268,6 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
     if ((socket === 'grip' || socket === 'quiver') && !sockets.has(socket)) sockets.set(socket, node)
     if (!(node instanceof T.Mesh)) return
     if (node instanceof T.SkinnedMesh) for (const bone of node.skeleton.bones) skinBones.add(bone)
-    if (!selected) return
     node.castShadow = node.receiveShadow = true
     if (node instanceof T.SkinnedMesh) node.frustumCulled = false
     function resolve(material: T.Material) {
@@ -246,12 +282,12 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
   })
   if (!skinBones.size || core.some(id => !skinBones.has(rig.get(id)?.bone ?? model)))
     throw Error('Character needs a skinned humanoid rig: ' + source)
-  if (selected) for (const joint of [...rig.values()].map(joint => joint.bone).concat([...sockets.values()])) {
+  for (const joint of [...rig.values()].map(joint => joint.bone).concat([...sockets.values()])) {
     if (!joint.getWorldScale(new T.Vector3()).toArray().every(n => Number.isFinite(n) && Math.abs(n) > 1e-8))
       throw Error('Invalid character joint scale: ' + source)
   }
 
-  if (selected) relaxArms(rig)
+  relaxArms(rig)
   const takes = new Map<State, Take>()
   const rejected: string[] = []
   // Serial I/O prevents a full 10-clip wardrobe from spiking memory.
@@ -271,6 +307,6 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
   }
   const motion = heroMotion(rig, takes)
   rejected.push(...motion.rejected)
-  const face = selected ? facialMotion(model, vrm) : () => {}
+  const face = facialMotion(model, vrm)
   return { skin, model, rig, source, external: !!selected, sockets, motion, rejected, face }
 }

@@ -105,13 +105,14 @@ export const finishGLSL=(kind:number)=>{
   diffuseColor.rgb*=mix(vec3(1.),vec3(.41,.47,.51),wet);
   float wear=exp(-pow(abs(radius-11.89)*.84,2.))*smoothstep(.11,.81,cloud+grain*.19);
   float moss=grout*smoothstep(.54,.9,cloud+grain*.19+.24*wet)*(1.-wear);
-  diffuseColor.rgb*=1.-grout*.57*distanceFade;
+  diffuseColor.rgb*=1.-grout*(.64+.18*wet)*distanceFade;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.034,.063,.027),moss*.59*distanceFade);
   roughnessFactor-=.16*wear;
   float polish=smoothstep(.49,.63,poolField);
-  roughnessFactor=mix(roughnessFactor-.12*variation,.29+.11*micro.b-.21*polish,wet);
-  roughnessFactor=mix(roughnessFactor,.78,grout);
-  perturb=(perturb+vec3(bevel.x,0.,bevel.y)*.57*distanceFade)*(1.-.71*wet);
+  float mineralFlake=(micro.a-.5)*.08*distanceFade*wet*(1.-polish);
+  roughnessFactor=mix(roughnessFactor-.12*variation,.29+.11*micro.b-.21*polish,wet)+mineralFlake;
+  roughnessFactor=mix(roughnessFactor,.88,grout);
+  perturb=(perturb+vec3(bevel.x,0.,bevel.y)*.66*distanceFade)*(1.-.71*wet);
   `:''}`}
   normal=normalize(normal+mat3(viewMatrix)*perturb);
   vec3 dx=dFdx(normal),dy=dFdy(normal);

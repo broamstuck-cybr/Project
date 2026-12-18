@@ -438,23 +438,38 @@ export function mirror(sea: T.Mesh) {
  ${puddle ? `
  vec2 tooth=(stone.xy-.502)*2.+(micro.xy-.502)*.51;
  slope=mix(tooth*2.3+bevel*.36,slope*.23,edge);
+ float dampRough=clamp((1.-edge)*(.56+.44*stone.b),0.,1.);
  ` : ''}
  float strength=${puddle ? '.019' : '.010'};
  vec3 ripple=drops(p,tm)*fade;
  slope+=ripple.xy*6.;
  vec3 N=normalize(vec3(strength*slope.x,1.,strength*slope.y));
  vec2 uv=coord.xy/coord.w+vec2(slope.x,slope.y*1.73)*strength*(.072+.071*fade);
+ ${puddle ? `
+ vec2 reliefShift=(tooth*.0036*(1.-.68*edge)+bevel*.0058*(1.-.38*edge))*fade;
+ uv=clamp(uv+reliefShift,.002,.998);
+ ` : ''}
  float fresnel=.022+.978*pow(1.-max(0.,dot(V,N)),5.);
- float lod=${puddle ? '.12+.29*swell+(1.-edge)*(2.27+1.09*stone.b)' : '.11+.33*swell'};
+ float lod=${puddle ? '.08+.22*swell+dampRough*(1.32+.78*stone.b)' : '.11+.33*swell'};
+ ${puddle ? `
+ float grazeBias=1.+1.45*(1.-clamp(V.y,0.,1.));
+ vec2 stretch=vec2(.0032,.0165)*dampRough*grazeBias;
+ vec3 refl=.36*textureLod(tDiffuse,uv,lod).rgb
+   +.16*textureLod(tDiffuse,clamp(uv+vec2(0.,stretch.y),.002,.998),lod).rgb
+   +.16*textureLod(tDiffuse,clamp(uv-vec2(0.,stretch.y),.002,.998),lod).rgb
+   +.16*textureLod(tDiffuse,clamp(uv+vec2(stretch.x,stretch.y*.35),.002,.998),lod).rgb
+   +.16*textureLod(tDiffuse,clamp(uv+vec2(-stretch.x,-stretch.y*.35),.002,.998),lod).rgb;
+ ` : `
  vec3 refl=textureLod(tDiffuse,clamp(uv,.002,.998),lod).rgb;
+ `}
  float spec=pow(max(0.,dot(reflect(-V,N),sunRay)),620.);
  vec3 c;float coverage;
  ${puddle ? `
  float sheen=waterGlint(N,V,sunRay,.43+.15*edge,260.);
- float grazing=mix(.11,.46,edge)+.48*fresnel;
- float highlights=smoothstep(.56,1.94,max(refl.r,max(refl.g,refl.b)));
- float surface=mix(.055,1.,seam.y)*(1.-.62*seam.x);
- coverage=film*rainPools*surface*min(.94,grazing+.19*highlights);
+ float grazing=mix(.09,.54,edge)+.54*fresnel*mix(.58,1.,edge);
+ float highlights=smoothstep(.42,1.85,max(refl.r,max(refl.g,refl.b)));
+ float surface=mix(.02,1.,seam.y)*(1.-.93*seam.x);
+ coverage=film*rainPools*surface*min(.95,grazing+.24*highlights);
  c=refl+vec3(.36,.196,.1)*sheen*waterPower*(1.-night);
  ` : `
  vec3 lake=tessera(p,V,N,t,day,night,swell);
@@ -595,13 +610,14 @@ export function lighting() {
   sun.shadow.radius = 1.42
   scene.add(sun, ambient)
   scene.fog = new T.FogExp2(0x967f95, 0.0114)
-  for (const [x, y, z, c, power] of [
-    [...socketPosition('rift','Light'), 0x12dbff, 19],
-    [...socketPosition('forge','Light'), 0xff803a, 18],
-    [...plan.plaza.light as [number,number,number], 0xffac63, 2],
-    [...socketPosition('pergola','Light'), 0xffad66, 14],
+  for (const [x, y, z, c, power, dist] of [
+    [...socketPosition('rift','Light'), 0x12dbff, 19, 13],
+    [...socketPosition('forge','Light'), 0xff803a, 18, 13],
+    [...plan.plaza.light as [number,number,number], 0xffac63, 2, 13],
+    [...socketPosition('pergola','Light'), 0xffad66, 14, 13],
+    [16.8, 2.75, 1.2, 0xff9d4a, 9.5, 9.5],
   ] as const) {
-    const l = new T.PointLight(c, power, 13)
+    const l = new T.PointLight(c, power, dist)
     l.position.set(x, y, z)
     if(c!==0x12dbff)lamps.push({source:l,intensity:power})
     scene.add(l)
@@ -681,8 +697,12 @@ normal = normalize(mat3(viewMatrix)*cliff.normal);`)
       if (k === -1)
         s.fragmentShader = s.fragmentShader.replace(
           '#include <opaque_fragment>',
-          `float rim=pow(1.0-max(0.0,dot(normal,normalize(vViewPosition))),3.7);
- outgoingLight+=rim*mix(vec3(.06,.2,.32),vec3(.34,.19,.076),smoothstep(-.67,.84,normal.x))*(.73+.27*normal.y);
+          `vec3 heroWorldN=inverseTransformDirection(normal,viewMatrix);
+ float rim=pow(1.0-max(0.0,dot(normal,normalize(vViewPosition))),3.4);
+ float rimUp=smoothstep(-.25,.65,heroWorldN.y);
+ float warmSide=smoothstep(-.45,.75,heroWorldN.x*.6+heroWorldN.z*.35);
+ vec3 twilightRim=mix(vec3(.07,.22,.38),vec3(.42,.22,.085),warmSide);
+ outgoingLight+=rim*twilightRim*(.32+.68*rimUp);
  #include <opaque_fragment>`,
         )
       if (k === 7) s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>

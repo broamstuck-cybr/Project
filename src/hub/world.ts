@@ -1,3 +1,4 @@
+import { relief } from './tracery.ts'
 import { cutStone, planter } from './masonry.ts'
 import { headlandButtresses,sculptStack } from './geology.ts'
 import {
@@ -159,14 +160,21 @@ function plaza(copperCanopy: boolean) {
   const k = landmark('plaza'),
     r = plan.plaza.basin
   k.cyl(0, -0.19, 0, r, 0.368, 0x3b6573, tiles, 96)
-  for (const a of [1.74, 2.66, 3.15, 7.86, 8.37, 10.37, 10.62, 13.82])
+  for (const a of [8.37, 13.82])
     k.band(0, 0.027, 0, a, 0.04, 0.068, G, bronze, -pi, pi, 72)
-  circle(24, (a, i) =>
-    k.at(0, 0, 0, a, () => {
-      for (const s of [-1, 1]) k.beam([0, 0.044, 3.14], [s * 0.28, 0.044, 2.7], 0.043, 0.035, G, bronze)
-      if (i % 3 === 0) k.ball(0, 0.053, 2.66, 0.15, 0.034, 0.09, A, light)
-    }),
-  )
+  for(const [x,z,yaw,scale,pigment] of [[-.76,-1.51,-.57,1.27,0xde7b37],[1.38,.23,1.13,.94,I],[-.83,1.72,2.74,.73,0x6cc3b9]] as const)
+    k.at(x,.039,z,yaw,()=>k.at(0,0,0,0,()=>{
+      k.frame.scale(new T.Vector3(scale,scale,scale))
+      const fish=relief(k,0)
+      fish([[.088,.678,.023],[.009,.396,.229],[0,.041,.212],[.204,-.427,.062],[.193,-.609,.017]],pigment,bronze,.013)
+      fish([[.138,.593,.002],[.063,.28,.071],[-.049,.092,.009]],G,bronze,.017,.009)
+      for(const s of [-1,1]){
+        fish([[.195,-.477,.013],[.175+.107*s,-.648,.087],[.076+.29*s,-.87,.006]],pigment,bronze,.021)
+        fish([[.031+.16*s,.208,.012],[.029+.27*s,.094,.059],[.04+.391*s,-.112,.006]],I,bronze,.014)
+      }
+      k.ball(-.088,.45,.018,.033,.042,.017,0x123d51,bronze)
+      for(const [u,v] of [[.19,.92],[.34,1.163]] as const)k.ball(u,v,.001,.046,.051,.016,A,light)
+    },-pi/2))
   circle(4, (t, i) => {
     const a = t + 0.38,
       b = t + 1.19
@@ -284,9 +292,18 @@ function street() {
     k.box(x, 1.37, -4, 0.87, 1.52, 0.12, 0x1a4a5b, bronze)
     for (const s of [-1, 1]) {
       k.box(x + s * 0.42, 1.37, -3.91, 0.035, 1.53, 0.03, A, light)
-      k.beam([x, 1.88, -3.89], [x + s * 0.29, 1.34, -3.89], 0.036, 0.036, A, light)
-      k.beam([x, 0.85, -3.89], [x + s * 0.29, 1.34, -3.89], 0.036, 0.036, A, light)
     }
+    k.at(x,1.37,-3.89,0,()=>{
+      const mark=relief(k,0,Math.sign(x))
+      if(x<0){
+        mark([[0,-.53,.009],[0,-.16,.06],[0,.27,.052]],I,light)
+        mark([[-.24,.17],[0,.156],[.24,.17]],I,light)
+        k.box(0,.364,0,.038,.437,.064,G,bronze)
+      }else{
+        mark([[-.29,.048],[-.13,-.273],[.12,-.306],[.256,.048],[-.29,.048]],I,light,.022)
+        mark([[-.028,.174],[-.114,.382],[.019,.58]],I,light,.024)
+      }
+    })
     k.mod('Urn', x + 1, 0, -4, 0.84, 0.75, 0x324b56)
     tree(k, x + 1, 0.75, -4, 1.12)
   }

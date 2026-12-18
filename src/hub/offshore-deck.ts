@@ -22,6 +22,10 @@ float grain(vec2 p) {
   return mix(mix(fleck(i),fleck(i+vec2(1,0)),u.x),
              mix(fleck(i+vec2(0,1)),fleck(i+vec2(1)),u.x),u.y);
 }
+float hullLine(vec2 p, vec2 a, vec2 b) {
+  vec2 v=b-a;
+  return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));
+}
 float etched(float d, float w, float aa) {
   return 1.-smoothstep(w-aa,w+aa,abs(d));
 }
@@ -33,11 +37,7 @@ const inlay = /* glsl */`
   float aa=clamp(length(fwidth(p))*.47,.001,.064);
   float cloud=.63*grain(p*1.13)+.24*grain(p*4.7)+.13*grain(p*15.7);
   vec2 scratch=vec2(grain(p*36.),grain(p.yx*61.))-.5;
-  float tick=abs(fract(phi*15.278875+.5)-.5);
-  float dial=etched(r-7.39,.014,aa)+etched(r-7.72,.029,aa);
-  dial+=etched(tick*.48,.016,aa)*etched(r-7.57,.093+.074*cos(phi*16.),aa);
-  float crest=mod(phi+.392699,.785398)-.392699;
-  vec2 sector=vec2(sin(crest),cos(crest))*r;
+  float dial=0.;
   float brass=0., glow=0.;
   vec2 slope;
   #ifdef QUAY
@@ -54,13 +54,24 @@ const inlay = /* glsl */`
     float pinstripe=etched(min(lip.x,1.),.018,aa);
     vec3 oak=mix(vec3(.133,.05,.032),vec3(.45,.212,.09),shade);
     oak*=.53+.44*knots+.34*fibre+.13*pinstripe;
-    float windRose=abs(sector.x)+.147*sector.y;
-    float rose=1.-smoothstep(.439-aa,.439+aa,windRose);
-    float face=.51+.49*step(0.,sector.x);
-    oak=mix(oak,vec3(.014,.056,.067),rose);
-    brass=rose*face+etched(windRose-.44,.029,aa)+rivet*.65;
-    brass+=etched(r-3.17,.042,aa)+etched(r-3.33,.013,aa)+etched(r-.54,.021,aa);
-    glow=etched(r-3.25,.012,aa)*(.5+.5*cos(8.*phi));
+    vec2 knot=vec2(abs(p.x),p.y);
+    float shank=hullLine(knot,vec2(0.,-1.42),vec2(0.,1.68))-.109;
+    float stock=hullLine(knot,vec2(0.,-1.04),vec2(1.21,-1.04))-.083;
+    float eyelet=abs(length(knot+vec2(0.,1.82))-.338)-.087;
+    float fluke=max(abs(length(knot+vec2(0.,.27))-1.936)-.118,.683-p.y);
+    vec2 vane=knot-vec2(1.714,.627);
+    float barb=max(abs(vane.x+.302*vane.y)-(.179+.427*vane.y),abs(vane.y)-.408);
+    float iron=min(min(shank,stock),min(eyelet,min(fluke,barb)));
+    oak=mix(oak,vec3(.011,.05,.068),1.-smoothstep(.04-aa,.04+aa,iron));
+    brass=.71*(1.-smoothstep(-aa,aa,iron))+.29*etched(iron,.026,aa)+rivet*.58;
+    float rope=.563*sin(p.y*4.7+.45);
+    float laid=etched(p.x-rope,.047,aa)*(1.-smoothstep(1.18,1.32,abs(p.y)));
+    brass=mix(brass,.39+.27*sin(p.y*49.+p.x*18.),laid);
+    float wake=abs(p.y-1.42-.145*sin(p.x*3.9))-.068;
+    float fringe=1.-smoothstep(.26,1.17,abs(knot.x-2.69));
+    glow=etched(wake,.026,aa)*fringe;
+    float braid=.069*sin(62.*phi);
+    dial=etched(abs(r-7.55)-abs(braid),.032,aa)*(.65+.27*cos(62.*phi));
     float wet=wetness*smoothstep(.22,.81,cloud+.23*fibre);
     diffuseColor.rgb=oak*(1.-.55*wet)*(1.-.79*seam);
     roughnessFactor=.48+.12*knots-.35*wet+.21*seam;
@@ -76,17 +87,28 @@ const inlay = /* glsl */`
     vec3 slab=mix(vec3(.016,.046,.079),vec3(.09,.24,.31),cloud);
     slab+=vec3(.08,.19,.25)*vein*cloud;
     slab*=.89+.19*cos(row*4.18);
-    float channel=etched(r-5.46,.275,aa);
-    slab=mix(slab,vec3(.042,.075,.16),channel);
+    vec2 twirl=mat2(.906,.423,-.423,.906)*p;
+    float ecliptic=length(twirl*vec2(.68,1.16));
+    float lunar=length((twirl+vec2(-1.07,.18))*vec2(1.51,.85));
+    slab=mix(slab,vec3(.012,.028,.086),1.-smoothstep(4.16,4.25,ecliptic));
     diffuseColor.rgb=slab*(1.-seam*.71);
-    float spoke=abs(sector.x)+.128*sector.y;
-    brass=etched(spoke-.58,.021,aa)+etched(r-5.18,.029,aa)+etched(r-5.74,.029,aa);
-    brass+=etched(r-2.26,.016,aa)+etched(r-.89,.048,aa);
-    brass+=etched(length(p-vec2(1.38,0.))-4.72,.012,aa);
-    brass+=etched(length(p+vec2(1.38,0.))-4.72,.012,aa);
-    glow=etched(spoke-.54,.017,aa)*.56+etched(r-5.46,.012,aa);
-    glow+=etched(length(vec2((tick-.25)*.37,r-5.46)),.018,aa)*.53;
-    glow+=etched(length(sector-vec2(0.,5.46)),.121,aa);
+    float crescent=max(r-1.58,1.44-length(p-vec2(.488,-.368)));
+    brass=etched(ecliptic-4.21,.031,aa)+etched(lunar-3.81,.015,aa);
+    brass+=.68*(1.-smoothstep(-aa,aa,crescent))+etched(crescent,.033,aa);
+    float ray=abs(p.x-.81)*.83+abs(p.y+.39)*.48;
+    glow=1.-smoothstep(.19-aa,.19+aa,ray);
+    glow+=etched(ecliptic-4.08,.016,aa)*.61;
+    for(int i=0;i<7;i++){
+      float u=float(i)*.898+.36;
+      vec2 body=vec2(6.192*cos(u),3.629*sin(u));
+      float size=.051+.124*abs(sin(2.*u));
+      float s=length(twirl-body);
+      glow+=(1.-smoothstep(size-aa,size+aa,s))*.84;
+      brass+=etched(s-size-.085,.019,aa);
+    }
+    float zodiac=abs(fract(phi*1.909859+.5)-.5);
+    dial=etched(r-7.42,.023,aa);
+    glow+=etched(abs((r-7.42)*.56)+3.85*zodiac,.118,aa)*.84;
     roughnessFactor=.27+.19*cloud+.21*seam-.11*wetness;
     slope=scratch*.031+vec2(.024*vein);
     vec3 flame=vec3(.068,.58,1.);

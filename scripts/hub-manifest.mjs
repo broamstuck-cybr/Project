@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto'
 export const isOnDemandAsset = (path, files={}) => path.startsWith('districts/') || /^assets\/coast_4k_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(path) ||
   /^assets\/three-vrm\.module-[A-Za-z0-9_-]+\.js$/.test(path) ||
   (path.startsWith('models/') && path !== 'models/catalog.json') ||
-  ['Roxie','Gus'].some(name => path.startsWith('assets/' + name + '-') &&
+  /^assets\/(Kai|Lyra|Sena|Iris)-[A-Za-z0-9_-]+\.vrm$/.test(path) ||
+  ['Lyra','Kai'].some(name => path.startsWith('assets/' + name + '-') &&
     ['vrm','glb'].some(ext => Object.hasOwn(files, 'models/characters/' + name + '.' + ext)))
 const digest = data => createHash('sha256').update(data).digest('hex')
 export function hubManifest() {
@@ -17,7 +18,7 @@ export function hubManifest() {
       new Set(catalog.files).size !== catalog.files.length) throw Error('Unreviewed model catalog entry')
   for (const key of catalog.files) list.push('models/' + key)
   for (const file of readdirSync(join(base,'assets'))) {
-    if (!/^(hub|Roxie|Gus|coastal|rapier_wasm3d_bg)-[A-Za-z0-9_-]+\.(js|css|glb|wasm)$/.test(file) &&
+    if (!/^(hub|Lyra|Kai|Iris|Sena|coastal|rapier_wasm3d_bg)-[A-Za-z0-9_-]+\.(js|css|glb|vrm|wasm)$/.test(file) &&
         !/^three(?:-vrm)?\.module-[A-Za-z0-9_-]+\.js$/.test(file) &&
         !/^detail_(stone|wood)-[A-Za-z0-9_-]+\.webp$/.test(file) &&
         !/^coast_(2k|4k)_(normal|pbr)-[A-Za-z0-9_-]+\.webp$/.test(file))

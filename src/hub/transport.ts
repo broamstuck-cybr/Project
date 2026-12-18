@@ -105,15 +105,16 @@ vec3 reflectedEnergy=transport.energy*probeGain*bounce*1.42;
 // Preserve open surfaces and lamp pools while letting enclosed stone fall away.
 float lampPool=smoothstep(.08,.68,transport.lamp*lampPower);
 float unlitShading=nocturne*(1.-smoothstep(.16,.82,access))*(1.-.73*lampPool);
-reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.57,.69,.88),unlitShading);
+reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.54,.69,.91),unlitShading);
 reflectedLight.indirectSpecular*=1.-.18*unlitShading;
-skyReturn*=mix(vec3(1.),vec3(.73,.85,1.03),unlitShading);
+skyReturn*=mix(vec3(1.),vec3(.78,.90,1.08),unlitShading);
 reflectedEnergy*=mix(vec3(1.),vec3(.76,.86,.98),unlitShading);
-amber*=1.+.12*lampPool*nocturne;
+amber*=1.+.18*lampPool*nocturne;
 
 reflectedLight.indirectDiffuse+=material.diffuseContribution*(skyReturn+reflectedEnergy+amber);
 vec3 reflectedRay=reflect(normalize(wp-cameraPosition),nWorld);
 float horizonReflect=1.-abs(reflectedRay.y);
+float grazingSpec=mix(.16,.62,horizonReflect)+.26*pow(1.-viewCos,4.);
 reflectedLight.indirectSpecular+=material.specularColorBlended*(reflectedEnergy+amber)*
-  (.15+.52*horizonReflect)*(1.-.62*roughnessFactor);
+  grazingSpec*(1.-.62*roughnessFactor);
 `

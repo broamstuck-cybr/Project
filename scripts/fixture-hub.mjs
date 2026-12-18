@@ -20,9 +20,9 @@ try {
   assert.equal(first.landmarks.length,7)
   assert(first.landmarks.every(site=>site.status==='loaded'))
   report.landmarks=first.landmarks.map(x=>[x.id,x.height])
-  assert.deepEqual(first.heroes.map(h=>h.source),['characters/Gus.glb','characters/Roxie.vrm'])
+  assert.deepEqual(first.heroes.map(h=>h.source),['characters/Kai.glb','characters/Lyra.vrm'])
   assert(first.heroes.every(h=>h.clips.length===10 && h.rejected.length===0))
-  assert(requests.has('models/characters/Roxie.vrm') && !requests.has('models/characters/Roxie.glb'))
+  assert(requests.has('models/characters/Lyra.vrm') && !requests.has('models/characters/Lyra.glb'))
   assert([...requests].some(path=>path.startsWith('assets/three-vrm.module-')))
   await click('skip')
   await click('play')
@@ -52,7 +52,7 @@ try {
   await inspectState('Sit','pergola bench')
   await key('Escape')
   await key('2')
-  await inspectState('Idle','swap to GLB Gus')
+  await inspectState('Idle','swap to GLB Kai')
   assert.deepEqual(errors,[])
   report.status='passed'
 } catch(error) {
