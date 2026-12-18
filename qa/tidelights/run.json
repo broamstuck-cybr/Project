@@ -1,0 +1,57 @@
+{
+  "build": "e3d31aedcb59e54d1ddea2c36a284a6b0f3735ca6cd13bf1a39039ed9375ee82",
+  "device": "ANGLE (Intel, Vulkan 1.4.348 (Intel(R) Graphics (RPL-U) (0x0000A7AC)), Intel open-source Mesa driver)",
+  "preset": "High",
+  "stages": [
+    {
+      "area": "Mirror Basin",
+      "drawCalls": 285,
+      "gl": 0,
+      "waves": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "jumps": 1
+    },
+    {
+      "area": "Lantern Quay",
+      "drawCalls": 242,
+      "gl": 0,
+      "waves": [
+        1,
+        2,
+        3
+      ],
+      "jumps": 2
+    },
+    {
+      "area": "Astral Crown",
+      "drawCalls": 139,
+      "gl": 0,
+      "waves": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "jumps": 4
+    }
+  ],
+  "errors": [],
+  "afterReload": {
+    "coins": 745,
+    "shards": 19,
+    "xp": 1300,
+    "clears": 3,
+    "completed": 3,
+    "upgrades": [
+      0,
+      0
+    ],
+    "found": [
+      0
+    ]
+  }
+}

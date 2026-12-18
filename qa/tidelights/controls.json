@@ -1,0 +1,64 @@
+{
+  "build": "e3d31aedcb59e54d1ddea2c36a284a6b0f3735ca6cd13bf1a39039ed9375ee82",
+  "backend": "native-vulkan",
+  "viewport": [
+    1280,
+    720
+  ],
+  "status": "passed",
+  "checkpoints": [
+    "settings-six-tabs-save-reload",
+    "dial-heroes-input-jump",
+    "photo-png-and-touch-unhide",
+    "pause-and-retreat-no-reward",
+    "defeat-no-reward",
+    "wave-1",
+    "wave-2",
+    "wave-3",
+    "wave-4",
+    "reward-once-and-reload",
+    "forge-upgrade-limit-trade",
+    "recover-incompatible-save"
+  ],
+  "samples": {
+    "options": 41,
+    "weaponEffects": [
+      "Roxie arrows without blade trail",
+      "Gus blade trail"
+    ],
+    "defeated": [
+      [
+        "1016+",
+        "1012+",
+        "1003+",
+        "1035+"
+      ],
+      [
+        "1017+",
+        "1032+",
+        "1020+",
+        "1008+"
+      ],
+      [
+        "1034+",
+        "1001+",
+        "1033+",
+        "1014+"
+      ],
+      [
+        "1016+",
+        "1012+",
+        "1003+",
+        "1035+",
+        "2204"
+      ]
+    ],
+    "reward": {
+      "xp": 250,
+      "coins": 150,
+      "shards": 4,
+      "clears": 1
+    }
+  },
+  "errors": []
+}

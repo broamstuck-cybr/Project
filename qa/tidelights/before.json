@@ -1,0 +1,188 @@
+{
+  "build": "96b71483c6838ee45a6af2c52b42863d5a7957bdebf0465d25bf83110186cd31",
+  "width": 960,
+  "shots": {
+    "cafe": {
+      "eye": [
+        10.6,
+        1.21,
+        4.25
+      ],
+      "target": [
+        18.65,
+        1.42,
+        0.05
+      ],
+      "fov": 59,
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "gl": 0,
+      "drawCalls": 188,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true
+    },
+    "right": {
+      "eye": [
+        11.5,
+        1.21,
+        5.8
+      ],
+      "target": [
+        18.65,
+        1.42,
+        0.05
+      ],
+      "fov": 59,
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "gl": 0,
+      "drawCalls": 139,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true
+    },
+    "low": {
+      "eye": [
+        12.24,
+        0.86,
+        1.21
+      ],
+      "target": [
+        18.65,
+        1.26,
+        1.1
+      ],
+      "fov": 62,
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "gl": 0,
+      "drawCalls": 180,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true
+    },
+    "avenue": {
+      "eye": [
+        15.82,
+        1.28,
+        6.3
+      ],
+      "target": [
+        14.45,
+        1.25,
+        -4.9
+      ],
+      "fov": 62,
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "gl": 0,
+      "drawCalls": 213,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true
+    },
+    "cafe2": {
+      "eye": [
+        12.7,
+        1.21,
+        -2.49
+      ],
+      "target": [
+        19.3,
+        1.15,
+        2.63
+      ],
+      "fov": 57,
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "gl": 0,
+      "drawCalls": 124,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true
+    },
+    "night": {
+      "eye": [
+        9.83,
+        1.02,
+        6.3
+      ],
+      "target": [
+        16.75,
+        1.13,
+        -4.26
+      ],
+      "fov": 63,
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 20.5,
+        "bounce": 1
+      },
+      "gl": 0,
+      "drawCalls": 282,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true
+    },
+    "basin": {
+      "eye": [
+        0.8,
+        1.52,
+        13.56
+      ],
+      "target": [
+        -0.4,
+        3.7,
+        -14
+      ],
+      "fov": 60,
+      "climate": {
+        "weather": "After rain",
+        "wet": 1,
+        "shafts": true,
+        "contact": true,
+        "mist": 0.0114,
+        "hour": 18.5,
+        "bounce": 1
+      },
+      "gl": 0,
+      "drawCalls": 319,
+      "noVideoTextures": true,
+      "noRefsLoadedAsTextures": true
+    }
+  }
+}
