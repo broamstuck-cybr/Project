@@ -23,21 +23,20 @@ function readCrew(){
   } catch { return [0,0] }
   return [0,0]
 }
-companions[0]!.push({
+const roxieEntry: Entry = {
   name:'Roxie',traitVi:'5★ · Nữ thần tinh tú',traitEn:'5★ · Sapphire Celestial Goddess',
   vi:'Trên đài quan sát, Roxie dùng vòng thiên văn để tìm đường về giữa đêm mất sao.',
   en:'On the observatory steps, Roxie reads her astrolabe to find a way home through a starless night.'
-})
+}
 export const chosen = readCrew()
 export const memberAt = (slot:number) => companions[slot]![chosen[slot]!]!
 for (const [i,role] of data.heroes.entries()) role.displayName=memberAt(i).name
 export function registerCompanions(files:ReadonlySet<string>){
-  if (atelier) {
-    chosen[0] = files.has('characters/Roxie.vrm') || files.has('characters/Roxie.glb') ? 2 : 2
-    data.heroes[0]!.displayName=memberAt(0).name
-    return
-  }
-  chosen[0]=readCrew()[0]!
+  const hasRoxie = files.has('characters/Roxie.vrm') || files.has('characters/Roxie.glb')
+  const idx = companions[0]!.findIndex(e => e.name === 'Roxie')
+  if (hasRoxie && idx < 0) companions[0]!.push(roxieEntry)
+  else if (!hasRoxie && idx >= 0) companions[0]!.splice(idx, 1)
+  chosen[0] = atelier && hasRoxie ? companions[0]!.findIndex(e => e.name === 'Roxie') : readCrew()[0]!
   data.heroes[0]!.displayName=memberAt(0).name
 }
 export function discipline(slot:number, skill:number){

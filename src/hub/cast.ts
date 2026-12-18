@@ -9,8 +9,7 @@ import Traveler from './kit/Traveler.vrm?url'
 import Mira from './kit/Mira.vrm?url'
 import Orla from './kit/Orla.vrm?url'
 import Yuna from './kit/Yuna.vrm?url'
-import Roxie from './kit/Roxie.glb?url'
-const kits={Traveler,Mira,Yuna,Orla,Roxie}
+const kits: Record<Member, string> = { Traveler, Mira, Yuna, Orla, Roxie: '' }
 import data from '../data/roster.json'
 export const roster = data.heroes
 export const mission = data.mission

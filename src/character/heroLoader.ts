@@ -331,10 +331,6 @@ export async function loadHero(name: HeroName, bundledURL: string, connect: Conn
     .then(bytes=>parseHero(bytes,source.endsWith('.vrm')))
     .catch((cause:unknown)=>{throw Error('Could not load '+source,{cause})})
   const skin = gltf.scene
-  if (!vrm && source === 'kit/Roxie.glb') {
-    skin.rotation.y = Math.PI
-    skin.updateMatrixWorld(true)
-  }
   const model = new T.Group()
   model.add(skin)
   {
