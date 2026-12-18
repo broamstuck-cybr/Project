@@ -204,7 +204,16 @@ export function spire() {
   const route = new Kit()
   u.approach.forEach((e, i) => {
     const [x, z, y] = e as P
-    route.cyl(x, y - 0.24, z, 1.7, 0.48, C)
+    // Dressed 16-sided stepped stone landing flush below stair top tread + grounded stone support pier.
+    route.cyl(x, y - 0.178, z, 1.62, 0.34, C, 0, 16)
+    route.cyl(x, y - 0.08, z, 1.72, 0.136, I, 0, 16)
+    route.band(x, y - 0.16, z, 1.69, 0.044, 0.055, G, bronze, -pi, pi, 16)
+    route.cyl(x, y - 0.35, z, 1.48, 0.22, D, 0, 16, 0.88)
+    if (y > 0.3) {
+      const shaft = y - 0.44
+      route.cyl(x, shaft / 2 - 0.18, z, 1.02, shaft + 0.36, C, 0, 16, 0.92)
+      route.cyl(x, 0.08, z, 1.28, 0.48, D, 0, 16, 0.86)
+    }
     const next = u.approach[i + 1]
     if (!next) return
     const [nx, nz, ny] = next as P,

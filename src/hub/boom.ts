@@ -1,7 +1,21 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { T, paths } from './kit.ts'
+import { T, paths, plan } from './kit.ts'
 
-// Broad phase for the camera arm. These are the same oriented extents used by walking.
+// Overhead roofs, café upper floor slab, parasols, conservatory roof and pavilion eaves
+// so the camera arm pulls forward smoothly instead of slicing inside canopies or roofs.
+const canopyVolumes: Array<[keyof typeof plan, [number, number, number], [number, number, number]]> = [
+  ['cafe', [-1.95, 3.26, 0], [10.5, 0.48, 7.6]],
+  ['cafe', [-1.92, 6.92, 0], [12.0, 0.4, 8.4]],
+  ['cafe', [-5.1, 5.82, 1.56], [2.75, 0.42, 2.75]],
+  ['cafe', [-2.06, 5.82, 1.56], [2.75, 0.42, 2.75]],
+  ['cafe', [1.08, 5.82, 1.56], [2.75, 0.42, 2.75]],
+  ['garden', [0, 4.72, 0.5], [10.8, 0.45, 5.6]],
+  ['forge', [0, 4.35, 0], [10.8, 2.2, 5.2]],
+  ['pavilion', [0, 6.02, 0], [16.8, 0.4, 8.7]],
+  ['pavilion', [0, 10.86, -0.33], [17.0, 0.5, 8.9]],
+]
+
+// Broad phase for the camera arm. These include both walkable/blocking paths and overhead roofs.
 export async function cameraArm() {
   await RAPIER.init()
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 })
@@ -16,8 +30,22 @@ export async function cameraArm() {
         .setTranslation(centre.x, centre.y, centre.z),
     )
   }
+  const qSite = new T.Quaternion()
+  const euler = new T.Euler()
+  const pos = new T.Vector3()
+  for (const [siteId, localPos, size] of canopyVolumes) {
+    const site = plan[siteId] as { x: number; z: number; yaw?: number }
+    const yaw = site.yaw || 0
+    qSite.setFromEuler(euler.set(0, yaw, 0))
+    pos.set(localPos[0], localPos[1], localPos[2]).applyQuaternion(qSite).add(new T.Vector3(site.x, 0, site.z))
+    world.createCollider(
+      RAPIER.ColliderDesc.cuboid(size[0] / 2, size[1] / 2, size[2] / 2)
+        .setRotation(qSite)
+        .setTranslation(pos.x, pos.y, pos.z),
+    )
+  }
   world.step()
-  const pad = new RAPIER.Ball(0.14)
+  const pad = new RAPIER.Ball(0.22)
   return (origin: T.Vector3, desired: T.Vector3) => {
     const direction = desired.clone().sub(origin)
     const distance = direction.length()
@@ -25,6 +53,6 @@ export async function cameraArm() {
     direction.normalize()
     const hit = world.castShape(origin, { x: 0, y: 0, z: 0, w: 1 }, direction, pad, 0.02, distance, false)
     if (hit && hit.time_of_impact > 0.15)
-      desired.copy(origin).addScaledVector(direction, Math.max(0.29, hit.time_of_impact - 0.07))
+      desired.copy(origin).addScaledVector(direction, Math.max(0.42, hit.time_of_impact - 0.14))
   }
 }

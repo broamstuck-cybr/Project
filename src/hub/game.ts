@@ -545,12 +545,32 @@ export class Game {
     const stage = this.wave >= 0 ? chapters[this.chapter] : null
     const n = Math.ceil(dt / 0.019)
     for (let j = 0; j < n; j++) {
+      let moved = false
       for (const axis of ['x', 'z'] as const) {
         const p = this.player.clone()
         p[axis] += (step[axis] * this.speed * dt * 5.2) / n
         if (stage && Math.hypot(p.x - stage.x, p.z - stage.z) > 7.66) continue
-        const y = stage && this.chapter > 0 ? 0 : ground(p.x, p.y, p.z)
-        if (y !== null) this.player.set(p.x, y, p.z)
+        const y = stage && this.chapter > 0 ? 0 : ground(p.x, p.y, p.z, 0.24)
+        if (y !== null) {
+          this.player.set(p.x, y, p.z)
+          moved = true
+        }
+      }
+      // WHY: Rotated café and garden railings run obliquely to world axes; probe ±45° tangents so movement glides instead of snagging.
+      if (!moved && moving && !stage) {
+        const reach = (this.speed * dt * 5.2) / n
+        for (const angle of [0.7854, -0.7854]) {
+          const c = cos(angle),
+            s = sin(angle)
+          const p = this.player.clone()
+          p.x += (step.x * c - step.z * s) * reach * 0.65
+          p.z += (step.x * s + step.z * c) * reach * 0.65
+          const y = ground(p.x, p.y, p.z, 0.24)
+          if (y !== null) {
+            this.player.set(p.x, y, p.z)
+            break
+          }
+        }
       }
       this.vy -= (12 * dt) / n
       this.elevation = Math.max(0, this.elevation + (this.vy * dt) / n)

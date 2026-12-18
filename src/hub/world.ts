@@ -252,8 +252,10 @@ function plaza(copperCanopy: boolean) {
     [22, 10],
     [-25, -14],
     [-20, -20],
-  ] as const)
+  ] as const) {
     tree(k, x, 0, z, 3.31 + rand() * 2.1, rand() < 0.57 ? 0 : 1)
+    k.path(x, 0, z, 0.72, 0.72, 0, 2.4)
+  }
   for (const [x, z] of [
     [-14, 2],
     [-14, -8],
@@ -359,6 +361,8 @@ function street() {
     })
     k.mod('Urn', x + 1.17, 0, -4, 0.84, 0.75, 0x324b56)
     tree(k, x + 1.17, 0.75, -4, 1.12)
+    for (const s of [-1, 1]) k.path(x + s * 0.623, 0, -4, 0.22, 0.22, 0, 2.1)
+    k.path(x + 1.17, 0, -4, 0.56, 0.56, 0, 2.2)
   }
   k.finish('streets')
 }
@@ -375,12 +379,13 @@ export function buildWorld({ copperCanopy = requestedCopperCanopy } = {}) {
   street()
 }
 const p = new T.Vector3()
-export function ground(x: number, y: number, z: number) {
+export function ground(x: number, y: number, z: number, radius = 0) {
   let h = islands.some(([u = 0, v = 0, r = 0]) => Math.hypot(x - u, z - v) < r - 0.32) ? 0 : -Infinity
   if (Math.abs(x) < 4 && z < -12.4) h = -Infinity
   for (const a of paths) {
     p.set(x, y, z).applyMatrix4(a.inv)
-    if (Math.abs(p.x) > a.w / 2 || Math.abs(p.z) > a.d / 2) continue
+    const pad = a.block ? radius : 0
+    if (Math.abs(p.x) > a.w / 2 + pad || Math.abs(p.z) > a.d / 2 + pad) continue
     if (a.block) {
       if (p.y > -0.22 && p.y < a.block - 0.05) return null
       continue
