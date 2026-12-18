@@ -300,6 +300,9 @@ export function cafe() {
       for (const s of [-1, 1]) {
         const z = 3.32 * s
         k.box(x1, y + 1.58, z, 0.24, 3.69, 0.24, W, wood)
+        k.cyl(x1, y + 1.58, z, 0.155, 3.68, W, wood, 16)
+        k.cyl(x1, y + 0.12, z, 0.175, 0.12, B, wood, 16)
+        k.cyl(x1, y + 3.12, z, 0.17, 0.12, B, wood, 16)
         k.beam([x1, y + 2.31, z], [x1, y + 3.35, z - 1.28 * s], 0.17, 0.18, W)
         if (!y) {
           k.box(x1, 0.09, z, 0.29, 0.18, 0.29, G, bronze)
@@ -399,7 +402,7 @@ export function cafe() {
             k.add(bistroLegGeo, lx, 0, lz, 1, 1, 1, B, wood)
           }
           k.box(0, 0.45, 0, 0.42, 0.038, 0.4, W, wood)
-          k.box(0, 0.48, 0, 0.37, 0.038, 0.35, idx % 2 ? 0x4c685c : 0x8e4a3c)
+          k.box(0, 0.482, 0, 0.37, 0.044, 0.35, idx % 2 ? 0x4c685c : 0x8e4a3c)
           for (const sx of [-0.18, 0.18]) {
             k.beam([sx, 0.46, -0.17], [sx, 0.9, -0.22], 0.032, 0.032, B, wood)
           }

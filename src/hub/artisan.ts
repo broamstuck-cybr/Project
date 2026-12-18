@@ -7,9 +7,36 @@ const patterns=['compass','telescope','ivy','wisteria','autumn','stems','glaze',
 type Pattern=typeof patterns[number]
 export type District=Site|'plaza'
 type Recipe={site:District,seed:number,patterns:[Pattern,number,number,number,number,number][]}
-const fold=new T.OctahedronGeometry(1)
-const pot=new T.SphereGeometry(1,14,8)
-const handle=new T.TorusGeometry(1,.14,6,16)
+function makeSmoothFold() {
+  const pts: number[] = [], norms: number[] = [], uvs: number[] = [], idx: number[] = []
+  const rows = 4, cols = 3
+  for (let r = 0; r <= rows; r++) {
+    const v = r / rows
+    const width = Math.sin(v * pi)
+    const curl = Math.sin(v * pi) * 0.25 - v * v * 0.14
+    for (let c = 0; c < cols; c++) {
+      const u = (c - 1) * width
+      const cup = Math.abs(c - 1) * 0.08
+      pts.push(u, curl + cup, v * 2 - 1)
+      norms.push(u * 0.35, 1, 0.1)
+      uvs.push(c / 2, v)
+    }
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols - 1; c++) {
+    const a = r * cols + c, b = a + 1, d = a + cols, e = d + 1
+    idx.push(a, d, b, b, d, e)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(norms, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+const fold=makeSmoothFold()
+const pot=new T.SphereGeometry(1,16,10)
+const handle=new T.TorusGeometry(1,.14,8,20)
 const blossoms=[0xffb5a0,0xf4727f,0xffc7cc,0xf48b78]
 const leaves=[0x717841,0x5a7235,0x55602c,0x94a845,0x406146]
 const porcelain=[0x3e7f87,0xacc3b2,0xe7c490,0x445678,0xb8523e]

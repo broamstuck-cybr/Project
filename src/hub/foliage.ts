@@ -40,8 +40,8 @@ export function foliageLOD() {
     o.dispose()
   })
   const flowers=blossomLayer(entries)
-  const coarse = new T.OctahedronGeometry(0.89)
-  const mid = new T.IcosahedronGeometry(0.83)
+  const coarse = new T.IcosahedronGeometry(0.88, 1)
+  const mid = new T.IcosahedronGeometry(0.84, 1)
   for (const g of [coarse, mid]) {
     const p = g.getAttribute('position'),
       n = g.getAttribute('normal')

@@ -29,6 +29,12 @@
       "use": "Rigged CC0 VRM 0.x humanoid models packed into src/hub/kit/{Kai,Lyra,Sena,Iris}.vrm."
     },
     {
+      "source": "https://github.com/J-Ponzo/gltf-universal-animation-library/tree/e24c23cf2a1323488a3faa226ea7ea21f644b73e/glTF",
+      "license": "CC0-1.0",
+      "credit": "public/models/animations/*.glb",
+      "use": "Extracted 10 standalone CC0 humanoid skeletal animation clips retargeted onto VRM characters."
+    },
+    {
       "source": "https://github.com/broamstuck-cybr/SOURCEOFKNOWLEDGFORAI/blob/main/sources/lucianlabs/demos/interface/087-linear-steps-progress.html",
       "license": "MIT",
       "credit": "src/hub/shell.css",
