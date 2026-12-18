@@ -43,13 +43,18 @@ export const finishGLSL=(kind:number)=>{
   perturb=perturb*.12+v*.074*marks;
   `:kind===wood?`
   float ring=.5+.5*sin(196.*p.x+noise(vec2(p.x*9.,p.y*1.7))*24.);
-  diffuseColor.rgb*=.75+.18*cloud+.49*grain+.086*ring*distanceFade;
-  roughnessFactor=.31+.44*baseSample.b;
-  perturb*=.67;
+  float plankSeam=1.-smoothstep(.003,.017,abs(fract(p.y*3.33+.5)-.5));
+  float woodWick=1.-smoothstep(.02,.34+cloud*.18,abs(wp.y));
+  diffuseColor.rgb*=(.75+.18*cloud+.49*grain+.086*ring*distanceFade)*(1.-.26*plankSeam*distanceFade);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.68,.64,.60),woodWick*(1.-abs(g.y))*.55);
+  roughnessFactor=clamp(.24+.44*baseSample.b+.08*grain+.18*plankSeam,.22,.86);
+  perturb*=.69;
   `:`
-  diffuseColor.rgb*=.75+.145*cloud+.11*strata+.42*grain*distanceFade;
-  roughnessFactor=clamp(.36+.51*baseSample.b+.11*strata,.46,.88);
-  perturb*=.56;
+  float flakeCell=noise(p*58.);
+  float aggregate=(flakeCell-.5)*.085*distanceFade*(1.-smoothstep(.3,.9,max(fwidth(p.x),fwidth(p.y))*30.));
+  diffuseColor.rgb*=.75+.145*cloud+.11*strata+(.42*grain+aggregate)*distanceFade;
+  roughnessFactor=clamp(.34+.50*baseSample.b+.11*strata,.42,.88);
+  perturb*=.58;
   float wick=1.-smoothstep(.03,.39+cloud*.28,abs(wp.y));
   diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.68,.61),wick*(1.-abs(g.y)));
   ${kind===stone?`

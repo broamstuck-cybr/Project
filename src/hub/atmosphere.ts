@@ -55,9 +55,9 @@ const nocturneOptIn = new URLSearchParams(globalThis.location?.search).get('ligh
 const nocturne = { value: 0 }
 const probeGain = { value: new T.Vector3(1, 1, 1) }
 const lampPower={value:1}, cloudCover={value:.48}
-const flash={value:0}
+const flash={value:0}, weatherWarmth={value:0}, weatherGlow={value:0}
 const periods = { value: new T.Vector4() }
-const uniforms = { periods, flash, tm: clock, day, night, wind, solar, skyTone, cloudCover, lampPower }
+const uniforms = { periods, flash, tm: clock, day, night, wind, solar, skyTone, cloudCover, lampPower, weatherWarmth, weatherGlow }
 const noise = `float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float clouds(vec2 p){return noise(p)*.5+noise(p*2.34)*.26+noise(p*5.24)*.14+noise(p*11.1)*.065+noise(p*21.)*.035;}
@@ -76,7 +76,7 @@ function surface(
     side,
     vertexShader: `varying vec3 wp; varying vec2 coord;uniform float tm;void main(){
  vec3 p=position;coord=uv;${vert}wp=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-    fragmentShader: `varying vec3 wp; varying vec2 coord; uniform float tm,day,night,cloudCover,flash; uniform vec4 solar,periods; uniform vec2 skyTone; uniform sampler2D shore;${noise}
+    fragmentShader: `varying vec3 wp; varying vec2 coord; uniform float tm,day,night,cloudCover,flash,weatherWarmth,weatherGlow; uniform vec4 solar,periods; uniform vec2 skyTone; uniform sampler2D shore;${noise}
 ${coastalLight}
 void main(){${frag}
  #include <tonemapping_fragment>
@@ -375,8 +375,8 @@ export function atmosphere() {
   scene.add(halo)
   ticks.push((t) => {
     comet.position.set(1.24 * cos(t * 0.11), .55*sin(t*.16), 0)
-    burn.value = (1 - T.MathUtils.smoothstep(day.value,.02,.52)) *
-      (1 - .97*T.MathUtils.smoothstep(cloudCover.value,.55,1.18))
+    burn.value = Math.min(1.35, (1 - T.MathUtils.smoothstep(day.value,.02,.52)*.82) *
+      (1 - .97*T.MathUtils.smoothstep(cloudCover.value,.55,1.18)) * (1 + weatherGlow.value * .65))
     comet.visible = burn.value > .004
     for (const child of comet.children) {
       if (child instanceof T.Points) child.material.opacity = .56 * burn.value
@@ -563,9 +563,12 @@ export const sun = new T.DirectionalLight(0xffd5a2, 1.62),
 // lightmaps stay baked; scale and cool them at night instead of claiming a rebake.
 const noon = new T.Color(0xfff5df), moon = new T.Color(0xa0bcf7)
 const nightFog = new T.Color(0x121d3a), noonFog = new T.Color(0x96abc1)
+const warmFog = new T.Color(0x8c5646), frostFog = new T.Color(0x4b5c78)
 export function setSkyHour(hour: number, climate:ReturnType<typeof weather> & {flash:number}) {
   flash.value=climate.flash
   cloudCover.value=climate.cloud
+  weatherWarmth.value=climate.warmth ?? 0
+  weatherGlow.value=climate.glow ?? 0
   lampPower.value=lanternSchedule(hour)
   const c = skyClock(hour)
   nocturne.value=nocturneOptIn ? lampPower.value*(1.-T.MathUtils.smoothstep(c.daylight,.32,.91))*(1.-.78*climate.flash) : 0
@@ -586,6 +589,8 @@ export function setSkyHour(hour: number, climate:ReturnType<typeof weather> & {f
   hydrology.sunRay.value.copy(sun.position).normalize()
   hydrology.waterPower.value=climate.sun
   sun.color.setHex(0xffc693).lerp(noon, c.midday).lerp(moon, c.night)
+  if ((climate.warmth ?? 0) > 0) sun.color.lerp(new T.Color(0xff9e5e), climate.warmth * .45)
+  else if ((climate.warmth ?? 0) < 0) sun.color.lerp(moon, Math.min(1, -climate.warmth * .45))
   sun.intensity = c.keyPower*climate.sun*(1.08+.35*c.daylight)
   sun.intensity+=climate.flash*1.2
   sun.color.lerp(moon,climate.flash)
@@ -593,6 +598,8 @@ export function setSkyHour(hour: number, climate:ReturnType<typeof weather> & {f
   const fog = scene.fog as T.FogExp2
   fog.color.setHex(0x606e92).lerp(noonFog, c.midday).lerp(nightFog, c.night)
   fog.color.lerp(noonFog,climate.rain*.29)
+  if ((climate.warmth ?? 0) > 0) fog.color.lerp(warmFog, climate.warmth * .36 * (1 - c.night * .6))
+  else if ((climate.warmth ?? 0) < 0) fog.color.lerp(frostFog, Math.min(1, -climate.warmth * .42))
   scene.environmentIntensity = c.environment
   ambient.color.setHex(0x89b4ff).lerp(noon,c.midday*.28)
   ambient.groundColor.setHex(0x635676)

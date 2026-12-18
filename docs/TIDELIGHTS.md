@@ -12,6 +12,16 @@ Bản xem thử [e6a1bb8](https://github.com/broamstuck-cybr/Project/commit/e6a1
 | --- | --- |
 | ![Đối chiếu lối café trước/sau trên cùng bake 96 mẫu](../qa/tidelights/afterlight-ab.jpg) | ![Cận mặt, tóc, mắt và tiếp đất chân của nhân vật VRM](../qa/tidelights/vrm-character-qa.jpg) |
 
+## Nâng cấp chi tiết Afterlight, VRM & Thời tiết (bản dựng `1a98e5f62e09`)
+
+| Quán cà phê chi tiết & ánh đèn nội thất | Dáng VRM, cầm cung đúng tay & chiến đấu |
+| --- | --- |
+| ![Quán cà phê chi tiết với quầy đá, bàn ghế gỗ, ô dù múi và đèn ấm](../qa/tidelights/cafe-afterlight.jpg) | ![Lyra dáng nghỉ tự nhiên, giương cung, Kai cầm kiếm và chạy](../qa/tidelights/vrm-bow-idle-aim.jpg) |
+
+| 10 kiểu thời tiết ven biển | Giao diện tối giản kiểu Afterlight |
+| --- | --- |
+| ![10 kiểu thời tiết từ nắng ấm, sương biển, hoa anh đào tới tuyết rơi](../qa/tidelights/weather-10-showcase.jpg) | ![HUD tối giản, bảng thời gian & thời tiết, cài đặt và túi đồ](../qa/tidelights/ui-afterlight-showcase.jpg) |
+
 Nhìn xuống dưới cửa quán. Lớp phản chiếu cũ dừng ở bán kính 13,91 m, trong khi lối vào cách tâm hồ hơn 19 m. Lớp mới dùng chính mặt đá đang hiện, chia sẻ ảnh phản chiếu với hồ, giảm dần đến 23,9 m và loại vùng có mái. Mạch vữa, gờ đá và chỗ đọng nước thay đổi độ rõ theo hướng nhìn. Tiếng chân trên nền ướt cũng theo vùng nước này.
 
 Cả hai ảnh chụp lúc 18 giờ 30, sau mưa, mắt máy ở (10,6 · 1,21 · 4,25), nhìn tới (18,65 · 1,42 · 0,05), góc 59°, phơi sáng 1,0, 960 × 540, thời điểm 6,4 giây. Giữ nguyên năm tệp [ánh sáng](../public/lighting/hub/meta.json) với 96 mẫu và 5 lần dội. Cặp ảnh bao gồm cả thay đổi trang trí. Đèn, hoa và đồ trang trí mới nhận sáng lúc chạy, chưa tính lại bóng dội tĩnh cho chúng. [Thông số trước](../qa/tidelights/before.json) và [sau](../qa/tidelights/frames.json) khớp cả bảy góc. Góc ban đêm riêng chụp lúc 20 giờ 30.

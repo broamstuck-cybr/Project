@@ -25,6 +25,7 @@ import {
   W,
   green,
   pick,
+  stone,
 } from './kit.ts'
 import { lamp, glazing } from './north.ts'
 
@@ -258,6 +259,32 @@ export function forge() {
   carve(k)
   k.finish('forge')
 }
+// Afterlight-inspired turned furniture, tableware, and scalloped parasol profiles (shared once at module scope).
+const lathe = (pts: [number, number][], segs = 14) =>
+  new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), segs)
+const bistroPedestalGeo = lathe([
+  [0.01, 0], [0.27, 0], [0.26, 0.035], [0.18, 0.06], [0.095, 0.11],
+  [0.062, 0.24], [0.088, 0.36], [0.056, 0.48], [0.048, 0.68], [0.14, 0.76], [0.01, 0.77],
+], 14)
+const bistroLegGeo = lathe([
+  [0.015, 0], [0.018, 0.08], [0.025, 0.24], [0.022, 0.38], [0.028, 0.45],
+], 8)
+const espressoCupGeo = lathe([
+  [0.02, 0], [0.024, 0.008], [0.034, 0.026], [0.039, 0.058], [0.034, 0.062], [0.029, 0.02], [0.001, 0.016],
+], 12)
+const saucerGeo = lathe([
+  [0.001, 0], [0.038, 0.002], [0.068, 0.012], [0.072, 0.016], [0.042, 0.007], [0.001, 0.005],
+], 14)
+const carafeGeo = lathe([
+  [0.001, 0], [0.046, 0.004], [0.052, 0.065], [0.038, 0.135], [0.021, 0.195], [0.029, 0.235], [0.025, 0.24],
+], 12)
+const parasolCanopyGeo = lathe([
+  [0.01, 0.42], [0.22, 0.39], [0.62, 0.31], [1.05, 0.19], [1.36, 0.06], [1.44, 0.0], [1.45, -0.11], [1.42, -0.11], [1.39, 0.0], [1.02, 0.17], [0.18, 0.36], [0.01, 0.39],
+], 16)
+const globeBulbGeo = lathe([
+  [0.001, 0], [0.025, 0.012], [0.048, 0.052], [0.052, 0.092], [0.035, 0.132], [0.018, 0.155], [0.001, 0.16],
+], 10)
+
 export function cafe() {
   const k = landmark('cafe'),
     { width: w, upper: h, height: t } = plan.cafe
@@ -275,33 +302,125 @@ export function cafe() {
         k.box(x1, y + 1.58, z, 0.24, 3.69, 0.24, W, wood)
         k.beam([x1, y + 2.31, z], [x1, y + 3.35, z - 1.28 * s], 0.17, 0.18, W)
         if (!y) {
+          k.box(x1, 0.09, z, 0.29, 0.18, 0.29, G, bronze)
           k.box(x1, -2.13, z, 0.36, 4.31, 0.36, B, wood)
           k.beam([x1, -4, z + 2.5], [x1, -0.29, z], 0.34, 0.32, W)
         }
       }
     }
-    for (let i = -5; i < 3; i++) {
-      k.box(i, y + 1.52, -2.39, 0.96, 2.46, 0.06, 0xf5b858, light)
-      k.box(i + 0.49, y + 1.52, -2.29, 0.1, 3.2, 0.1, B, wood)
+    // Recessed interior wall, warm shelving bay, diffused window light, and glazed muntins
+    k.box(-1.5, y + 1.48, -2.62, 8.32, 2.94, 0.12, 0x3b251e, wood)
+    k.box(-1.5, y + 0.45, -2.42, 8.28, 0.9, 0.22, B, wood)
+    for (let p = -3; p <= 3; p++) {
+      k.box(-1.5 + p * 1.05, y + 0.46, -2.3, 0.88, 0.68, 0.04, W, wood)
     }
-    k.box(-1.5, y + 0.96, -1.87, 8, 0.11, 1.28, W, wood)
+    for (const shelfY of [1.46, 2.02]) {
+      k.box(-1.5, y + shelfY, -2.51, 7.6, 0.055, 0.2, W, wood)
+    }
+    for (let i = -5; i < 3; i++) {
+      const bx = i + 0.02
+      // Warm interior light gradient behind deep window mullions (no flat yellow blocks)
+      k.add(i % 2 ? eastDiffuser : westDiffuser, bx, y + 1.88, -2.53, 0.94, 1.84, 1, 0xffcb78, light, undefined, true)
+      k.box(i + 0.49, y + 1.56, -2.34, 0.095, 3.08, 0.14, B, wood)
+      k.box(bx, y + 1.98, -2.32, 0.92, 0.048, 0.07, B, wood)
+      k.box(bx, y + 2.42, -2.32, 0.92, 0.048, 0.07, B, wood)
+      // Shelving bottles & jars glimpsed inside the window recess
+      for (const ox of [-0.26, 0.04, 0.28]) {
+        const bh = 0.22 + ((Math.abs(i * 7 + ox * 10) % 5) * 0.03)
+        k.cyl(bx + ox, y + 1.49 + bh * 0.5, -2.45, 0.048, bh, ox > 0 ? 0x3b6c63 : 0x8e4b2b, bronze, 8, 0.72)
+      }
+      // Small hanging warm tungsten eave globes
+      if (!y && i % 2 === 0) {
+        k.cyl(bx, y + 2.86, 3.16, 0.008, 0.22, D, bronze, 6)
+        k.add(globeBulbGeo, bx, y + 2.6, 3.16, 1, 1, 1, 0xffd089, light)
+      }
+    }
+    // Espresso & pastry bar counter with marble slab & wainscoting
+    k.box(-1.5, y + 0.48, -1.87, 8, 0.96, 1.18, B, wood)
+    for (let p = -3; p <= 3; p++) {
+      k.box(-1.5 + p * 1.06, y + 0.48, -1.27, 0.88, 0.7, 0.05, W, wood)
+    }
+    k.box(-1.5, y + 0.07, -1.25, 8.02, 0.14, 0.06, G, bronze)
+    k.box(-1.5, y + 0.99, -1.87, 8.12, 0.09, 1.32, 0xd8d0c2, stone)
     k.box(-1.5, y + 1.88, -2.28, 8, 0.115, 0.14, B, wood)
+    if (!y) {
+      // Ground-floor brass & copper espresso machine + stacked cups on the marble counter
+      k.box(-2.4, 1.24, -1.85, 0.88, 0.42, 0.54, 0x9c5b38, bronze)
+      k.box(-2.4, 1.47, -1.85, 0.82, 0.07, 0.48, G, bronze)
+      k.box(-2.4, 1.06, -1.56, 0.86, 0.045, 0.16, 0xb8bec7, bronze)
+      for (const gx of [-2.6, -2.2]) {
+        k.cyl(gx, 1.28, -1.56, 0.055, 0.09, G, bronze, 10)
+        k.add(espressoCupGeo, gx, 1.08, -1.54, 1, 1, 1, 0xf3eee3)
+      }
+      // Cup stacks & amber pastry cloche
+      for (const [cx, cz] of [[-1.3, -1.62], [-1.15, -1.65], [-0.98, -1.6]] as const) {
+        k.add(saucerGeo, cx, 1.035, cz, 1, 1, 1, 0xf2ece0)
+        k.add(espressoCupGeo, cx, 1.045, cz, 1, 1, 1, 0xf2ece0)
+      }
+      k.cyl(-0.2, 1.06, -1.78, 0.24, 0.045, W, wood, 14)
+      k.cyl(-0.2, 1.18, -1.78, 0.22, 0.2, 0xc8d2d8, bronze, 14, 0.65)
+      k.ball(-0.2, 1.3, -1.78, 0.032, 0.032, 0.032, G, bronze)
+    }
   }
   for (let i = -12; i <= 12; i++) k.box(-1.92, t - 0.086, i * 0.33, 11.75, 0.17, 0.327, i % 3 ? W : B, wood)
   k.at(4.4, 0, 3.68, 0, () => k.stairs(1.86, 6.1, h, true))
   k.box(4.04, h - 0.15, -3.05, 2.85, 0.3, 1.25, W, wood)
+  // Framed brass & slate menu easel beside the cafe steps
+  k.at(3.55, 0, 2.65, 0.38, () => {
+    k.beam([-0.34, 0, 0.16], [0, 1.24, -0.05], 0.04, 0.04, B, wood)
+    k.beam([0.34, 0, 0.16], [0, 1.24, -0.05], 0.04, 0.04, B, wood)
+    k.beam([0, 0, -0.32], [0, 1.22, -0.05], 0.04, 0.04, B, wood)
+    k.at(0, 0.78, 0.07, 0, () => {
+      k.box(0, 0, 0, 0.68, 0.86, 0.038, B, wood)
+      k.box(0, 0, 0.021, 0.58, 0.76, 0.01, 0x222629, stone)
+      k.box(0, 0.24, 0.027, 0.34, 0.025, 0.006, G, bronze)
+    }, -0.14)
+  })
+
   for (const y of [0, h])
-    for (const x of [-5.1, -2.06, 1.08]) {
-      k.cyl(x, y + 1.35, 1.56, 0.046, 2.7, B, wood, 8)
-      k.cyl(x, y + 2.37, 1.56, 1.41, 0.54, x > 0 ? 0xbe633d : I, 0, 12, 0.054)
-      k.cyl(x, y + 0.82, 1.56, 0.76, 0.11, W, wood)
-      for (const s of [-1, 1]) {
-        k.cyl(x + 0.78 * s, y + 0.47, 1.56, 0.29, 0.1, W, wood, 8)
-        k.cyl(x + 0.78 * s, y + 0.22, 1.56, 0.07, 0.44, B, wood, 6)
+    for (const [idx, x] of [-5.1, -2.06, 1.08].entries()) {
+      // Turned pedestal table with chamfered walnut top & inlaid brass ring
+      k.add(bistroPedestalGeo, x, y, 1.56, 1, 1, 1, B, wood)
+      k.cyl(x, y + 0.78, 1.56, 0.74, 0.045, W, wood, 20)
+      k.cyl(x, y + 0.79, 1.56, 0.75, 0.022, G, bronze, 20)
+      // Ribbed scalloped bistro parasol with wooden ribs & brass finial
+      k.cyl(x, y + 1.38, 1.56, 0.032, 2.74, B, wood, 10)
+      k.add(parasolCanopyGeo, x, y + 2.28, 1.56, 1, 1, 1, idx % 2 ? 0xa34b38 : 0xe0d2bc)
+      k.cyl(x, y + 2.73, 1.56, 0.042, 0.08, G, bronze, 10, 0.4)
+      for (let rib = 0; rib < 8; rib++) {
+        const ra = (rib * pi) / 4
+        k.beam([x, y + 2.61, 1.56], [x + cos(ra) * 1.32, y + 2.31, 1.56 + sin(ra) * 1.32], 0.022, 0.024, B, wood)
       }
+      // Turned-leg bistro chairs with upholstered cushions & curved slatted backs
+      for (const s of [-1, 1]) {
+        const cx = x + 0.84 * s
+        k.at(cx, y, 1.56, s > 0 ? -pi / 2 : pi / 2, () => {
+          for (const lx of [-0.18, 0.18]) for (const lz of [-0.17, 0.17]) {
+            k.add(bistroLegGeo, lx, 0, lz, 1, 1, 1, B, wood)
+          }
+          k.box(0, 0.45, 0, 0.42, 0.038, 0.4, W, wood)
+          k.box(0, 0.48, 0, 0.37, 0.038, 0.35, idx % 2 ? 0x4c685c : 0x8e4a3c)
+          for (const sx of [-0.18, 0.18]) {
+            k.beam([sx, 0.46, -0.17], [sx, 0.9, -0.22], 0.032, 0.032, B, wood)
+          }
+          k.box(0, 0.84, -0.215, 0.4, 0.09, 0.028, W, wood)
+          k.box(0, 0.68, -0.195, 0.38, 0.045, 0.024, B, wood)
+        })
+      }
+      // Tableware: porcelain espresso cups/saucers, glass carafe, and glowing table candle lantern
+      k.add(saucerGeo, x - 0.32, y + 0.803, 1.54, 1, 1, 1, 0xf3eee3)
+      k.add(espressoCupGeo, x - 0.32, y + 0.812, 1.54, 1, 1, 1, 0xf3eee3)
+      k.add(saucerGeo, x + 0.34, y + 0.803, 1.62, 1, 1, 1, 0xf3eee3)
+      k.add(espressoCupGeo, x + 0.34, y + 0.812, 1.62, 1, 1, 1, 0xf3eee3)
+      k.add(carafeGeo, x + 0.12, y + 0.803, 1.38, 1, 1, 1, 0x9ec6cc, bronze)
+      k.cyl(x - 0.08, y + 0.812, 1.72, 0.048, 0.02, G, bronze, 10)
+      k.cyl(x - 0.08, y + 0.86, 1.72, 0.036, 0.08, 0xffc873, light, 10)
+      k.cyl(x - 0.08, y + 0.91, 1.72, 0.05, 0.018, G, bronze, 10)
     }
   carve(k)
-  k.finish('cafe')
+  const out = k.finish('cafe')
+  // WHY: Keep flush brass trim/tableware out of the shadow pass so draw calls stay inside the High preset budget.
+  for (const child of out.children) if (child.userData.kind === bronze) child.castShadow = false
 }
 export function pergola() {
   const k = landmark('pergola'),
