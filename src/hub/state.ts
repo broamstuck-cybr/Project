@@ -1,5 +1,7 @@
 // The only trusted option keys, types and bounds come from this release's schema.
 // A partial or obsolete save must never set renderer dimensions, inject HTML or block boot.
+import { discipline } from './company.ts'
+import { readEquipment, power } from './equipment.ts'
 import { chapters } from './campaign.ts'
 import schema from '../data/settings_schema.json' with { type: 'json' }
 import roster from '../data/roster.json' with { type: 'json' }
@@ -38,11 +40,15 @@ export function cleanSave(raw: Record<string, unknown>) {
   const clears = integer(raw.clears), completed = integer(raw.completed)
   // WHY: Earlier saves counted replays of the only available encounter.
   const valid = completed > 0 && completed <= Math.min(clears, chapters.length)
-  return {
-    coins: integer(raw.coins), shards: integer(raw.shards), xp: integer(raw.xp), clears,
+  const journey = {
     completed: valid ? completed : Math.min(clears, 1),
-    upgrades: roster.heroes.map((_, i) => integer(upgrades[i])),
     found: [...new Set<number>(places.filter(i => Number.isInteger(i) && i >= 0 && i < stages.zones.length))],
+  }
+  return {
+    ...journey,
+    gear: readEquipment(raw.gear, journey),
+    coins: integer(raw.coins), shards: integer(raw.shards), xp: integer(raw.xp), clears,
+    upgrades: roster.heroes.map((_, i) => integer(upgrades[i])),
   }
 }
 const options = read('options')
@@ -71,5 +77,11 @@ export function moveFor(actor: number, slot: number) {
   const move = slot ? hero.skills[slot - 1]! : hero.basic
   const reach = hero.archetype === 'ranged' ? move.distance / 62 : move.distance * (slot ? 0.041 : 0.02)
   const damage = (move.baseATK + move.growth * save.upgrades[actor]!) * (slot ? 1 : 10)
-  return { reach, damage, cd: move.cd }
+  const attack = damage * discipline(actor, slot)
+  const bonus = slot ? attack * power(save.gear, actor, 'ember') / 100 : power(save.gear, actor, 'leaf')
+  return {
+    reach: reach + power(save.gear, actor, 'lens'),
+    damage: Math.round(attack + bonus),
+    cd: Number((move.cd * (1 - power(save.gear, actor, 'sand') / 100)).toFixed(2)),
+  }
 }

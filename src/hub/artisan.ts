@@ -1,3 +1,4 @@
+import { relief } from './tracery.ts'
 import { harborDetails } from './harbor-details.ts'
 import { Kit, T, bronze, circle, cos, sin, pi, plan, G, I } from './kit.ts'
 import { siteFrame, type Site } from './landmarkLayout.ts'
@@ -64,20 +65,32 @@ export function artisan(recipe:Recipe,target:T.Object3D) {
       }
     })})
   }
-  function dial(observatory:boolean){
-    const r=observatory?6.22:10.36
-    const y=observatory?.035:.013
-    circle(144,(a,j)=>k.at(0,y,0,a,()=>{
-      const major=j%12===0
-      const d=major?.5:j%3?.094:.21
-      k.box(0,0,r-.5*d,.026,.013,d,major?I:G,bronze)
-      if(j%6===0)for(const s of [-1,1]){
-        k.beam([0,0,r-d-.045],[s*.142,0,r-d-.24],.026,.016,G,bronze)
-        k.beam([0,0,r-d-.61],[s*.142,0,r-d-.24],.023,.016,G,bronze)
+  function starChart(){
+    const stars:[number,number][]=[[-.51,5.86],[-.32,6.12],[-.041,6.19],[.23,5.91],[.54,6.09],[.66,6.32]]
+    for(let section=0;section<6;section++)k.at(0,.038,0,section*pi/3,()=>{
+      let previous:[number,number,number]|undefined
+      for(const [angle,r] of stars){
+        const d=r+.26*sin(angle*9.71+section*2.146)
+        const here:[number,number,number]=[sin(angle*.73)*d,0,cos(angle*.73)*d]
+        if(previous)k.beam(previous,here,.018,.019,G,bronze)
+        k.add(fold,...here,.082,.024,.081,section%2?I:0x7ac9d2,bronze)
+        previous=here
       }
-      if(major)k.add(fold,0,.013,r-d-.247,.061,.015,.121,0x62a290,bronze)
-      if(!observatory)k.box(0,0,13.76-.3*d,.021,.011,.64*d,G,bronze)
-    }))
+    })
+  }
+
+  function lilyPads(){
+    for(const [a,size] of [[.52,.81],[2.83,.62],[4.34,1],[5.12,.57]] as const)k.at(0,.019,0,a,()=>{
+      k.at(0,0,10.3,0,()=>{
+        k.frame.scale(new T.Vector3(size,size,size))
+        for(const s of [-1,1]){
+          const pad=relief(k,0,s)
+          pad([[0,-.22,.009],[.37,-.005,.064],[.634,.049,.018]],0x5e8877,bronze,.008)
+          pad([[0,-.214,.01],[.203,.103,.091],[.359,.31,.006]],G,bronze,.01)
+        }
+        relief(k,0)([[0,-.23,.019],[0,.063,.135],[0,.43,.008]],I,bronze,.012)
+      },-pi/2)
+    })
   }
   function bottle(x:number,y:number,z:number,color:number) {
     k.at(x,y,z,0,()=>{
@@ -131,8 +144,8 @@ export function artisan(recipe:Recipe,target:T.Object3D) {
         case 'wisteria': return wreath(true)
         case 'ivy': return wreath(false)
         case 'stems':return flowers()
-        case 'compass':return dial(false)
-        case 'telescope':return dial(true)
+        case 'compass':return lilyPads()
+        case 'telescope':return starChart()
         case 'tea':return service()
         case 'stall':return stock()
         case 'glaze':for(let i=-7;i<=7;i++)bottle(i*.272,0,.06*sin(i),choose(porcelain));break

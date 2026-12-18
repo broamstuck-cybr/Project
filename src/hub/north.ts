@@ -1,3 +1,4 @@
+import { tideGate, tidePearl } from './tide-gate.ts'
 import { carve } from './ornament.ts'
 import {
   Kit,
@@ -24,59 +25,23 @@ import {
   lights,
   type P,
 } from './kit.ts'
-export function crystal(k: Kit, p: string, h: number) {
-  const phase = (plan[k.site!].sockets as Record<string, number[]>)[p]![0]!
-  animate(
-    k,
-    p,
-    (b) => {
-      for (const s of [-1, 1]) {
-        b.at(
-          0,
-          0,
-          0,
-          0,
-          () => {
-            b.cyl(0, h * 0.13, 0, h * 0.17, h * 0.26, 0x237b9b, bronze, 6, 0.78)
-            b.cyl(0, h * 0.375, 0, h * 0.134, h * 0.25, 0x38bdda, light, 6, 0.015)
-            for (let i = -1; i < 2; i++)
-              b.beam([0, 0, h * 0.15], [i * h * 0.11, h * 0.2, h * 0.125], 0.03, 0.032, A, light)
-          },
-          s < 0 ? pi : 0,
-        )
-      }
-      b.band(0, 0, 0, h * 0.19, 0.042, 0.06, G, bronze, -pi, pi, 12)
-    },
-    (g, t) => {
-      g.position.y += 0.095 * sin(t * 1.4 + phase)
-      g.rotation.y = 0.42 * t
-    },
-  )
-}
-function astrolabe(k: Kit, p: string, r: number, tilt: number, orrery = false) {
-  for (const s of [-1, 1])
-    animate(
-      k,
-      p,
-      (b) => {
-        b.band(0, 0, 0, r, 0.26, 0.18, 0x976434, bronze)
-        for (const y of [-0.13, 0.13]) b.band(0, y, 0, r, 0.06, 0.23, 0xffcd7c, bronze)
-        circle(24, (a, i) =>
-          b.at(0, 0, 0, a, () => {
-            if (i % 8 === 0)
-              b.ball(0, 0, r, orrery ? 0.48 : 0.26, orrery ? 0.48 : 0.26, orrery ? 0.48 : 0.26, G, bronze)
-            else b.box(0, 0.01, r, 0.052, 0.29, 0.22, 0xffe1a7, bronze)
-          }),
-        )
-      },
-      // Inclination is measured from the horizontal. A second Z tilt used to
-      // carry a bronze band through the head and sightline at the Rift landing.
-      // Keeping the planes opposite and precessing avoids coplanar overlap.
-      (g, t) => {
-        if (orrery) g.rotation.set(0.31 * s, 0.13 * s * t, 0.4 * s, 'YXZ')
-        else g.rotation.set(tilt * s, 0.13 * t, 0, 'YXZ')
-      },
-    )
+function sextant(k:Kit) {
+  animate(k,'Rings',b=>{
+    const pivot:P=[0,2.96,0]
+    for(const r of [5.88,6.52])b.arch(0,2.96,0,r,.116,.21,G,bronze,.22,1.71,56)
+    for(let j=0;j<=30;j++){
+      const a=.22+j*1.49/30
+      const pt=(r:number):P=>[sin(a)*r,2.96+cos(a)*r,0]
+      b.beam(pt(j%5?6.31:5.88),pt(6.53),j%5?.037:.093,.216,I,bronze)
+    }
+    for(const a of [.22,1.116,1.71])b.beam(pivot,[sin(a)*6.58,2.96+cos(a)*6.58,0],.125,.125,G,bronze,true)
+    const end=(r:number):P=>[r*.912,2.96+r*.41,0]
+    b.beam(end(-3.2),end(4.2),.52,.52,0x24505a,bronze,true)
+    b.beam(end(4.2),end(7.39),.86,.86,G,bronze,true)
+    b.beam(end(7.39),end(7.6),1.01,1.01,I,bronze,true)
+    b.beam(end(7.6),end(7.64),.83,.83,A,light,true)
+    b.ball(...pivot,.69,.69,.69,G,bronze)
+  },(g,t)=>{g.rotation.y=-.41+.77*sin(.073*t)})
 }
 export function rift() {
   const k = landmark('rift'),
@@ -115,34 +80,16 @@ export function rift() {
     const from = s > 0 ? 0.26 : -2.7,
       to = s > 0 ? 2.7 : -0.26
     for (const [rad, w, d, c, mat] of [
-      [5.81, 0.9, 1.38, C, 0],
+      [5.81, 0.9, 1.38, 0x315661, 0],
       [6.26, 0.13, 1.49, G, bronze],
-      [5.4, 0.17, 1.5, I, 0],
-      [4.87, 0.74, 1.1, D, 0],
+      [5.4, 0.12, 1.25, 0x286270, 0],
+      [4.87, 0.82, 1.1, 0x192e4a, 0],
       [4.42, 0.12, 1.27, G, bronze],
       [4.1, 0.21, 0.7, I, 0],
     ] as const)
       k.arch(0, 11, 0, rad, w, d, c, mat, from, to, 38)
-    for (let j = 0; j < 23; j++) {
-      const a = 0.36 + j * 0.097
-      k.at(
-        0,
-        11,
-        0,
-        0,
-        () => {
-          k.box(0, 5.8, 0.71, 0.05, 0.68, 0.09, D)
-          k.at(0, 4.87, 0.568, 0, () => {
-            for (const m of [-1, 1]) k.beam([-0.11, 0, 0], [0.06, m * 0.2, 0], 0.045, 0.05, A, light)
-            if (j % 3) k.box(0.09, 0, 0, 0.05, 0.26, 0.05, A, light)
-          })
-        },
-        0,
-        -a * s,
-      )
-    }
-    crystal(k, s < 0 ? 'CrystalOuterL' : 'CrystalOuterR', 3.76)
-    crystal(k, s < 0 ? 'CrystalInnerL' : 'CrystalInnerR', 1.86)
+    tidePearl(k, s < 0 ? 'CrystalOuterL' : 'CrystalOuterR', 3.76)
+    tidePearl(k, s < 0 ? 'CrystalInnerL' : 'CrystalInnerR', 1.86)
     for (const x of [4.38, 8.02]) {
       k.cyl(s * x, 5.28, x < 5 ? 4.28 : 3.4, 0.66, 0.29, G, bronze)
       k.cyl(s * x, 5.45, x < 5 ? 4.28 : 3.4, 0.53, 0.05, A, light)
@@ -150,8 +97,8 @@ export function rift() {
     k.cyl(s * 7, 0.07, 5.38, 3.14, 0.27, C)
     k.cyl(s * 7, 0.22, 5.38, 2.92, 0.05, 0x499daa, glass)
   }
-  crystal(k, 'CrystalCrown', 3.18)
-  astrolabe(k, 'Rings', 7.22, (u.inclination * pi) / 180)
+  tidePearl(k, 'CrystalCrown', 3.18)
+  tideGate(k)
   carve(k)
   k.finish('rift')
 }
@@ -238,7 +185,7 @@ export function spire() {
   k.cyl(0, 28, 0, 0.99, 0.5, G, bronze, 12, 0.68)
   k.ball(0, 28.65, 0, 0.63, 0.78, 0.63, G, bronze)
   k.cyl(0, 31.45, 0, 0.26, u.height - 28.4, G, bronze, 10, 0.01)
-  astrolabe(k, 'Rings', 6.78, 0.42, true)
+  sextant(k)
   const route = new Kit()
   u.approach.forEach((e, i) => {
     const [x, z, y] = e as P

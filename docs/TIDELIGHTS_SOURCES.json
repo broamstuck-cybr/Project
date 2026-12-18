@@ -1,25 +1,32 @@
 {
-  "scope": "codex/tidelights from c86706f",
+  "scope": "review/afterlight-vrm-polish from codex/tidelights (c86706f -> b36f61e)",
   "procedural": [
     "src/hub/harbor-details.ts",
     "src/hub/offshore.ts",
     "src/hub/offshore-deck.ts",
     "src/hub/sentinels.ts",
-    "src/hub/impact.ts"
+    "src/hub/impact.ts",
+    "src/hub/tide-gate.ts"
   ],
-  "retained": ["public/lighting/hub", "src/hub/kit", "src/data/roster.json"],
+  "retained": ["public/lighting/hub", "src/data/roster.json"],
   "adaptations": [
     {
       "source": "https://github.com/Gaolingx/GenshinCelShaderURP/tree/de973d8d7dd796fc48030497db1893b3626a3559/Shaders/V5.0Beta/ShaderLibrary",
       "license": "MIT",
       "credit": "src/hub/optics/coastal-light.glsl",
-      "use": "Adapted indirect light response for foliage. Retained bronze highlight."
+      "use": "Adapted indirect light response for foliage and warm skin terminator accents. Retained bronze highlight."
     },
     {
       "source": "https://github.com/kaze-mio/UnityGenshinToonShader/blob/af8f00c7a0cac455b308238576b344df7ed1cc1f/Shaders/ToonForwardPass.hlsl",
       "license": "MIT",
       "credit": "src/hub/optics/coastal-light.glsl",
-      "use": "Reused the existing glint function on wet paving."
+      "use": "Reused the existing glint function on wet paving and Kajiya-Kay hair/eye shading concepts."
+    },
+    {
+      "source": "https://github.com/madjin/vrm-samples/tree/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta",
+      "license": "CC0",
+      "credit": "scripts/pack-companions.mjs",
+      "use": "Rigged CC0 VRM 0.x humanoid models packed into src/hub/kit/{Kai,Lyra,Sena,Iris}.vrm."
     },
     {
       "source": "https://github.com/broamstuck-cybr/SOURCEOFKNOWLEDGFORAI/blob/main/sources/lucianlabs/demos/interface/087-linear-steps-progress.html",

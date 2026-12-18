@@ -143,15 +143,15 @@ const connect = (m, k) => {
   m.customProgramCacheKey = () => 'test-gi'
 }
 const entries = {
-  'characters/Roxie.vrm': fixture({ vrm: true }),
-  'characters/Roxie.glb': fixture(),
-  'characters/Gus.glb': fixture(),
+  'characters/Lyra.vrm': fixture({ vrm: true }),
+  'characters/Lyra.glb': fixture(),
+  'characters/Kai.glb': fixture(),
   ...Object.fromEntries(states.map(state => ['animations/' + state + '.glb', fixture({ state, cubeSpline: state === 'Walk' })])),
 }
 const r = reader(entries)
-const g = await loadHero('Roxie', '', connect, r)
-assert.equal(g.source, 'characters/Roxie.vrm')
-assert.ok(!r.reads.includes('characters/Roxie.glb'))
+const g = await loadHero('Lyra', '', connect, r)
+assert.equal(g.source, 'characters/Lyra.vrm')
+assert.ok(!r.reads.includes('characters/Lyra.glb'))
 assert.equal(g.rig.get('ElbowR').bone.parent, g.rig.get('ArmR').bone)
 assert.equal(g.rig.get('HandR').bone.parent, g.rig.get('ElbowR').bone)
 assert.equal(g.sockets.get('grip').parent, g.rig.get('HandR').bone)
@@ -218,17 +218,17 @@ assert.deepEqual([
 ], states)
 assert.equal(heroState(0,false,1,0,false,false), 'Attack')
 
-const gus = await loadHero('Gus', '', connect, r)
-assert.equal(gus.source, 'characters/Gus.glb')
+const gus = await loadHero('Kai', '', connect, r)
+assert.equal(gus.source, 'characters/Kai.glb')
 assert.notEqual(g.rig.get('Hips').bone, gus.rig.get('Hips').bone)
 assert.equal(r.reads.filter(key => key === 'animations/Walk.glb').length, 1, 'share immutable source clips')
 const plainSkin = gus.skin.getObjectByName('GenuineWeightedFixture')
 gus.face(3.77, .016, false)
 expect(plainSkin.morphTargetInfluences[0], 1)
-await assert.rejects(loadHero('Roxie', '', connect, reader({
-  'characters/Roxie.vrm': fixture({ vrm: true, invalid: true }),
-  'characters/Roxie.glb': fixture(),
-})), /Could not load characters\/Roxie.vrm/)
+await assert.rejects(loadHero('Lyra', '', connect, reader({
+  'characters/Lyra.vrm': fixture({ vrm: true, invalid: true }),
+  'characters/Lyra.glb': fixture(),
+})), /Could not load characters\/Lyra.vrm/)
 
 const cloth = new T.MeshStandardMaterial({ roughness: .3, emissive: 0x997744, map: new T.Texture(),
   roughnessMap: new T.Texture(), normalMap: new T.Texture(), opacity: .74, transparent: true })
@@ -251,9 +251,9 @@ expect(rune.emissiveIntensity, 1.4)
 
 // Moving the same live actor to the [C] viewer must not snap uncentered
 // SpringBone ribbons; both simulations must yield the same local frame.
-const vrmOnly = reader({ 'characters/Roxie.vrm': entries['characters/Roxie.vrm'] })
-const steady = await loadHero('Roxie', '', connect, vrmOnly)
-const relocated = await loadHero('Roxie', '', connect, vrmOnly)
+const vrmOnly = reader({ 'characters/Lyra.vrm': entries['characters/Lyra.vrm'] })
+const steady = await loadHero('Lyra', '', connect, vrmOnly)
+const relocated = await loadHero('Lyra', '', connect, vrmOnly)
 const stage = new T.Group()
 stage.add(relocated.model)
 for (let i = 1; i <= 63; i++) {
@@ -265,15 +265,17 @@ for (let i = 1; i <= 63; i++) {
   assert.ok(angle(a, b) < .001, 'spring must be independent of stage translation at frame ' + i)
 }
 
-for (const id of ['Gus', 'Roxie']) {
-  const bundle = readFileSync(new URL('../src/hub/kit/' + id + '.glb', import.meta.url)).toString('base64')
-  const f = await loadHero(id, 'data:model/gltf-binary;base64,' + bundle, connect, reader({}))
-  assert.equal(f.source, 'kit/' + id + '.glb')
-  assert.ok(f.rig.size >= 19)
-  assert.equal(f.external, false)
-  assert.equal(f.motion.clips.length, 0)
+for (const id of ['Kai','Lyra','Sena','Iris']) {
+  const bundle = readFileSync(new URL('../src/hub/kit/' + id + '.vrm', import.meta.url))
+  validateModelBytes(Uint8Array.from(bundle).buffer)
+  const model = JSON.parse(bundle.toString('utf8',20,20+bundle.readUInt32LE(12)))
+  const vrm=model.extensions.VRM
+  assert.equal(vrm.meta.licenseName,'CC0')
+  assert(vrm.humanoid.humanBones.length >= 19)
+  assert(vrm.blendShapeMaster.blendShapeGroups.some(o => o.presetName==='blink'))
+  assert(model.skins.length>0 && model.meshes.every(m=>m.primitives.every(p=>p.attributes.WEIGHTS_0!==undefined)))
 }
-console.log('Hero loader: VRM priority, actual skinning, grip, translation-safe cloth springs and blink, GLB Mixamo retarget, 0.2s crossfade, root-motion lock, PBR map preservation and both kit fallbacks')
+console.log('Hero loader: VRM priority, actual skinning, grip, translation-safe cloth springs and blink, GLB Mixamo retarget, 0.2s crossfade, root-motion lock, PBR map preservation and four embedded VRM kits')
 
 
 // Production-namespace integration proof, never a hero asset. Caller must give

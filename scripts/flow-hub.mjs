@@ -141,10 +141,10 @@ try {
   await key('k')
   await p.waitForFunction(() => {
     const state = window.__GAME_AUDIT__()
-    return state.bladeTrail && state.hero === 'Gus'
+    return state.bladeTrail && state.hero === 'Kai'
   })
   await key('1')
-  report.samples.weaponEffects = ['Roxie arrows without blade trail', 'Gus blade trail']
+  report.samples.weaponEffects = ['Lyra arrows without blade trail', 'Kai blade trail']
   await check('dial-heroes-input-jump')
   await key('p')
   await p.locator('[data-fov]').focus()
@@ -268,7 +268,7 @@ try {
   await click('play')
   assert.equal(await p.locator('.wallet em').count(), 0)
   await travel(6)
-  assert.deepEqual(await progress(), { coins: 15, shards: 1, xp: 0, clears: 0, completed: 0, found: [1,3,6], upgrades: [0,0] })
+  assert.deepEqual(await progress(), { coins: 15, shards: 1, xp: 0, clears: 0, completed: 0, gear: { slots: [null, null], ranks: {} }, found: [1,3,6], upgrades: [0,0] })
   await check('recover-incompatible-save')
   assert.equal(hubManifest().digest, manifest.digest)
   assert.deepEqual(errors, [])

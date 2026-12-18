@@ -1,0 +1,189 @@
+/* Layout reference: CodeFronts RPG Game Inventory Card, MIT
+   https://codefronts.com/components/css-liquid-glass-cards/rpg-game-inventory-card/ */
+#inventory .glass.inventory {
+  width: min(92vw, clamp(428px, 38vw, 37em));
+  max-height: 93dvh;
+  top: 50%;
+  padding: clamp(18px, 2.1vw, 36px);
+}
+#inventory .glass header {
+  margin-bottom: .25em;
+  padding-right: 44px;
+}
+#inventory .glass header::after { content: none }
+.relics {
+  flex: none;
+  font-size: clamp(14px, 1.08vw, 22px);
+  font-variant-numeric: tabular-nums;
+}
+.relics button {
+  min-height: 44px;
+  min-width: 0;
+  gap: .5em;
+  padding: .5em;
+  letter-spacing: 0;
+}
+.relics button:focus-visible { outline: 2px solid var(--mist); outline-offset: 2px }
+.relics button:active:not(:disabled) { transform: translateY(1px) }
+.relics svg:not(.jewel) { width: 1.38em; height: 1.38em }
+.relic-bar, .relic-ops {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.relic-bar {
+  min-height: 44px;
+  color: var(--gold);
+  font: 500 .92em system-ui, sans-serif;
+}
+.relic-bar span:first-child {
+  color: var(--silver);
+  margin-inline-end: auto;
+}
+.relic-bar button { width: 44px; margin-right: -6px }
+.relic-roles, .relic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 8px;
+}
+.relic-roles button, .relic-ops button {
+  background: #07171a70;
+  color: var(--silver);
+  border: 1px solid var(--line);
+}
+.relic-roles button { text-align: start; justify-content: flex-start; line-height: 1.35 }
+.relic-roles button[aria-pressed="true"] {
+  background: linear-gradient(90deg, #dcb87529, transparent);
+  border-color: var(--gold);
+  color: var(--light);
+}
+.relics button b {
+  display: block;
+  color: var(--mist);
+  font: 400 .85em/1.5 system-ui, sans-serif;
+}
+.relic-roles button:hover, .relic-ops button:enabled:hover { box-shadow: inset 0 -2px var(--gold) }
+.relic-grid {
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  margin-block: 1.1em;
+}
+.relic-grid button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 1;
+  padding: 10%;
+  background: radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--tint) 32%,transparent),transparent 80%), #0e191c80;
+  border: 1px solid color-mix(in srgb,var(--tint) 58%,transparent);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 2px #ffffff24, inset 0 -2px #0004;
+}
+.relic-grid button.missing { background: #0003; box-shadow: inset 0 2px 6px #0006; border-color: var(--line) }
+.relic-grid .missing .jewel { opacity: .44; filter: saturate(.65) }
+.relic-grid button[aria-pressed="true"] {
+  border-color: var(--light);
+  box-shadow: inset 0 -3px var(--tint), 0 0 10px color-mix(in srgb,var(--tint) 28%,transparent);
+}
+.relic-grid button::before {
+  content: '';
+  position: absolute;
+  inset: -35% -30%;
+  transform: translateX(-100%) rotate(25deg);
+  background: linear-gradient(90deg,transparent,#fffffe47,transparent);
+}
+.relic-grid button:is(:hover,:focus-visible)::before {
+  transform: translateX(100%) rotate(25deg);
+  transition: transform .52s;
+}
+.relics .jewel {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 3px #0009);
+  transition: transform .2s;
+}
+.relic-grid button:is(:hover,:focus-visible) .jewel { transform: translateY(-3px) }
+.relic-grid button span {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  background: var(--dark);
+  border-radius: 6px 0 0;
+  color: var(--light);
+  font-size: .76em;
+}
+.relic-grid span svg:not(.jewel) { width: 1.15em; height: 1.15em; color: var(--silver) }
+.relic-focus {
+  display: grid;
+  grid-template-columns: 29% 1fr;
+  align-items: center;
+  gap: 1.22em;
+  padding: 1.16em .14em;
+  min-height: 9.6em;
+  background: radial-gradient(ellipse at 10% 50%, color-mix(in srgb, var(--tint) 13%, transparent), transparent 72%);
+  border-block: 1px solid var(--line);
+}
+.relic-dial {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 12%;
+  border: 1px solid var(--gold);
+  outline: 1px dashed color-mix(in srgb, var(--tint) 70%, transparent);
+  outline-offset: -6px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--tint) 32%, transparent), transparent 68%);
+}
+.relic-focus h2 {
+  font-size: 1.42em;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--light);
+  margin: .15em 0 .35em;
+}
+.relic-focus small { color: var(--tint); text-transform: uppercase; letter-spacing: .1em }
+.relic-focus p { margin: .16em 0; color: var(--light); line-height: 1.4 }
+.relic-focus p + p { font-size: .92em; color: var(--silver) }
+.relic-ops { margin-top: 1.1em; align-items: stretch }
+.relic-ops button { flex: 1; min-height: 3.8em }
+.relic-ops .relic-gold {
+  color: var(--dark);
+  background: var(--gold);
+  text-shadow: none;
+  font-weight: 600;
+  outline: 1px solid #66512687;
+  outline-offset: -4px;
+}
+.relic-ops .relic-gold:enabled:hover { background: var(--light) }
+.relic-ops button:disabled { opacity: .72 }
+.relic-ops button:disabled b { color: #ffbb94 }
+.relic-ops p { margin: 0 auto; color: var(--silver) }
+@media (max-width: 440px) {
+  .relic-grid { gap: 6px }
+  .relic-focus { gap: 1em }
+  .relic-roles button { font-size: .93em }
+  .relic-roles svg:not(.jewel) { width: 1em }
+}
+@media (max-width: 369px) {
+  .relic-grid { grid-template-columns: repeat(3, minmax(0,1fr)) }
+  .relic-grid button { aspect-ratio: 1.42; padding: 3px }
+  .relic-roles svg:not(.jewel) { display: none }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  #inventory .glass.inventory { width: min(95vw, 710px); padding: 14px 24px }
+  .relics { display: grid; gap: 8px 20px; grid-template-columns: 1fr 1fr }
+  .relic-bar { grid-column: 1/-1 }
+  .relic-grid { grid-column: 1; grid-row: 3; margin: 0; gap: 4px }
+  .relic-focus { grid-column: 2; grid-row: 2/4; padding: .4em; min-height: 0 }
+  .relic-ops { grid-column: 1/-1; margin: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relic-grid button:is(:hover,:focus-visible) .jewel { transform: none }
+  .relic-grid button::before { display: none }
+}
+.still .relic-grid button:is(:hover,:focus-visible) .jewel { transform: none }
+.still .relic-grid button::before { display: none }

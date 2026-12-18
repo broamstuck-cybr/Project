@@ -5,6 +5,7 @@ import { T, plan, scene, pi, tau, sin, cos, Kit, A, G, light, bronze } from './k
 import { ground } from './world.ts'
 import { cinematic } from './cinema.ts'
 import type { Actor } from './cast.ts'
+import { power, relics } from './equipment.ts'
 import { moveFor, save, settings, store } from './state.ts'
 import { zones } from './landmarkLayout.ts'
 import { animateSentinel, dressSentinel } from './sentinels.ts'
@@ -115,6 +116,7 @@ export class Game {
   chapter = Math.min(save.completed, chapters.length - 1)
   wave = -1
   private turn = 0
+  private guardReady = 0
   hits = 0
   hostile = new T.Group()
   slash = new T.Group()
@@ -196,6 +198,10 @@ export class Game {
       this.actors[this.active]!.root.rotation.y = this.yaw + pi
     this.mode = mode
     this.tab = this.page = 0
+    if (mode === 'inventory') {
+      this.page = this.active
+      this.tab = -1
+    }
     this.hidden = false
     this.keys.clear()
     if (mode === 'heroes' || mode === 'system') {
@@ -222,7 +228,10 @@ export class Game {
     save.coins += 15
     save.shards++
     store()
-    this.note((settings.Language === 'Tiếng Việt' ? zones[i]!.vi : zones[i]!.name) + ' · +15 ◈')
+    const vi = settings.Language === 'Tiếng Việt'
+    const item = relics.find(r => 'zone' in r && r.zone === i)
+    const loot = item ? ' · ' + (vi ? item.vi : item.en) + ' [B]' : ''
+    this.note((vi ? zones[i]!.vi : zones[i]!.name) + ' · +15 ◈  +1 ✧' + loot)
   }
   travel(i: number, discover = true) {
     if (this.wave >= 0) {
@@ -282,7 +291,7 @@ export class Game {
     this.near = -1
     this.elevation = this.vy = 0
     this.wave = 0
-    this.swing = this.stagger = 0
+    this.swing = this.stagger = this.guardReady = 0
     this.bow.clear()
     this.cd.forEach(slots => slots.fill(0))
     this.hostile.visible = true
@@ -323,6 +332,9 @@ export class Game {
     this.travel(0, false)
     const vi = settings.Language === 'Tiếng Việt'
     if (won) {
+      const reward = this.chapter === save.completed
+        ? relics.find(r => 'chapter' in r && r.chapter === this.chapter)
+        : undefined
       const finale = this.chapter === chapters.length - 1 && save.completed < chapters.length
       save.clears++
       save.coins += stage.coins
@@ -333,7 +345,8 @@ export class Game {
       const persisted = store() && settings['Save progress']
       const label = finale ? (vi ? 'Hoàn thành hải trình' : 'Voyage complete') : (vi ? 'Chiến thắng' : 'Victory')
       const detail = persisted ? '' : (vi ? ' · Chưa lưu' : ' · Unsaved')
-      this.note(label + ' · +' + stage.coins + ' ◈  +' + stage.shards + ' ✧  +' + stage.xp + ' XP' + detail)
+      const loot = reward ? ' · ' + (vi ? reward.vi : reward.en) + ' [B]' : ''
+      this.note(label + ' · +' + stage.coins + ' ◈  +' + stage.shards + ' ✧  +' + stage.xp + ' XP' + loot + detail)
       this.textEnd = this.clock + 4.5
       tone(finale ? 988 : 783, .1 * settings.Effects, 1.3)
       this.paint()
@@ -358,7 +371,8 @@ export class Game {
     }), this.actionTime, move.reach, slot)
     if (this.wave < 0) return
     for (const f of targets) {
-      f.userData.hp -= move.damage
+      const bonus = f.name === stage.boss ? power(save.gear, this.active, 'star') : 0
+      f.userData.hp -= Math.round(move.damage * (1 + bonus / 100))
       f.userData.hitAt = this.actionTime
       f.visible = f.userData.hp > 0
       if (!settings['Reduced motion']) this.impact.emit(f.position,f.scale.y*1.04,this.actionTime,f.visible?'hit':'break')
@@ -412,6 +426,14 @@ export class Game {
       const range = Math.hypot(this.player.x - marker.position.x, this.player.z - marker.position.z)
       if (range >= inner && range < outer && this.elevation < .35 && this.stagger < this.actionTime) {
         this.stagger = this.actionTime + .42
+        const guard = power(save.gear, this.active, 'pearl')
+        if (guard && this.actionTime >= this.guardReady) {
+          this.guardReady = this.actionTime + guard
+          this.note(settings.Language === 'Tiếng Việt' ? 'Châu Hồ Gương đỡ đòn' : 'Mirror Pearl blocked a hit')
+          if (!reduced) this.impact.emit(this.player,1.1,this.actionTime,'break')
+          tone(693, .13 * settings.Effects, .47)
+          return
+        }
         this.endurance--
         if (!reduced) this.impact.emit(this.player,1.1,this.actionTime,'hurt')
         tone(95, .19 * settings.Effects, .38)

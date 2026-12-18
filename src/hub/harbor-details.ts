@@ -1,3 +1,4 @@
+import { relief } from './tracery.ts'
 import { A, B, C, G, I, T, type Kit, bronze, circle, cos, light, pi, sin, wood } from './kit.ts'
 import type { District } from './artisan.ts'
 
@@ -54,10 +55,12 @@ function teahouse(k:Kit) {
       for(const s of [-1,1]) k.beam([x,level+2.25,3.48],[x+s*.47,level+2.98,3.48],.075,.114,jade,bronze)
     }
     for(let j=-5;j<=2;j++){
-      for(const s of [-1,1]){
-        k.beam([j,level+2.21,-2.258],[j+.32*s,level+2.49,-2.258],.028,.035,B,bronze)
-        k.beam([j,level+2.71,-2.258],[j+.32*s,level+2.49,-2.258],.028,.035,B,bronze)
-      }
+      const a=j%3===0?.064:-.052
+      k.at(j,level+2.36,-2.247,0,()=>{
+        const leaf=relief(k,0)
+        leaf([[-.458,.053,.016],[a,-.157,.022],[.458,.203,.018]],B,bronze,.021)
+        leaf([[a,-.155,.009],[.029,.024,.062],[-.243,.223,.011]],B,bronze,.033)
+      })
     }
   }
   k.at(1.08,2.47,4.02,0,()=>{
@@ -88,41 +91,40 @@ function timepiece(k:Kit, radius:number, tint:number) {
   k.add(gem,0,0,0,.12,.19,.103,tint,light)
 }
 
-function instrument(k:Kit, x:number,y:number,z:number) {
-  k.at(x,y,z,0,()=>{
-    k.arch(0,0,0,.46,.035,.04,G,bronze,-pi,pi,30)
+function chimes(k:Kit,side:number){
+  k.at(0,0,0,side*.98,()=>k.at(0,3.974,4.32,0,()=>{
+    const shell=relief(k,0)
+    shell([[-.49,.03,.015],[-.31,-.18,.071],[.027,-.27,.047],[.37,-.161,.058],[.49,.03,.016]],C)
+    for(const edge of [-.38,.38])k.beam([edge,-.108,0],[edge*.34,.334,0],.016,.016,G,bronze)
     for(let i=-2;i<=2;i++){
-      const l=.24+.16*cos(i*.77)
-      k.cyl(.13*i,-.45-l*.5,0,.021,l,i%2?G:C,bronze,7)
-      k.add(gem,.13*i,-.51-l,0,.038,.076,.038,i%2?G:A,i%2?bronze:light)
+      const l=.23+.31*cos(i*.77+side*.66)
+      k.cyl(.13*i,-.25-l*.5,0,.023,l,i%2?G:C,bronze,7)
+      k.add(gem,.13*i,-.299-l,0,.038,.076,.038,i%2?G:A,i%2?bronze:light)
     }
-    k.add(gem,0,0,0,.073,.215,.072,A,light)
+  }))
+}
+
+function smith(k:Kit){
+  k.at(0,1.75,2.286,0,()=>{
+    k.box(0,.55,0,2.47,.084,.195,slate,bronze)
+    for(const [x,h] of [[-.99,.63],[-.46,.87],[.38,.55],[.87,.66]] as const){
+      k.box(x,.73-h*.5,.13,.062,h,.06,B,wood)
+      if(x<-.5)k.box(x,.12,.13,.434,.249,.174,0x6a778d,bronze)
+      else if(x<0){
+        k.box(x,-.048,.13,.35,.062,.064,G,bronze)
+        k.add(gem,x,-.573,.13,.097,.554,.049,I,bronze)
+      }else if(x<.6)for(const s of [-1,1]){
+        relief(k,.14)([[x-.094*s,.41],[x,.14],[x+.093*s,-.05],[x+.023*s,-.261]],slate)
+      }else relief(k,.146)([[x-.125,.211,.051],[x+.116,.216,.134],[x+.287,.094,.204]],I,bronze,.066)
+    }
   })
 }
 
 export function harborDetails(k:Kit,id:District) {
-  if(id==='cafe')teahouse(k)
-  if(id==='spire')circle(12,a=>k.at(0,18.92,0,a+pi/12,()=>k.at(0,0,4.992,0,()=>timepiece(k,.677,amber))))
-  for(const s of [-1,1]){
-    if(id==='rift')k.at(s*4.72,6.27,1.52,0,()=>timepiece(k,.572,A))
-    if(id==='garden'){
-      instrument(k,s*3.45,3.65,-1.49)
-      windowBox(k,s*3.46,5.52,-1.86,s)
-    }
-    if(id==='pergola')k.at(0,0,0,s*.98,()=>instrument(k,0,3.78,4.32))
-    if(id==='pavilion'){
-      for(const x of [3.38,6.18])windowBox(k,x*s,2.29,3.95,x*s)
-      k.at(s*2.14,9.24,3.71,0,()=>timepiece(k,.4,amber))
-    }
-    if(id==='forge')k.at(s*.65,1.75,2.286,0,()=>{
-      k.box(0,.55,0,1.18,.084,.195,slate,bronze)
-      for(let i=-1;i<=1;i++){
-        const x=i*.34
-        k.box(x,.55,.13,.06,.39,.06,B,wood)
-        k.add(gem,x,-.115,.13,.097,.588,.049,i===0?0xa0c7cf:I,bronze)
-        k.box(x,.399,.15,.276,.06,.067,G,bronze)
-        k.add(gem,x,.723,.135,.069,.083,.069,G,bronze)
-      }
-    })
+  switch(id){
+    case 'cafe':teahouse(k);break
+    case 'spire':k.at(0,18.92,0,-5*pi/12,()=>k.at(0,0,4.992,0,()=>timepiece(k,.677,amber)));break
+    case 'pergola':for(const s of [-1,1])chimes(k,s);break
+    case 'forge':smith(k);break
   }
 }

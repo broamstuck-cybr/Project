@@ -1,9 +1,12 @@
-import { batchCostume } from './palette.ts'
+import { memberAt, type Member } from './company.ts'
 import { loadHero } from '../character/heroLoader.ts'
 import { heroState } from '../character/heroMotion.ts'
 import { Kit, T, G, A, D, bronze, light, scene, cos, sin, pi } from './kit.ts'
-import gus from './kit/Gus.glb?url'
-import roxie from './kit/Roxie.glb?url'
+import Kai from './kit/Kai.vrm?url'
+import Lyra from './kit/Lyra.vrm?url'
+import Iris from './kit/Iris.vrm?url'
+import Sena from './kit/Sena.vrm?url'
+const kits={Kai,Lyra,Sena,Iris}
 import data from '../data/roster.json'
 export const roster = data.heroes
 export const mission = data.mission
@@ -39,30 +42,37 @@ export function weapon(archer: boolean) {
   }
   return k.finish('relic', new T.Group())
 }
-export async function actor(index: number, connect: (m: T.MeshStandardMaterial, k: number) => void) {
-  const { skin, model, rig, source, external, sockets, motion, rejected, face } =
-    await loadHero(index ? 'Roxie' : 'Gus', index ? roxie : gus, connect)
-  const root = new T.Group()
-  root.name = roster[index]!.displayName
-  root.add(model)
-  scene.add(root)
-  if (!external) {
-    batchCostume(skin)
-    skin.traverse((o) => {
-      if (!(o instanceof T.SkinnedMesh)) return
-      o.castShadow = o.receiveShadow = true
-      o.frustumCulled = false
-      const m = o.material as T.MeshStandardMaterial
-      m.side = T.DoubleSide
-      if (m.name === 'Rune') {
-        m.emissive.setHex(A)
-        m.emissiveIntensity = 1.5
-      }
-      connect(m, -1)
-    })
+type Lighting = (m:T.MeshStandardMaterial,k:number)=>void
+export async function actor(index:number,connect:Lighting){
+  const root=new T.Group()
+  const members=new Map<Member,ReturnType<typeof outfit>>()
+  function acquire(name:Member) {
+    const cached=members.get(name)
+    if(cached)return cached
+    const pending=outfit(index,connect,name).catch(error=>{members.delete(name);throw error})
+    members.set(name,pending)
+    return pending
   }
+  root.name=memberAt(index).name
+  const initial=await acquire(memberAt(index).name)
+  root.add(initial.model)
+  scene.add(root)
+  const slot={...initial,root,prepare}
+  async function prepare(name:Member):Promise<()=>void>{
+    const next=await acquire(name)
+    return ()=>{
+      root.remove(slot.model)
+      root.add(next.model)
+      root.name=name
+      Object.assign(slot,next)
+    }
+  }
+  return slot
+}
+async function outfit(index:number,connect:Lighting,name:Member){
+  const { model, rig, source, sockets, motion, rejected, face } = await loadHero(name,kits[name],connect)
   const item = weapon(!!index)
-  const wrist = external ? rig.get('HandR') : undefined
+  const wrist = rig.get('HandR')
   const hand = wrist ?? rig.get('ElbowR')!
   // Prefer the authored hand socket or actual wrist. Keep prop dimensions
   // in hub metres, even when the imported model was fitted from centimetres.
@@ -150,7 +160,7 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
     const turn = rest * (index ? -0.234 : 0.29)
     const glance = cinema ? (0.5 + 0.5 * cos(t * 1.74 + index * 1.2)) * 0.14 : 0
     model.position.x = -balance * rest * 0.024
-    model.position.y = -0.006 + Math.abs(swing) * 0.055 - 0.351 * seat
+    model.position.y = -0.004 - (1 - Math.abs(cos(phase))) * 0.014 * stride + Math.max(0, Math.abs(swing) - 0.65) * 0.015 - 0.351 * seat
     move(
       'Spine',
       0.014 * breath + stride * 0.2,
@@ -159,21 +169,22 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
     )
     move('Head', -0.014 * breath - 0.08 * stride - glance * 0.39,
       -turn * 0.82 + 0.062 * sin(t * 1.11 + index) + balance * glance, 0.027 * sin(t * 1.61 + index))
-    const eyes = rig.get('Eyes')?.bone
-    if (eyes && !external) eyes.scale.y = 1 - 0.94 * Math.pow(Math.max(0, cos(t * 1.98 + index)), 175)
     for (const s of [-1, 1]) {
       const key = s > 0 ? 'L' : 'R'
+      const thighX = (s === balance ? -0.105 * rest : 0.032 * rest) -
+        seat * 1.54 -
+        s * swing * 0.67 -
+        0.23 * stride -
+        (air ? (s > 0 ? 0.72 : 0.32) : 0)
+      const calfX = (s === balance ? 0.071 * rest : 0) + seat * 1.57 + Math.max(0, s * swing) * 0.72 + 0.12 * stride + (air ? 0.66 : 0)
       move(
         'Thigh' + key,
-        (s === balance ? -0.105 * rest : 0.032 * rest) -
-          seat * 1.54 -
-          s * swing * 0.67 -
-          0.23 * stride -
-          (air ? (s > 0 ? 0.72 : 0.32) : 0),
+        thighX,
         rest * 0.12 * s,
         (s > 0 ? 0.061 : 0.051) * s + balance * rest * 0.03,
       )
-      move('Calf' + key, (s === balance ? 0.071 * rest : 0) + seat * 1.57 + Math.max(0, s * swing) * 0.72 + 0.12 * stride + (air ? 0.66 : 0), 0, 0)
+      move('Calf' + key, calfX, 0, 0)
+      move('Foot' + key, -(thighX + calfX) * (1 - seat * 0.65) + (air ? 0.38 : Math.max(0, -s * swing) * 0.22 * stride), 0, 0)
       move(
         'Arm' + key,
         (s > 0 ? (index ? 0.14 : -0.13) : index ? -0.08 : 0.12) * rest +
@@ -218,6 +229,6 @@ export async function actor(index: number, connect: (m: T.MeshStandardMaterial, 
     face(t, dt, show || showcase)
     item.visible = seat < 0.5
   }
-  return { root, pose, rig, item, source, motion, rejected }
+  return { model, pose, rig, item, source, motion, rejected }
 }
 export type Actor = Awaited<ReturnType<typeof actor>>

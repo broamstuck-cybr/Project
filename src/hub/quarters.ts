@@ -1,4 +1,5 @@
-import { carve } from './ornament.ts'
+import { relief } from './tracery.ts'
+import { carve, pennant } from './ornament.ts'
 import {
   Kit,
   T,
@@ -25,7 +26,7 @@ import {
   green,
   pick,
 } from './kit.ts'
-import { crystal, lamp, glazing } from './north.ts'
+import { lamp, glazing } from './north.ts'
 
 // Recesses are probe-lit additions. Do not allocate new static atlas charts:
 // the solid wall and all downstream chart addresses still match the shipped bake.
@@ -113,11 +114,10 @@ export function pavilion() {
       for (const j of level === g ? [2.14] : [3.38, 6.18]) {
         const x = j * s,
           z = level === g ? 3.58 : 3.88
-        k.box(x, level + 3.12, z, 1.07, 2.53, 0.073, 0x264879)
+        k.box(x, level + 3.12, z, 1.07, 2.53, 0.073, j===6.18?0x762e3e:0x264879)
+        pennant(k,x,level+3.12,z,level===g?'wings':j===6.18?'bow':'sword')
         for (const sign of [-1, 1]) {
           k.box(x + sign * 0.5, level + 3.13, z + 0.048, 0.051, 2.42, 0.024, G, bronze)
-          k.beam([x, level + 2.44, z + 0.067], [x + sign * 0.32, level + 3.19, z + 0.067], 0.058, 0.038, I)
-          k.beam([x + sign * 0.32, level + 3.19, z + 0.067], [x, level + 3.54, z + 0.067], 0.058, 0.038, I)
         }
         k.box(x, level + 4.4, z, 1.32, 0.092, 0.12, G, bronze)
       }
@@ -142,7 +142,6 @@ export function pavilion() {
     k.beam([3.5 * s, 10.98, 4.35], [0, h - 0.095, 4.35], 0.21, 0.35, I, 0)
     k.beam([2.65 * s, 11.1, 4.35], [0, 12.13, 4.35], 0.08, 0.14, G, bronze)
   }
-  k.arch(0, 11.58, 4.37, 0.36, 0.115, 0.16, G, bronze, -pi, pi, 16)
   k.at(9.34, 0, 5.28, 0, () => k.stairs(1.88, 8.31, g))
   k.box(8.82, g - 0.2, -3.75, 3.5, 0.4, 1.56, I)
   carve(k)
@@ -180,15 +179,22 @@ export function garden() {
     [0.66, 0.78, A],
   ] as const)
     k.cyl(0, y, 1, r, 0.2, c, c === A ? light : 0)
-  crystal(k, 'Crystal', 2.36)
+  animate(k,'Crystal',b=>{
+    b.add(new T.SphereGeometry(1,16,12),0,-.192,0,.298,.355,.296,0xffb99f,light)
+    for(const [x,y,z] of [[-.15,.49,0],[.26,.212,-.12],[.03,.86,.19]] as const)
+      b.ball(x,y,z,.064,.089,.064,0xf7d7ae,light)
+  },(g,t)=>{g.position.y+=.092*sin(t);g.rotation.y=-t*.28})
   animate(
     k,
     'Rings',
     (b) => {
-      for (const s of [1, -1])
-        b.at(0, s * 0.25, 0, 0, () => b.band(0, 0, 0, 0.97, 0.095, 0.07, G, bronze, -pi, pi, 28), 0.45 * s)
+      circle(5,(a,i)=>b.at(0,0,0,a,()=>{
+        relief(b,0)([[.12,-1.51,.046],[.63,-1.246,.211],[1.04,-.78,.227],[.957,-.194,.008]],
+          i%2?0xef99ab:0xf0ceb4,0,.107)
+        relief(b,.088)([[.124,-1.505,.026],[.846,-1.041,.035],[.957,-.194,.008]],G)
+      }))
     },
-    (g, t) => (g.rotation.y = t),
+    (g, t) => (g.rotation.y = .22*t),
   )
   carve(k)
   k.finish('garden')

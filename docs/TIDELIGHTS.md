@@ -8,6 +8,10 @@ Bản xem thử [e6a1bb8](https://github.com/broamstuck-cybr/Project/commit/e6a1
 | --- | --- |
 | ![Quán ở bản c86706f](../qa/tidelights/cafe-before.jpg) | ![Phản chiếu khung cửa và đèn trên đá sau mưa](../qa/tidelights/cafe-after.jpg) |
 
+| Đối chiếu A/B đá ẩm & mạch vữa (nhánh review) | Kiểm tra 4 VRM dưới 3 điều kiện sáng |
+| --- | --- |
+| ![Đối chiếu lối café trước/sau trên cùng bake 96 mẫu](../qa/tidelights/afterlight-ab.jpg) | ![Cận mặt, tóc, mắt và tiếp đất chân của nhân vật VRM](../qa/tidelights/vrm-character-qa.jpg) |
+
 Nhìn xuống dưới cửa quán. Lớp phản chiếu cũ dừng ở bán kính 13,91 m, trong khi lối vào cách tâm hồ hơn 19 m. Lớp mới dùng chính mặt đá đang hiện, chia sẻ ảnh phản chiếu với hồ, giảm dần đến 23,9 m và loại vùng có mái. Mạch vữa, gờ đá và chỗ đọng nước thay đổi độ rõ theo hướng nhìn. Tiếng chân trên nền ướt cũng theo vùng nước này.
 
 Cả hai ảnh chụp lúc 18 giờ 30, sau mưa, mắt máy ở (10,6 · 1,21 · 4,25), nhìn tới (18,65 · 1,42 · 0,05), góc 59°, phơi sáng 1,0, 960 × 540, thời điểm 6,4 giây. Giữ nguyên năm tệp [ánh sáng](../public/lighting/hub/meta.json) với 96 mẫu và 5 lần dội. Cặp ảnh bao gồm cả thay đổi trang trí. Đèn, hoa và đồ trang trí mới nhận sáng lúc chạy, chưa tính lại bóng dội tĩnh cho chúng. [Thông số trước](../qa/tidelights/before.json) và [sau](../qa/tidelights/frames.json) khớp cả bảy góc. Góc ban đêm riêng chụp lúc 20 giờ 30.

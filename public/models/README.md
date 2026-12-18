@@ -8,8 +8,8 @@ Use self-contained GLB 2.0 containers, one scene, Y-up metres and local +Z forwa
 
 | Character | Preferred | Also accepted |
 | --- | --- | --- |
-| Roxie · 1005 | `characters/Roxie.vrm` | `characters/Roxie.glb` |
-| Gus · 1001 | `characters/Gus.vrm` | `characters/Gus.glb` |
+| Lyra · 1005 | `characters/Lyra.vrm` | `characters/Lyra.glb` |
+| Kai · 1001 | `characters/Kai.vrm` | `characters/Kai.glb` |
 
 Use a skinned humanoid with the soles at its floor. The viewer fits standing scale to 1.8 m. VRM 0.x is normalized; VRM 1.x retains authored SpringBone and blendshape expressions. A GLB can use the supplied rig aliases or name its bones through `extras.sanctuaryBone`. See [heroMotion.ts](../../src/character/heroMotion.ts) for exact aliases. Optional leaf sockets may identify `grip` and `quiver` through `extras.sanctuarySocket`. A bad installed character is reported on the loading screen rather than silently replaced. Built-in models load when the external slot is empty. Model limit: 96 MiB.
 
