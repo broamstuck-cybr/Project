@@ -2,7 +2,19 @@
   "Graphics": {
     "Preset": ["High", "Medium", "Low"],
     "Render scale": [1, 0.5, 1.5, 0.05],
-    "Weather": ["After rain", "Clear", "Sea mist", "Rain", "Storm", "Coastal cycle"],
+    "Weather": [
+      "After rain",
+      "Clear",
+      "Drizzle",
+      "Rain",
+      "Storm",
+      "Sea mist",
+      "Amber afterglow",
+      "Starlight",
+      "Blossom wind",
+      "Coastal snow",
+      "Coastal cycle"
+    ],
     "Advance time": [false],
     "Speed of time": [1, 0.5, 6, 0.5],
     "Local reflections": [true],

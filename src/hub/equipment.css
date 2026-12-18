@@ -47,13 +47,14 @@
   gap: 8px;
 }
 .relic-roles button, .relic-ops button {
-  background: #07171a70;
+  background: rgba(255, 255, 255, 0.03);
   color: var(--silver);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 .relic-roles button { text-align: start; justify-content: flex-start; line-height: 1.35 }
 .relic-roles button[aria-pressed="true"] {
-  background: linear-gradient(90deg, #dcb87529, transparent);
+  background: rgba(230, 190, 130, 0.14);
   border-color: var(--gold);
   color: var(--light);
 }
@@ -152,11 +153,11 @@
 .relic-ops button { flex: 1; min-height: 3.8em }
 .relic-ops .relic-gold {
   color: var(--dark);
-  background: var(--gold);
+  background: #efe2c6;
+  border: 1px solid #f5e9d0;
+  border-radius: 8px;
   text-shadow: none;
   font-weight: 600;
-  outline: 1px solid #66512687;
-  outline-offset: -4px;
 }
 .relic-ops .relic-gold:enabled:hover { background: var(--light) }
 .relic-ops button:disabled { opacity: .72 }

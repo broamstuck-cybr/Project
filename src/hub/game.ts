@@ -116,6 +116,7 @@ export class Game {
   chapter = Math.min(save.completed, chapters.length - 1)
   wave = -1
   private turn = 0
+  private turnRate = 0
   private guardReady = 0
   hits = 0
   hostile = new T.Group()
@@ -558,7 +559,11 @@ export class Game {
     if (moving) {
       const root = this.actors[this.active]!.root
       const diff = Math.atan2(step.x, step.z) - root.rotation.y
-      root.rotation.y += Math.atan2(sin(diff), cos(diff)) * (1 - Math.exp(-18 * dt))
+      const deltaYaw = Math.atan2(sin(diff), cos(diff))
+      root.rotation.y += deltaYaw * (1 - Math.exp(-18 * dt))
+      this.turnRate = T.MathUtils.damp(this.turnRate, deltaYaw / Math.max(dt, 0.016), 10, dt)
+    } else {
+      this.turnRate = T.MathUtils.damp(this.turnRate, 0, 10, dt)
     }
     const near =
       this.wave < 0
@@ -645,6 +650,7 @@ export class Game {
         this.elevation > 0.05,
         m === 'heroes' || m === 'system',
         m === 'intro' || m === 'title',
+        i === this.active ? this.turnRate : 0,
       ),
     )
     this.impact.update(this.actionTime,this.wave >= 0 && !settings['Reduced motion'])

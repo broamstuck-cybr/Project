@@ -15,10 +15,12 @@ float air = exp(-(5.6+4.5*blue)*h);
 vec3 horizon = mix(vec3(.96,.40,.235),vec3(.81,.84,.95),day);
 horizon = mix(horizon,vec3(.89,.49,.51),periods.x*.38);
 horizon = mix(horizon,vec3(.069,.108,.209),night);
+horizon = mix(horizon,vec3(1.06,.48,.22),max(0.,weatherWarmth)*.58*(1.-night));
+horizon = mix(horizon,vec3(.42,.52,.66),max(0.,-weatherWarmth)*.42);
 vec3 zenith = mix(vec3(.008,.032,.155),vec3(.064,.233,.57),day);
 zenith = mix(zenith,vec3(.004,.009,.041),night);
 vec3 col = mix(zenith,horizon,air);
-col += (1.-night) * vec3(.88,.423,.147) * glow * exp(-7.*h);
+col += (1.-night) * vec3(.88,.423,.147) * glow * exp(-7.*h) * (1.+max(0.,weatherWarmth)*.85);
 col += blue * vec3(.28,.049,.079) * exp(-pow(abs(h-.11)*11.,2.));
 col += (1.-night) * vec3(.68,.416,.24) * forward * (.059+.65*day);
 col += (1.-night) * vec3(.41,.144,.083) * periods.x * air;
@@ -75,7 +77,7 @@ for(int i=0;i<2;i++){
   float energy=exp(-r2/aa)*k*k/aa;
   starLight+=smoothstep(.957,1.,seed)*energy*(i==0?2.9:1.1)*(.82+.18*sin(seed*932.+tm*1.32));
 }
-col+=vec3(.76,.865,1.)*starLight*(1.-day)*smoothstep(.11,.32,h)*(1.-rim);
+col+=vec3(.76,.865,1.)*starLight*(1.-day*.72)*(1.+weatherGlow*.9)*smoothstep(.11,.32,h)*(1.-rim);
 col+=night*vec3(.61,.78,1.)*(.54*exp(-moonAngle*7.)+2.4*(1.-smoothstep(.022,.024,moonAngle)))*(1.-rim*.86);
 vec3 disc=mix(vec3(1.34,.584,.211),vec3(1.21,1.045,.962),skyTone.x);
 float discEnergy=.32*exp(-sunAngle*5.)+1.26*exp(-sunAngle*19.)+6.5*(1.-smoothstep(.018,.021,sunAngle));

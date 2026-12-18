@@ -85,6 +85,7 @@ function updateIBL(t:number) {
   const hour=game.hour
   weatherState=advanceWeather(camera.position,t,hour,settings.Weather,manual,settings['Reduced motion'])
   setSkyHour(hour,weatherState)
+  wind.value = +settings.Wind * (weatherState.wind ?? 1)
   rainPools.value=+settings['Rain pools']*weatherState.wet
   water.wet.visible=settings.Reflections&&rainPools.value>.001
   medium.density=settings.Atmosphere*weatherState.mist
@@ -156,7 +157,7 @@ game.apply = () => {
   roomGain.value=+(settings.Reflections&&settings['Local reflections'])
   hydrology.refractGain.value=+settings['Water refraction']
   hydrology.transmission.value=+settings['Water caustics']
-  wind.value = +settings.Wind
+  wind.value = +settings.Wind * (weatherState.wind ?? 1)
   water.ocean.visible = settings.Reflections
   water.wet.visible = settings.Reflections && rainPools.value>0
   air.petals.visible = settings.Petals

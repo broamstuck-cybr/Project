@@ -8,109 +8,60 @@ import { companions, chosen, chooseCompanion } from './company.ts'
 import { equipmentPanel, handleEquipment } from './equipment-panel.ts'
 import './shell.css'
 const shapes: Record<string, string> = {
-  heroes: 'M12 2 7 7l2 6 3 2 3-2 2-6z M8 13 3 17l-1 5h20l-1-5-5-4 M5 6l-2 4 2 3 M19 6l2 4-2 3',
-  settings:
-    'M9 4 12 1l3 3 4-.1.8 4L23 12l-3.2 4-.8 4-4-.1L12 23l-3-3-4 .1-.8-4L1 12l3.2-4 .8-4z M12 8a4 4 0 1 1-.01 0',
-  map: 'M2 6 9 3l6 3 7-3v15l-7 3-6-3-7 3z M9 3v15 M15 6v15 M5 10l1 1-1 1-1-1z',
-  inventory: 'M5 7Q12 3 19 7L22 20Q12 23 2 20z M9 6V3h6v3 M4 11l8 4 8-4 M12 13l2 2-2 2-2-2z',
-  time: 'M12 1a11 11 0 1 1-0.01 0 M12 5v7l5 3 M3 12h2 M19 12h2 M12 19v2',
-  campaign: 'M6 2h14v15l-8 5-8-5V2z M12 5l1.7 4.2 3.3 1.1-3.3 1.3L12 16l-1.7-4.4L7 10.3l3.3-1.1z',
-  forge: 'M3 6l4-4 7 5-4 5z M15 6l3-2 3 3-2 3-5-2 M11 10 3 19l2 2 9-10 M17 13v8 M13 17h8',
-  photo: 'M2 7h5l2-3h6l2 3h5v13H2z M12 9a4 4 0 1 1-.01 0',
-  events: 'M12 1 15 9 23 12 15 15 12 23 9 15 1 12 9 9z M12 8l3 4-3 4-3-4z',
-  play: 'M12 2l4 7 6 3-6 3-4 7-4-7-6-3 6-3z M12 8v8 M8 12h8',
-  system: 'M3 6h18M3 12h18M3 18h18',
-  garden: 'M12 23V10M12 19Q2 18 2 9Q12 11 12 19M12 15Q23 13 22 5Q12 7 12 15M12 11Q6 6 12 1Q18 6 12 11',
-  cafe: 'M3 6h14v7a7 7 0 1 1-14 0z M17 8h3a3 3 0 1 1-3 5 M2 21h20 M8 4V2M13 4V2',
-  star: 'M12 1 15 9 21 12 15 15 12 23 9 15 3 12 9 9Z',
-  outfit: 'M9 5a3 3 0 1 1-.1 0M17 7a2 2 0 1 1-.1 0M2 20q0-9 7-9t7 9ZM15 12q7-1 7 8h-4',
-  story: 'M12 6Q6 2 2 4V19Q6 17 12 21Q18 17 22 19V4Q18 2 12 6v15M5 8l4 1M5 12l4 1M15 9l4-1M15 13l4-1',
-  full: 'M8 2H2v6M16 2h6v6M2 16v6h6M16 22h6v-6M12 4v3M12 9v10M8 10h8',
-  upper: 'M12 4a4 4 0 1 1-.1 0M3 21q0-7 9-7t9 7z',
-  face: 'M12 2q10 0 7 12Q17 21 12 22Q7 21 5 14Q2 2 12 2M8 11h2M14 11h2M10 16h4',
-  music: 'M7 18V6L20 3v12M7 10l13-3M7 18a3 3 0 1 1-3-3q3 0 3 3M20 15a3 3 0 1 1-3-3q3 0 3 3',
-  controls: 'M6 6h12q4 0 4 12l-2 2-5-4H9l-5 4-2-2Q2 6 6 6M6 11h4M8 9v4M16 11v1M19 9v1',
-  language: 'M12 2a10 10 0 1 1-.1 0M12 2q-10 10 0 20Q22 12 12 2M2 12h20M4 6h16M4 18h16',
-  back: 'M10 5 3 12 10 19M3 12h18',
-  title: 'M2 12 12 2l10 10M5 10v12h14V10M10 22v-7h4v7',
-  close: 'M5 5l14 14M19 5 5 19',
-  basin: 'M6 15a8 8 0 1 1 12 0 M2 17q3-2 5 0t5 0 5 0 5 0 M6 21h12 M12 4l1.5 4.5L17 10l-3.5 1.5L12 15l-1.5-3.5L7 10l3.5-1.5z',
-  quay: 'M12 1v3M8 4h8l4 5-2 7H6L4 9zM5 9h14M8 16l-1 3h10l-1-3M12 19v4M9 4l-1 5 2 7M15 4l1 5-2 7',
-  crown: 'M12 2a10 10 0 1 1-.01 0 M3 21C-4 14 14-4 21 3S10 28 3 21zM12 5l1.6 5.4L19 12l-5.4 1.6L12 19l-1.6-5.4L5 12l5.4-1.6z',
-  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
-  check: 'M5 12l4 4L20 5',
-  jump: 'M4 12l8-8 8 8M12 5v13M5 21h14',
-  vitality: 'M12 21 3 12C-1 5 7 1 12 7c5-6 13-2 9 5Z',
-  swap: 'M5 8h15l-4-4M19 16H4l4 4',
-  bow: 'M4 3q3 9 17 17Q20 4 4 3zM3 21 16 8M5 15l-2 6 6-2M12 8h4v4',
-  sword: 'M7 14 17 3l4-1-1 5L10 17M4 12l8 8M8 16l-5 5',
-  pierce: 'M3 21 21 3l-8 1 7 7 1-8M7 17l-4 1 2-5M7 17l-1 4 5-2M5 10l5-5M14 19l5-5',
-  volley: 'M12 22V2m-3 4 3-4 3 4M10 19 2 7l1 5M2 7l5 2M14 19l8-12-1 5M22 7l-5 2',
-  storm: 'M3 3q9-3 18 0M8 6 3 17v-5M3 17l5-3M15 6l-7 16v-5M8 22l5-3M21 6l-5 11v-5M16 17l5-3',
-  burst: 'M2 12h20l-5-4M22 12l-5 4M15 5a9 9 0 1 0 0 14M10 2l2 6 2 4-2 4-2 6-2-6-2-4 2-4z',
-  slash: 'M2 14Q14 11 18 2Q12 8 2 9 M5 19Q16 14 21 5 M10 21Q20 16 22 10',
-  charge: 'M2 16 18 5l4-1-2 4L6 18M5 12l4 7M3 8h7M1 11h4M14 16h6M11 19h4',
-  spiral: 'M22 12a10 10 0 1 1-9-10A8 8 0 1 0 22 12z M8 8a5 5 0 0 1 9 4l-5 4 1-5Z',
-  sundering: 'M12 22 9 10V6h6v4zM12 2v4M6 6h12M5 14l3 5-6-2M19 14l-3 5 6-2',
+  heroes: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 7a4 4 0 1 0 0.01 0 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z',
+  map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z M9 3v15 M15 6v15',
+  inventory: 'M6 7h12l1.5 13h-15L6 7z M9 7V5a3 3 0 0 1 6 0v2',
+  time: 'M12 2a10 10 0 1 0 0.01 0 M12 6v6l4 2',
+  campaign: 'M12 2l7 4v6c0 5-3.2 8.8-7 10-3.8-1.2-7-5-7-10V6l7-4z',
+  forge: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
+  photo: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  events: 'M12 2v4 M12 18v4 M4.93 4.93l2.83 2.83 M16.24 16.24l2.83 2.83 M2 12h4 M18 12h4 M4.93 19.07l2.83-2.83 M16.24 7.76l2.83-2.83 M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  play: 'M6 4l14 8-14 8V4z',
+  system: 'M4 6h16 M4 12h16 M4 18h16',
+  garden: 'M12 22V11 M12 14c-4.5 0-7-3-7-7 4 0 7 2.5 7 7z M12 11c4.5 0 7-3 7-7-4 0-7 2.5-7 7z',
+  cafe: 'M17 8h1a4 4 0 1 1 0 8h-1 M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z M6 2v3 M10 2v3 M14 2v3',
+  star: 'M12 3l2.4 5.8 6.2.5-4.7 4.1 1.4 6.1L12 16.2l-5.3 3.3 1.4-6.1L3.4 9.3l6.2-.5L12 3z',
+  outfit: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  story: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15z',
+  full: 'M15 3h6v6 M9 21H3v-6 M21 3l-7 7 M3 21l7-7',
+  upper: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  face: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9 10h.01 M15 10h.01 M9.5 15a3.5 3.5 0 0 0 5 0',
+  music: 'M9 18V5l12-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  controls: 'M6 12h4 M8 10v4 M15 13h.01 M18 11h.01 M4 7h16a2 2 0 0 1 2 2v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a2 2 0 0 1 2-2z',
+  language: 'M12 2a10 10 0 1 0 0.01 0 M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
+  back: 'M19 12H5 M12 19l-7-7 7-7',
+  title: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z M9 22V12h6v10',
+  close: 'M18 6L6 18 M6 6l12 12',
+  basin: 'M2 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0 M2 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0 M12 3v7 M8 7l4-4 4 4',
+  quay: 'M4 20h16 M6 20V9h12v11 M9 9V4h6v5 M12 4V2',
+  crown: 'M12 2a10 10 0 1 0 0.01 0 M12 6v12 M6 12h12 M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  lock: 'M5 11h14v10H5z M7 11V7a5 5 0 0 1 10 0v4',
+  check: 'M20 6L9 17l-5-5',
+  jump: 'M12 19V5 M5 12l7-7 7 7',
+  vitality: 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z',
+  swap: 'M7 16V4m0 0L3 8m4-4l4 4 M17 8v12m0 0l4-4m-4 4l-4-4',
+  bow: 'M4 20L20 4 M4 4c5 0 10 3 13 8s3 8 3 8 M14 4h6v6',
+  sword: 'M14.5 17.5L3 6V3h3l11.5 11.5 M13 19l6-6 M16 16l4 4',
+  pierce: 'M5 19L19 5 M13 5h6v6 M3 21l4-4',
+  volley: 'M5 19L19 5 M13 5h6v6 M3 13l8-8 M11 21l8-8',
+  storm: 'M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9 M13 11l-4 6h6l-4 6',
+  burst: 'M12 2v4 M12 18v4 M4.93 4.93l2.83 2.83 M16.24 16.24l2.83 2.83 M2 12h4 M18 12h4 M12 12l4-4',
+  slash: 'M4 20L20 4 M8 4h12v12',
+  charge: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z',
+  spiral: 'M21 12a9 9 0 1 1-6.219-8.56',
+  sundering: 'M12 2v16 M6 8l6 6 6-6 M4 21h16',
 }
 const icon = (id: string) =>
-  `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.4" aria-hidden="true"><path d="${shapes[id] || shapes.events}"/></svg>`
-const compass = `<svg viewBox="0 0 140 140" class="compass" fill="none" stroke="currentColor" aria-hidden="true">
-<circle cx="70" cy="70" r="48"/><circle cx="70" cy="70" r="44" stroke-dasharray="1 4"/><circle cx="70" cy="70" r="25"/>
-${Array.from({ length: 8 }, (_, i) => `<g transform="rotate(${i * 45} 70 70)"><path d="M70 5 76 56 70 70 64 56Z M70 12V55 M47 31Q68 45 93 31"/><circle cx="70" cy="18" r="2.6" fill="currentColor"/></g>`).join('')}
-<path fill="#a5f9ff" d="M70 43 76 64 97 70 76 76 70 97 64 76 43 70 64 64Z"/></svg>`
-
-const emblems: Record<string, string> = {
-  campaign: `<path d="M5 11Q16 5 24 13Q34 5 43 11V37Q34 33 24 40Q14 33 5 37Z"/>
-    <path d="M8 7Q17 5 24 12Q31 5 40 7V33Q31 31 24 38Q17 31 8 33Z"/>
-    <g class="inlay"><path d="M24 11V39M11 14Q17 13 21 17M11 18Q17 17 21 21M11 22Q16 21 20 25M11 26L16 27"/>
-    <path d="M18 36 39 4Q47 7 41 17L34 18 37 20Q33 28 25 27L22 32Z" fill="currentColor"/></g>
-    <path class="gem" d="M24 30 28 36 24 43 20 36Z"/>`,
-  heroes: `<path d="M7 39Q11 32 18 30L18 26Q11 20 14 12Q20 2 31 8L34 14 38 21 34 22Q34 27 31 28L26 28 29 33 40 38 24 43Z"/>
-    <path d="M6 32Q10 27 9 18Q10 4 23 4Q34 4 35 14Q28 13 23 18Q17 23 23 32L13 38Z"/>
-    <path class="inlay" d="M10 32Q15 26 13 17Q14 9 22 8M15 32Q22 27 17 21Q17 14 28 10M26 17 31 17M24 42 27 34 36 36"/>
-    <path class="gem" d="M17 5 19 12 25 15 19 17 16 25 13 18 7 15 14 12Z"/>`,
-  inventory: `<path d="M15 18Q15 4 24 4Q33 4 33 18H29Q29 9 24 9Q19 9 19 18Z"/>
-    <path d="M8 16Q24 10 40 16L44 37Q25 45 4 37Z"/>
-    <path d="M6 16Q24 10 42 16L41 22 24 31 7 22Z"/>
-    <path class="inlay" d="M11 19Q24 16 37 19M9 25 8 35 16 38M39 25 40 35 32 38M14 26V37M34 26V37"/>
-    <path class="gem" d="M24 19 31 26 24 34 17 26Z"/><path d="M24 23 27 26 24 30 21 26Z"/>`,
-  system: `<path d="M24 3 31 12 40 8 36 17 45 24 36 31 40 40 31 36 24 45 17 36 8 40 12 31 3 24 12 17 8 8 17 12Z"/>
-    <circle cx="24" cy="24" r="14"/><circle class="inlay" cx="24" cy="24" r="11"/>
-    <path class="gem" d="M24 6 29 19 42 24 29 29 24 42 19 29 6 24 19 19Z"/>
-    <path d="M24 15 28 24 24 33 20 24Z"/>`,
-  map: `<circle cx="24" cy="24" r="17"/><path d="M3 9 18 5 30 10 45 6 43 38 30 42 17 37 3 42Z"/>
-    <path class="inlay" d="M18 5 17 37M30 10V42M7 26Q7 16 14 15M20 31Q30 23 31 30L37 37M33 14 42 11"/>
-    <path class="gem" d="M24 10 28 20 38 24 28 28 24 38 20 28 10 24 20 20Z"/>`,
-  time: `<path d="M17 3h14v5H17Z"/><circle cx="24" cy="26" r="18"/>
-    <circle class="inlay" cx="24" cy="26" r="14"/><path class="inlay" d="M24 14V26L33 32M9 26H14M34 26H39M24 36V41"/>
-    <path class="gem" d="M24 20 29 26 24 32 19 26Z"/>`,
-  photo: `<path d="M4 14H15L18 8H30L33 14H44V38H4Z"/><circle cx="24" cy="26" r="12"/>
-    <path class="inlay" d="M5 19H12M36 19H43M5 33H12M36 33H43M20 11H28"/>
-    <circle class="gem" cx="24" cy="26" r="8"/><path d="M18 25 21 21 25 20 21 24Z"/>`,
-}
-const silverwork = `<svg class="metal" width="0" height="0" aria-hidden="true"><defs>
-  <linearGradient id="ivory" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#fffdf4"/><stop offset=".44" stop-color="#dfdfce"/><stop offset=".51" stop-color="#fff9de"/><stop offset="1" stop-color="#95b9c0"/></linearGradient>
-  <linearGradient id="jade" x2=".4" y2="1"><stop stop-color="#e9ffec"/><stop offset=".52" stop-color="#61d4bf"/><stop offset="1" stop-color="#296366"/></linearGradient>
-</defs></svg>`
-const engraving = (id: string) => emblems[id]
-  ? `<svg class="engraving" viewBox="0 0 48 48" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${emblems[id]}</svg>`
-  : icon(id)
-
-const corner = `<svg class="corner" viewBox="0 0 104 104" fill="none" stroke="currentColor" aria-hidden="true">
-  <path d="M3 100V3H100M11 78V11H78M4 46Q11 32 34 24T57 4M4 57Q14 52 24 33T46 4"/>
-  <path d="M9 9Q9 30 28 28Q27 10 9 9ZM11 11 34 34M4 69Q16 55 14 42M69 4Q55 16 42 14"/>
-  <path fill="currentColor" d="M11 14Q11 26 23 25ZM14 11Q26 11 25 23ZM3 70Q7 68 10 83ZM70 3Q68 7 83 10Z"/>
-  <path fill="url(#jade)" d="M31 31 39 33 42 42 33 39Z"/>
-</svg>`
-const seal = `<svg class="tidemark" viewBox="0 0 270 105" stroke="currentColor" stroke-width="1.3" fill="none" aria-hidden="true">
-  ${[1,-1].map(side => `<g transform="translate(135 0) scale(${side} 1)">
-   <path d="M0 99Q10 84 53 75T128 33Q122 51 103 57Q77 63 70 47T84 35Q96 47 84 50T78 42M46 78Q72 60 70 46Q69 25 92 21M0 91Q73 26 18 16Q5 14 6 27T22 33Q29 25 16 23M4 83Q36 57 11 38M4 79Q19 55 2 32"/>
-   <path fill="currentColor" d="M32 78Q54 43 54 23Q65 51 32 78ZM65 73Q80 63 102 66Q93 77 65 73ZM91 53Q99 32 121 30Q108 37 91 53ZM74 23Q80 14 99 17Q87 23 74 23Z"/>
-  </g>`).join('')}
-  <path fill="url(#ivory)" d="M135 2 143 39 166 51 143 59 135 96 127 59 104 51 127 39Z"/>
-  <path fill="url(#jade)" stroke="#2c4141" d="M135 24 142 51 135 71 128 51Z"/>
-</svg>`
+  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="${shapes[id] || shapes.events}"/></svg>`
+const compass = `<svg viewBox="0 0 120 120" class="compass" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true">
+<circle cx="60" cy="60" r="46" stroke-opacity=".55"/><circle cx="60" cy="60" r="38" stroke-dasharray="1.5 5" stroke-opacity=".4"/><circle cx="60" cy="60" r="16" stroke-opacity=".7"/>
+<path stroke-opacity=".65" d="M60 8v10M60 102v10M8 60h10M102 60h10"/>
+<path fill="currentColor" fill-opacity=".85" d="M60 22 63 54 60 60 57 54Z"/></svg>`
+const silverwork = ''
+const engraving = (id: string) => icon(id)
+const corner = ''
+const seal = ''
 
 const names: Record<string, string[]> = {
   play: ['Enter Sanctuary', 'Vào thánh địa'],
@@ -136,7 +87,7 @@ const btn = (id: string, text = name(id), cls = '') =>
   `<button class="${cls}" data-action="${id}">${text}</button>`
 const list = (ids: string[], cls = '') =>
   ids.map(id => `<button class="${cls}" data-action="${id}" aria-label="${name(id)}" title="${name(id)}${id === 'campaign' ? ' · J' : ''}">${engraving(id)}<span>${name(id)}</span></button>`).join('')
-const rule = '<div class="rule">' + icon('star') + '</div>'
+const rule = '<hr class="rule">'
 function currencyHUD() {
   return `<span class="wallet">◈ &nbsp;${save.coins}　✧ &nbsp;${save.shards}</span>`
 }
@@ -175,7 +126,8 @@ const language: Record<string, string> = {
   'Contact shadows': 'Bóng tiếp xúc', 'Light shafts': 'Tia sáng',
   'Advance time': 'Thời gian tự trôi', 'Speed of time':'Tốc độ thời gian', 'Local reflections':'Phản chiếu kiến trúc',
   'Water refraction':'Khúc xạ nước', 'Water caustics':'Vân sáng dưới nước', Ambience:'Âm thanh môi trường',
-  Rain:'Mưa', Storm:'Giông', 'Coastal cycle':'Chu kỳ ven biển',
+  Rain:'Mưa rào', Storm:'Giông bão', Drizzle:'Mưa phùn', 'Coastal cycle':'Chu kỳ ven biển',
+  'Amber afterglow':'Hoàng hôn đồng', 'Blossom wind':'Gió hoa', 'Coastal snow':'Tuyết biển',
   Weather: 'Thời tiết', 'After rain': 'Sau mưa', Clear: 'Trời quang', 'Sea mist': 'Sương biển',
   Atmosphere: 'Sương',
   'View distance': 'Tầm nhìn',
@@ -388,8 +340,10 @@ function body(g: Game) {
       return preferences(g)
     case 'heroes':
       return biography(g)
-    case 'time':
-      return `<div class="dial" style="--a:${g.hour * 15}deg">${compass}<b>${String(Math.floor(g.hour)).padStart(2, '0')}:${String(Math.floor((g.hour%1)*60)).padStart(2,'0')}</b></div><input aria-label="Time" data-hour type="range" min="0" max="23.5" step=".5" value="${g.hour}"><div class="switch">${btn('day', icon('events')+tr('Golden Hour', 'Nắng chiều'))}${btn('night', icon('star')+tr('Twilight Comet', 'Sao chổi'))}</div>`
+    case 'time': {
+      const weathers = schema.Graphics.Weather as string[]
+      return `<div class="dial" style="--a:${g.hour * 15}deg">${compass}<b>${String(Math.floor(g.hour)).padStart(2, '0')}:${String(Math.floor((g.hour%1)*60)).padStart(2,'0')}</b></div><input aria-label="Time" data-hour type="range" min="0" max="23.5" step=".5" value="${g.hour}"><div class="switch">${btn('day', icon('events')+tr('Golden Hour', 'Nắng chiều'))}${btn('night', icon('star')+tr('Twilight', 'Chạng vạng'))}</div><div class="weather-label">${tr('Weather', 'Thời tiết')}</div><div class="weather-grid">${weathers.map(w => btn('weather:' + w, translate(w), settings.Weather === w ? 'current' : '')).join('')}</div>`
+    }
     case 'map':
       return atlas(g)
     case 'events': {
@@ -607,7 +561,10 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       Object.assign(settings, defaults)
       g.apply()
     } else if (id === 'day' || id === 'night') g.hour = id === 'day' ? 16.5 : 18.5
-    else if (id === 'trade') {
+    else if (id.startsWith('weather:')) {
+      settings.Weather = id.slice(8)
+      g.apply()
+    } else if (id === 'trade') {
       if (save.shards) {
         save.shards--
         save.coins += 20
