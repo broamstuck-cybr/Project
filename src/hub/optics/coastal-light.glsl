@@ -54,3 +54,9 @@ vec3 burnishedEdge(float ndoth, float gloss, float shade, vec3 incident) {
                      smoothstep(.78-aa,.78+aa,lobe));
     return .5 * tight * mix(1.,.13,shade);
 }
+
+// Gaolingx, AvatarShaderUtils.CalculateGI. Use the local six-lobe field for thin leaves.
+vec3 leafBounce(vec3 tint, vec3 irradiance, float aperture, float saturation) {
+    float grey = dot(irradiance, vec3(.3,.59,.11));
+    return aperture * mix(vec3(1.), tint, saturation) * mix(vec3(grey), irradiance, saturation);
+}

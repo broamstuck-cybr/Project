@@ -1,7 +1,8 @@
 import { visitAt,stamps } from './calendar.ts'
 import { Game, sound, zones } from './game.ts'
 import { defaults, moveFor, save, settings, store, level } from './state.ts'
-import { roster, mission } from './cast.ts'
+import { roster } from './cast.ts'
+import { canEnter, chapters, warningTime } from './campaign.ts'
 import schema from '../data/settings_schema.json'
 import './shell.css'
 const shapes: Record<string, string> = {
@@ -18,6 +19,24 @@ const shapes: Record<string, string> = {
   play: 'M12 2l4 7 6 3-6 3-4 7-4-7-6-3 6-3z M12 8v8 M8 12h8',
   system: 'M3 6h18M3 12h18M3 18h18',
   close: 'M5 5l14 14M19 5 5 19',
+  basin: 'M6 15a8 8 0 1 1 12 0 M2 17q3-2 5 0t5 0 5 0 5 0 M6 21h12 M12 4l1.5 4.5L17 10l-3.5 1.5L12 15l-1.5-3.5L7 10l3.5-1.5z',
+  quay: 'M12 1v3M8 4h8l4 5-2 7H6L4 9zM5 9h14M8 16l-1 3h10l-1-3M12 19v4M9 4l-1 5 2 7M15 4l1 5-2 7',
+  crown: 'M12 2a10 10 0 1 1-.01 0 M3 21C-4 14 14-4 21 3S10 28 3 21zM12 5l1.6 5.4L19 12l-5.4 1.6L12 19l-1.6-5.4L5 12l5.4-1.6z',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  check: 'M5 12l4 4L20 5',
+  jump: 'M4 12l8-8 8 8M12 5v13M5 21h14',
+  vitality: 'M12 21 3 12C-1 5 7 1 12 7c5-6 13-2 9 5Z',
+  swap: 'M5 8h15l-4-4M19 16H4l4 4',
+  bow: 'M4 3q3 9 17 17Q20 4 4 3zM3 21 16 8M5 15l-2 6 6-2M12 8h4v4',
+  sword: 'M7 14 17 3l4-1-1 5L10 17M4 12l8 8M8 16l-5 5',
+  pierce: 'M3 21 21 3l-8 1 7 7 1-8M7 17l-4 1 2-5M7 17l-1 4 5-2M5 10l5-5M14 19l5-5',
+  volley: 'M12 22V2m-3 4 3-4 3 4M10 19 2 7l1 5M2 7l5 2M14 19l8-12-1 5M22 7l-5 2',
+  storm: 'M3 3q9-3 18 0M8 6 3 17v-5M3 17l5-3M15 6l-7 16v-5M8 22l5-3M21 6l-5 11v-5M16 17l5-3',
+  burst: 'M2 12h20l-5-4M22 12l-5 4M15 5a9 9 0 1 0 0 14M10 2l2 6 2 4-2 4-2 6-2-6-2-4 2-4z',
+  slash: 'M2 14Q14 11 18 2Q12 8 2 9 M5 19Q16 14 21 5 M10 21Q20 16 22 10',
+  charge: 'M2 16 18 5l4-1-2 4L6 18M5 12l4 7M3 8h7M1 11h4M14 16h6M11 19h4',
+  spiral: 'M22 12a10 10 0 1 1-9-10A8 8 0 1 0 22 12z M8 8a5 5 0 0 1 9 4l-5 4 1-5Z',
+  sundering: 'M12 22 9 10V6h6v4zM12 2v4M6 6h12M5 14l3 5-6-2M19 14l-3 5 6-2',
 }
 const icon = (id: string) =>
   `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.4" aria-hidden="true"><path d="${shapes[id] || shapes.events}"/></svg>`
@@ -48,7 +67,7 @@ const zone = (i: number) => (vi() ? zones[i]!.vi : zones[i]!.name)
 const btn = (id: string, text = name(id), cls = '') =>
   `<button class="${cls}" data-action="${id}">${text}</button>`
 const list = (ids: string[], cls = '') =>
-  ids.map((id) => btn(id, icon(id) + `<span>${name(id)}</span>`, cls)).join('')
+  ids.map(id => `<button class="${cls}" data-action="${id}" aria-label="${name(id)}" title="${name(id)}${id === 'campaign' ? ' · J' : ''}">${icon(id)}<span>${name(id)}</span></button>`).join('')
 const rule = '<div class="rule">✦</div>'
 function currencyHUD() {
   return `<span class="wallet">◈ &nbsp;${save.coins}　✧ &nbsp;${save.shards}</span>`
@@ -174,6 +193,88 @@ function biography(g: Game) {
  <div class="tabs">${(vi() ? translated : tabs).map((s, i) => btn('tab' + i, s, g.tab === i ? 'current' : '')).join('')}</div><article>${details[g.tab]}</article>
  <div class="switch">${[tr('Full', 'Toàn thân'), tr('Upper', 'Thân trên'), tr('Face', 'Khuôn mặt')].map((s, i) => btn('zoom' + i, s)).join('')}${btn('pose', g.pose ? tr('Idle', 'Nghỉ') : tr('Weapon', 'Vũ khí'))}</div>`
 }
+function campaign(g: Game) {
+  const stage = chapters[g.chapter]!
+  const ended = save.completed === chapters.length
+  const hints = [
+    matchMedia('(pointer: coarse)').matches
+      ? tr('Move out of the red circle or tap Jump.', 'Ra khỏi vòng đỏ hoặc chạm Nhảy để né.')
+      : tr('Step outside the red circles or jump with Space.', 'Ra khỏi vòng đỏ hoặc nhấn Space để nhảy né.'),
+    tr('Keep moving. The lanterns fire at your last position.', 'Liên tục di chuyển để né đạn nhắm vào chỗ vừa đứng.'),
+    tr('Stay inside the hollow ring or jump over its rim.', 'Đứng vào giữa vòng rỗng hoặc nhảy qua vành sáng.'),
+  ]
+  const route = chapters.map((chapter, i) => {
+    const locked = !canEnter(i, save.completed)
+    const done = i < save.completed
+    const label = tr(chapter.name, chapter.vi)
+    const state = locked ? tr('Locked', 'Đang khóa') : done ? tr('Cleared', 'Đã qua') : tr('Available', 'Đã mở')
+    return `<button data-action="chapter${i}" aria-pressed="${i === g.chapter}" ${locked ? 'disabled' : ''}
+        aria-label="${label} · ${state}" title="${label} · ${state}">
+      <span class="seal">${icon(['basin','quay','crown'][i]!)}${locked || done ? `<b>${icon(locked ? 'lock' : 'check')}</b>` : ''}</span>
+      ${label}
+    </button>`
+  }).join('')
+  const atGate = g.near === 0
+  const launch = g.chapter < save.completed ? tr('Replay', 'Chơi lại') : tr('Start battle', 'Vào trận')
+  return `<div class="passage">
+    <div class="course"><span>${ended ? tr('Voyage complete', 'Hoàn tất hải trình') : tr('Coastal voyage', 'Hải trình')}</span>
+      <span>${save.completed} / ${chapters.length}</span></div>
+    <div class="route" role="group" aria-label="${tr('Choose a battle', 'Chọn ải')}" style="--progress:${Math.min(save.completed / (chapters.length-1),1)}">
+      <div class="wake" aria-hidden="true"></div>${route}
+    </div>
+    <div class="briefing" aria-live="polite">
+      <div class="encounter">
+        <div><small>${tr('Boss','Trùm')}</small><strong>${tr(stage.boss,stage.bossVi)}</strong></div>
+        <div><small>${tr('Health','Sinh lực')}</small><strong>${stage.bossHp}</strong></div>
+        <div><small>${tr('Waves','Số đợt')}</small><strong>${stage.waves.length}</strong></div>
+      </div>
+      <p>${hints[g.chapter]}</p>
+      <div class="spoils"><span>${tr('Rewards', 'Thưởng')}</span>
+        <span title="${tr('Coins','Xu')}">◈ ${stage.coins}</span>
+        <span title="${tr('Shards','Mảnh')}">✧ ${stage.shards}</span>
+        <span>${stage.xp} XP</span>
+      </div>
+    </div>
+    ${btn(atGate ? 'launch' : 'zone0',atGate ? launch : tr('To Rift Gate','Đến cổng'), 'primary')}
+  </div>`
+}
+function skills(g: Game) {
+  const glyphs = g.active ? ['bow','pierce','volley','storm','burst'] : ['sword','slash','charge','spiral','sundering']
+  const change = tr('Switch to ', 'Đổi sang ') + roster[1 - g.active]!.displayName
+  const slots = glyphs.map((glyph, i) => {
+    const key = 'KQXER'[i]!
+    const move = moveFor(g.active, i)
+    const label = i ? tr('Skill ', 'Kỹ năng ') + key : tr('Basic attack · K or click', 'Đánh thường · K hoặc nhấp chuột')
+    const title = `${label} · ${move.damage} ATK · ${move.reach.toFixed(1)} m${i ? ' · ' + move.cd + ' s' : ''}`
+    return `<button data-action="act${i}" aria-label="${label}" title="${title}" aria-keyshortcuts="${key}">
+       ${icon(glyph)}<kbd>${key}</kbd><span></span></button>`
+  }).join('')
+  return `<div class="skills">
+    <button data-action="swap" aria-label="${change}" title="${change}">${icon('swap')}${roster[g.active]!.displayName}</button>
+    ${slots}
+  </div>`
+}
+function battle(g: Game) {
+  const stage = chapters[g.chapter]!
+  const vitality = tr('Health','Sinh lực') + ' · ' + g.endurance
+  const hp = Array.from({length:3},(_, i) => `<span class="${i >= g.endurance ? 'spent' : ''}">${icon('vitality')}</span>`).join('')
+  return `<div class="combat-status">
+    <div class="battle-heading">
+      <strong>${tr(stage.name,stage.vi)}</strong>
+      <span class="health" role="img" aria-label="${vitality}">${hp}</span>
+    </div>
+    <div class="wave" role="status">${tr('Wave','Đợt')} ${g.wave+1} / ${stage.waves.length}<span></span></div>
+    <div class="opponent" hidden>
+      <div>${tr(stage.boss,stage.bossVi)}<span></span></div>
+      <progress max="${stage.bossHp}" aria-label="${tr('Boss health','Sinh lực trùm')}"></progress>
+    </div>
+  </div>
+  <div class="nav">${list(['system','photo'])}${btn('leave',tr('Retreat','Rút lui'))}</div>
+  <button class="vault" data-action="jump" aria-keyshortcuts="Space" title="${tr('Jump · Space', 'Nhảy · Space')}">
+    ${icon('jump')}<span>${tr('Jump','Nhảy')}</span>
+  </button>
+  <div class="dodge" role="status" hidden>${tr('Dodge!', 'Né đòn!')}</div>`
+}
 function body(g: Game) {
   const currency = `<div class="purse">◈ &nbsp;${save.coins} &emsp; ✧ &nbsp;${save.shards}</div>`
   const action = (id: string, s: string) => btn(id, s, 'primary')
@@ -222,15 +323,7 @@ function body(g: Game) {
         list(['heroes'])
       )
     case 'campaign':
-      return (
-        row(tr('Mission', 'Nhiệm vụ'), mission.id) +
-        row('Boss', mission.boss) +
-        row(tr('Waves', 'Số đợt'), mission.waves.length) +
-        row(tr('Recommended level', 'Cấp đề xuất'), mission.level) +
-        (g.near === 0
-          ? action('launch', tr('Enter mission', 'Vào nhiệm vụ'))
-          : action('zone0', tr('Travel to Rift Gate', 'Đến Cổng Khe Nứt')))
-      )
+      return campaign(g)
     case 'cafe':
       return ['Tides', 'Starlight', 'Silence']
         .map((s) => btn('theme' + s, '♫   ' + translate(s), settings.Theme === s ? 'current' : ''))
@@ -245,9 +338,48 @@ function cost(g: Game) {
   const item = roster[g.active]!.skills[0]!
   return item.cost + item.increment * save.upgrades[g.active]!
 }
+function touchMovement(g: Game) {
+  const pad = document.createElement('div')
+  pad.className = 'movement'
+  const thumb = document.createElement('span')
+  pad.append(thumb)
+  document.body.append(pad)
+  const directions = ['KeyD','KeyA','KeyS','KeyW']
+  let pointer: number | undefined
+  function steer(e: PointerEvent) {
+    if (pointer !== e.pointerId) return
+    const box = pad.getBoundingClientRect()
+    const x = e.clientX - box.x - box.width / 2, y = e.clientY - box.y - box.height / 2
+    const length = Math.hypot(x,y)
+    const scale = Math.min(1,box.width * .33 / Math.max(length,1))
+    thumb.style.translate = x * scale + 'px ' + y * scale + 'px'
+    const axes = [x,-x,y,-y]
+    directions.forEach((key,i) => {
+      if (length > 7 && axes[i]! > length * .38) g.keys.add(key)
+      else g.keys.delete(key)
+    })
+  }
+  function stop() {
+    if (pointer === undefined) return
+    if (pad.hasPointerCapture(pointer)) pad.releasePointerCapture(pointer)
+    pointer = undefined
+    thumb.style.translate = ''
+    directions.forEach(key => g.keys.delete(key))
+  }
+  pad.onpointerdown = e => {
+    if (pointer !== undefined) return
+    pointer = e.pointerId
+    pad.setPointerCapture(pointer)
+    steer(e)
+  }
+  pad.onpointermove = steer
+  pad.onlostpointercapture = e => { if (pointer === e.pointerId) stop() }
+  return stop
+}
 export function shell(g: Game, canvas: HTMLCanvasElement) {
   const ui = document.createElement('main')
   document.body.append(ui)
+  const releasePad = touchMovement(g)
   const fps = document.createElement('aside')
   document.body.append(fps)
   const toast = document.createElement('output')
@@ -255,6 +387,8 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
   document.body.append(toast)
   const draw = () => {
     const m = g.mode
+    if (m !== 'play') releasePad()
+    ui.classList.toggle('still', settings['Reduced motion'])
     ui.id = m === 'heroes' ? 'CharacterShowcase' : m === 'system' ? 'SystemMenu' : m
     const ornament =
       '<svg class="corner" width="72" height="72" viewBox="0 0 84 84" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 80V1H80M6 70V6H70M2 33Q23 29 33 2M2 44Q9 20 44 2M4 4L24 24 19 34 16 16 34 19 24 24"/><path fill="#c0f6fc" d="M3 15 6 6 15 3 10 10Z"/><circle cx="24" cy="24" r="4"/></svg>'
@@ -277,18 +411,11 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       return
     }
     if (m === 'play') {
-      ui.innerHTML = `<div class="mini">${zones.map((_, i) => btn('zone' + i, '◆')).join('')}<i>▲</i></div><div class="nav">${currencyHUD()}${list(['system', 'heroes', 'map', 'time', 'photo'])}</div>
- <div class="dock">${g.wave >= 0 ? btn('leave', mission.id + '  ·  ' + (g.wave + 1) + '/' + mission.waves.length + '  ·  ' + '♥'.repeat(g.endurance) + '  ·  ' + tr('Retreat', 'Rút lui')) : g.near >= 0 ? btn('use', '[' + settings.Interact + ']   ' + zone(g.near)) : ''}</div>
- <div class="skills">${btn('swap', roster[g.active]!.displayName)}${btn('act0', 'K')}${['Q', 'X', 'E', 'R'].map((s, i) => btn('act' + (i + 1), s)).join('')}</div>`
-      const attack = ui.querySelector<HTMLButtonElement>('[data-action="act0"]')!
-      attack.title = tr('Basic attack · K or click', 'Đánh thường · K hoặc nhấp chuột')
-      attack.setAttribute('aria-label', attack.title)
-      if (g.wave >= 0) {
-        const status = document.createElement('div')
-        status.className = 'combat-status'
-        status.setAttribute('role', 'status')
-        ui.append(status)
-      }
+      const hud = g.wave >= 0 ? battle(g) : `
+        <div class="mini">${zones.map((_, i) => btn('zone' + i, '◆')).join('')}<i>▲</i></div>
+        <div class="nav">${currencyHUD()}${list(['system', 'campaign', 'heroes', 'map', 'time', 'photo'])}</div>
+        <div class="dock">${g.near >= 0 ? btn('use', '[' + settings.Interact + ']   ' + zone(g.near)) : ''}</div>`
+      ui.innerHTML = hud + skills(g)
       return
     }
     ui.innerHTML = `<section class="glass ${m}">${ornament}${ornament}${exit}<header>${icon(m)}${name(m)}</header>${body(g)}</section>`
@@ -298,6 +425,8 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     const previousMode = ui.id
     const selected = focused && ui.contains(focused) ? focused.dataset.action || focused.dataset.key : ''
     draw()
+    if (ui.id === 'campaign' && ui.id !== previousMode)
+      ui.querySelector<HTMLButtonElement>('.primary')?.focus({ preventScroll: true })
     if (selected && ui.id === previousMode) {
       for (const target of ui.querySelectorAll<HTMLElement>('[data-action],[data-key]')) {
         if (target.dataset.action === selected || target.dataset.key === selected) {
@@ -325,6 +454,15 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     }
     if (id === 'play') {
       g.go('play')
+      return
+    }
+    if (/^chapter\d+$/.test(id)) {
+      g.selectChapter(Number(id.slice(7)))
+      return
+    }
+    if (id === 'jump') {
+      g.key('Space')
+      g.keys.delete('Space')
       return
     }
     if (id === 'launch') {
@@ -388,8 +526,9 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     paint()
   }
   ui.addEventListener('click', (e) => {
-    const id = (e.target as Element).closest('button')?.dataset.action
-    if (id) act(id)
+    const button = (e.target as Element).closest('button')
+    if (e.detail && g.mode === 'play') button?.blur()
+    if (button?.dataset.action) act(button.dataset.action)
   })
   // Mirror the accessible range input when dragging the face of the 24-hour dial.
   ui.addEventListener('pointerdown', (e) => {
@@ -494,13 +633,34 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       e.target.matches('select,input')
     )
       return
-    if (e.code === 'Tab' || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (g.mode === 'campaign') {
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+        e.preventDefault()
+        g.selectChapter(g.chapter + (e.code === 'ArrowLeft' ? -1 : 1))
+        ui.querySelector<HTMLButtonElement>('.primary')?.focus()
+        return
+      }
+      if (e.code === 'Tab') {
+        const first = ui.querySelector<HTMLButtonElement>('.exit')!
+        const last = ui.querySelector<HTMLButtonElement>('.primary')!
+        if (e.target === (e.shiftKey ? first : last)) {
+          e.preventDefault()
+          const next = e.shiftKey ? last : first
+          next.focus()
+        }
+      }
+    }
+    if (e.code === 'Tab') return
     if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return
     if (e.code === 'Space') e.preventDefault()
     if (!e.repeat) g.key(e.code)
   }
   window.onkeyup = (e) => g.keys.delete(e.code)
-  window.onblur = () => g.keys.clear()
+  window.onblur = () => {
+    releasePad()
+    g.keys.clear()
+  }
   let frames = 0,
     last = performance.now(),
     rate = 0
@@ -519,18 +679,26 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       ui.querySelector('meter')!.value = Math.min(1, 60 / Math.max(rate, 1) / 2)
     }
     toast.textContent = g.clock < g.textEnd && !g.hidden ? g.text : ''
-    if (g.mode !== 'play') return
+    if (g.mode !== 'play' || g.hidden) return
     if (g.wave >= 0) {
-      const status = ui.querySelector<HTMLElement>('.combat-status')
+      const status = ui.querySelector<HTMLElement>('.combat-status')!
       const alive = g.foes.filter(foe => foe.visible)
-      const boss = alive.find(foe => foe.name === mission.boss)
-      const text = [
-        tr('Wave', 'Đợt') + ' ' + (g.wave + 1) + '/' + mission.waves.length,
-        tr('Enemies', 'Địch') + ' ' + alive.length,
-        boss ? 'Boss ' + boss.name + ' · ' + boss.userData.hp + ' HP' : '',
-        g.strike - g.actionTime < 0.92 ? tr('Dodge!', 'Né đòn!') : '',
-      ].filter(Boolean).join('  ·  ')
-      if (status && status.textContent !== text) status.textContent = text
+      const boss = alive.find(foe => foe.name === chapters[g.chapter]!.boss)
+      const enemies = status.querySelector('.wave span')!
+      const count = tr('Enemies', 'Địch') + ' ' + alive.length
+      if (enemies.textContent !== count) enemies.textContent = count
+      const opponent = status.querySelector<HTMLElement>('.opponent')!
+      if (opponent.hidden !== !boss) opponent.hidden = !boss
+      if (boss) {
+        const progress = opponent.querySelector('progress')!
+        if (progress.value !== boss.userData.hp) {
+          progress.value = boss.userData.hp
+          opponent.querySelector('span')!.textContent = progress.value + ' HP'
+        }
+      }
+      const warning = ui.querySelector<HTMLElement>('.dodge')!
+      const safe = g.strike - g.actionTime > warningTime
+      if (warning.hidden !== safe) warning.hidden = safe
     }
     const map = ui.querySelector('.mini')
     map?.querySelectorAll('button').forEach((b, i) => {
@@ -543,9 +711,13 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     if (arrow) arrow.style.transform = 'rotate(' + -g.yaw + 'rad)'
     ui.querySelectorAll<HTMLButtonElement>('.skills button[data-action^="act"]').forEach((el, i) => {
       const time = g.cd[g.active]![i] - g.actionTime
-      const label = time > 0 ? (Math.ceil(time * 10) / 10).toFixed(1) : 'KQXER'[i]!
-      if (el.textContent !== label) el.textContent = label
-      if (el.disabled !== (time > 0)) el.disabled = time > 0
+      if (time <= 0 && !el.disabled) return
+      const timer = el.querySelector('span')!
+      const label = time > 0 ? (Math.ceil(time * 10) / 10).toFixed(1) : ''
+      if (timer.textContent === label) return
+      timer.textContent = label
+      el.disabled = time > 0
+      if (time > 0) el.style.setProperty('--remaining', time / moveFor(g.active, i).cd + 'turn')
     })
   }
 }

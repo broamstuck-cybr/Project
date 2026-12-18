@@ -29,6 +29,9 @@ for(let i=0;i<8;i++)for(let t=0;t<60;t+=.2){
 }
 const trigger=footsteps()
 assert.equal(wetFoot(0,0,0),1)
+assert(wetFoot(16.9,.8,1)>0)
+assert.equal(wetFoot(16.9,.8,0),0)
+assert.equal(wetFoot(21.9,.7,1),0)
 assert.equal(wetFoot(2.645,2.645,1),0)
 assert.equal(trigger(new T.Vector3(0,0,0),true,0,1,0),0)
 assert.equal(trigger(new T.Vector3(0,0,1),true,0,1,.25),2)

@@ -1,3 +1,5 @@
+import { createOffshore } from './offshore.ts'
+import { chapters } from './campaign.ts'
 import { streamDistricts } from './stream.ts'
 import { audioReport,updateSoundscape } from './soundscape.ts'
 import { residents,harborVisits } from './calendar.ts'
@@ -122,6 +124,9 @@ const stream=streamDistricts(medium.visibility,()=>water.invalidate())
 // Preload the opening headland while collision data initializes.
 void stream.prepare(new T.Vector3(35.1,4.75,15.05))
 const game = new Game(camera, team, await cameraArm())
+const offshore = createOffshore()
+const fighters = team.map(actor => [actor.root, ...game.foes])
+let lastStage = 0
 const studio = createViewerStudio(scene, {
   anchor: new T.Vector3(0,9.2,27.32), facing: -2.73,
   subjects: team.map(c=>c.root), pedestal: game.pedestal, backdrop: [],
@@ -263,6 +268,20 @@ function frame(t: number) {
   if (game.mode !== 'probe' || filming) game.update(t, manual, filming)
   clock.value = t
   updateIBL(t)
+  const viewing = game.mode === 'heroes' || game.mode === 'system'
+  const stage = !viewing && game.wave >= 0 ? game.chapter : 0
+  offshore(stage, game.actionTime, settings['Reduced motion'], fighters[game.active])
+  if (stage !== lastStage) {
+    const arena=chapters[stage]!
+    sun.target.position.set(arena.x,0,arena.z)
+    sun.target.updateMatrixWorld()
+    renderer.shadowMap.needsUpdate = true
+    water.invalidate()
+    lastStage = stage
+  }
+  sun.position.add(sun.target.position)
+  if (stage) air.sky.position.copy(camera.position)
+  else air.sky.position.set(0,0,0)
   const step=footfalls(game.player,game.mode==='play',game.elevation,rainPools.value,t)
   const town=promenade(game.hour,weatherState.rain,t,camera.position)
   if(town.change&&settings.Shadows)renderer.shadowMap.needsUpdate=true
@@ -290,7 +309,6 @@ function frame(t: number) {
   wasMoving = moving
   leaves(camera, canvas.height, water.ocean.visible)
   // Retain a readable warm key on the seaward inspection platform.
-  const viewing = game.mode === 'heroes' || game.mode === 'system'
   if (studio.update(camera,viewing,{
     time:t, reflection: settings.Reflections && rainPools.value>0, reducedMotion: settings['Reduced motion'],
     shadows: settings.Shadows,

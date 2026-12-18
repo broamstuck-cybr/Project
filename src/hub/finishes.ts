@@ -94,19 +94,13 @@ export const finishGLSL=(kind:number)=>{
   metalnessFactor=mix(metalnessFactor,.68,gilding*stair);
   `:''}
   ${kind===tiles?`
-  vec2 pitch=vec2(1.32,.83);
-  vec2 xy=wp.xz/pitch;
-  xy.x+=.5*mod(floor(xy.y),2.);
-  float variation=hash(floor(xy));
+  float variation;
+  vec2 bevel;
+  float grout=joints(wp.xz,micro.a,variation,bevel).x;
   float radius=length(wp.xz);
-  vec2 delta=fract(xy)-.5;
-  vec2 joint=(.5-abs(delta))*pitch-.013*(micro.a-.38)-.006*variation;
-  float aa=min(.052,.55*max(fwidth(wp.x),fwidth(wp.z)));
-  float inset=min(joint.x,joint.y);
-  float grout=1.-smoothstep(.003-aa,.012+aa,inset);
-  vec2 bevel=(1.-smoothstep(vec2(.005),vec2(.031+aa),joint))*sign(delta);
   float wet=1.-smoothstep(.02,.89,abs(radius-8.34));
-  wet=max(wet,rainPools*smoothstep(.389,.592,poolField)*(1.-smoothstep(13.72,14.,radius)));
+  wet=max(wet,rainPools*smoothstep(.346,.576,poolField));
+  wet*=smoothstep(.8,.97,g.y);
   diffuseColor.rgb*=mix(vec3(.84,.88,.91),vec3(1.03,1.,.94),variation);
   diffuseColor.rgb*=mix(vec3(1.),vec3(.41,.47,.51),wet);
   float wear=exp(-pow(abs(radius-11.89)*.84,2.))*smoothstep(.11,.81,cloud+grain*.19);
@@ -114,7 +108,9 @@ export const finishGLSL=(kind:number)=>{
   diffuseColor.rgb*=1.-grout*.57*distanceFade;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.034,.063,.027),moss*.59*distanceFade);
   roughnessFactor-=.16*wear;
-  roughnessFactor=mix(roughnessFactor-.12*variation,.12+.07*micro.b,wet);
+  float polish=smoothstep(.49,.63,poolField);
+  roughnessFactor=mix(roughnessFactor-.12*variation,.29+.11*micro.b-.21*polish,wet);
+  roughnessFactor=mix(roughnessFactor,.78,grout);
   perturb=(perturb+vec3(bevel.x,0.,bevel.y)*.57*distanceFade)*(1.-.71*wet);
   `:''}`}
   normal=normalize(normal+mat3(viewMatrix)*perturb);

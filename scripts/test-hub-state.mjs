@@ -8,7 +8,11 @@ assert.deepEqual(cleanOptions({ 'Render scale': 'bad', 'Follow distance': null, 
 assert.equal(cleanOptions({ Sensitivity: 2.23 }).Sensitivity, 2.2)
 assert.equal(cleanOptions({ Language: 'Tiếng Việt' }).Language, 'Tiếng Việt')
 assert.deepEqual(cleanSave({ coins: '<em>', shards: NaN, xp: -2, clears: '5', found: [0,1,1,3.5,-2,7,'5'], upgrades: [3] }),
-  { coins: 0, shards: 0, xp: 0, clears: 0, found: [0,1], upgrades: [3,0] })
+  { coins: 0, shards: 0, xp: 0, clears: 0, completed: 0, found: [0,1], upgrades: [3,0] })
+assert.equal(cleanSave({ clears: 8 }).completed, 1)
+assert.equal(cleanSave({ clears: 8, completed: 2 }).completed, 2)
+assert.equal(cleanSave({ clears: 1, completed: 3 }).completed, 1)
+assert.equal(cleanSave({ clears: 8, completed: 99 }).completed, 1)
 assert.equal(moveFor(0, 0).reach, 2.2)
 assert.equal(moveFor(1, 0).reach, 10)
 for (const [i, hero] of roster.heroes.entries()) {
