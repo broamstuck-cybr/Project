@@ -1,3 +1,4 @@
+import { harborDetails } from './harbor-details.ts'
 import { Kit, T, bronze, circle, cos, sin, pi, plan, G, I } from './kit.ts'
 import { siteFrame, type Site } from './landmarkLayout.ts'
 
@@ -143,6 +144,7 @@ export function artisan(recipe:Recipe,target:T.Object3D) {
       }
     })
   }
+  harborDetails(k,id)
   const group=k.finish('Artisan '+id,target)
   for(const m of group.children)m.castShadow=false
   return group

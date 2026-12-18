@@ -1,0 +1,36 @@
+{
+  "scope": "codex/tidelights from c86706f",
+  "procedural": [
+    "src/hub/harbor-details.ts",
+    "src/hub/offshore.ts",
+    "src/hub/offshore-deck.ts",
+    "src/hub/sentinels.ts",
+    "src/hub/impact.ts"
+  ],
+  "retained": ["public/lighting/hub", "src/hub/kit", "src/data/roster.json"],
+  "adaptations": [
+    {
+      "source": "https://github.com/Gaolingx/GenshinCelShaderURP/tree/de973d8d7dd796fc48030497db1893b3626a3559/Shaders/V5.0Beta/ShaderLibrary",
+      "license": "MIT",
+      "credit": "src/hub/optics/coastal-light.glsl",
+      "use": "Adapted indirect light response for foliage. Retained bronze highlight."
+    },
+    {
+      "source": "https://github.com/kaze-mio/UnityGenshinToonShader/blob/af8f00c7a0cac455b308238576b344df7ed1cc1f/Shaders/ToonForwardPass.hlsl",
+      "license": "MIT",
+      "credit": "src/hub/optics/coastal-light.glsl",
+      "use": "Reused the existing glint function on wet paving."
+    },
+    {
+      "source": "https://github.com/broamstuck-cybr/SOURCEOFKNOWLEDGFORAI/blob/main/sources/lucianlabs/demos/interface/087-linear-steps-progress.html",
+      "license": "MIT",
+      "credit": "src/hub/shell.css",
+      "use": "Reference for the campaign progress strip and spacing."
+    }
+  ],
+  "referenceOnly": [
+    "https://github.com/broamstuck-cybr/shoptify-winter-reverser-engine/tree/14e40ad5516f6f6954007a317b2ac6f50a56c78b/afterlight-piscine-des-ormes",
+    "https://github.com/SilverPalaceGame/SilverPalace-Resources/tree/99df42f691a1b0bb9256cfe50b06fe6fc32dab49/TableData/ReadableData/Client"
+  ],
+  "externalMediaAdded": []
+}

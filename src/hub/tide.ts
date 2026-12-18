@@ -1,5 +1,5 @@
 import { T } from './kit.ts'
-import { rainfall } from './wet-mask.ts'
+import { pavingWater } from './wet-mask.ts'
 
 // xy = surface contact in XZ, z = time in seconds, w = impulse amplitude.
 const impulses = Array.from({length:8},()=>new T.Vector4(0,0,-100,0))
@@ -18,7 +18,7 @@ export function wetFoot(x:number,z:number,wet:number) {
         && Math.abs((Math.abs(u)>Math.abs(v)?v*Math.sign(u):-u*Math.sign(v))-.23*(j%2))<.625)return 0
     return 1
   }
-  return r>8.55&&r<13.91&&wet>0&&rainfall(x,z)>.523?.51*wet:0
+  return wet>0&&pavingWater(x,z)>.523?.51*wet:0
 }
 export function footsteps(){
   let last=new T.Vector3(),valid=false,airborne=false,distance=0,cursor=0

@@ -1,12 +1,14 @@
 import { enableSoundscape } from './soundscape.ts'
+import { Impact } from './impact.ts'
 import { BowVfx, roxieLead } from './projectile.ts'
 import { T, plan, scene, pi, tau, sin, cos, Kit, A, G, light, bronze } from './kit.ts'
 import { ground } from './world.ts'
 import { cinematic } from './cinema.ts'
-import { mission, type Actor } from './cast.ts'
+import type { Actor } from './cast.ts'
 import { moveFor, save, settings, store } from './state.ts'
 import { zones } from './landmarkLayout.ts'
-import data from '../data/roster.json'
+import { animateSentinel, dressSentinel } from './sentinels.ts'
+import { canEnter, chapters, threat, warningTime } from './campaign.ts'
 export { zones }
 let audio: AudioContext | undefined
 let bar = 0
@@ -42,6 +44,38 @@ export function sound() {
   enableSoundscape(audio)
   tone(763, 0.066 * settings.Effects, 0.24)
 }
+const markerPlane = new T.CircleGeometry(1, 72).rotateX(-pi / 2)
+function dangerMarker() {
+  const material = new T.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { hole: { value: 0 }, progress: { value: 0 } },
+    vertexShader: `
+      varying vec2 coord;
+      void main(){
+        coord = position.xz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 coord;
+      uniform float hole, progress;
+      void main(){
+        float radius = length(coord);
+        if(radius < hole) discard;
+        float width = max(.014, fwidth(radius)*1.3);
+        float edge = 1. - smoothstep(width, width*2., min(1.-radius, hole>0.?radius-hole:1.));
+        float angle = atan(coord.y,coord.x);
+        float ticks = smoothstep(.85,.98,cos(angle*16.)) * smoothstep(.86,.94,radius);
+        float wave = 1. - smoothstep(width, width*2., abs(radius-mix(hole,1.,progress)));
+        vec3 ember = mix(vec3(1.5,.047,.012),vec3(2.3,.64,.09),max(ticks, wave));
+        gl_FragColor = vec4(ember, min(.95, .12 + .2*progress + .7*edge + .56*wave + .48*ticks));
+      }`,
+  })
+  const mesh = new T.Mesh(markerPlane, material)
+  mesh.renderOrder = 4
+  mesh.visible = false
+  return mesh
+}
+
 export class Game {
   mode = settings['Play intro'] ? 'intro' : 'title'
   from = 'play'
@@ -78,25 +112,31 @@ export class Game {
   actors: Actor[]
   paint = () => {}
   apply = () => {}
+  chapter = Math.min(save.completed, chapters.length - 1)
   wave = -1
+  private turn = 0
   hits = 0
   hostile = new T.Group()
   slash = new T.Group()
   bow = new BowVfx()
+  private impact = new Impact()
   pedestal = new T.Group()
   foes: T.Group[] = []
-  rings: T.Group[] = []
+  rings: ReturnType<typeof dangerMarker>[] = []
   strike = 0
   endurance = 3
   stagger = 0
   interacting = false
+  readonly constrain: (from: T.Vector3, to: T.Vector3) => void
   constructor(
     cam: T.PerspectiveCamera,
     actors: Actor[],
-    readonly constrain: (from: T.Vector3, to: T.Vector3) => void,
+    constrain: Game['constrain'],
   ) {
+    this.constrain = constrain
     this.camera = cam
     this.actors = actors
+    this.hostile.add(this.impact.mesh)
     scene.add(this.hostile, this.slash, this.bow.root)
     this.hostile.visible = this.slash.visible = false
     this.dist = settings['Follow distance']
@@ -121,19 +161,12 @@ export class Game {
     slash.arch(0, 0, 0, 1.54, 0.072, 0.043, A, light, -1.9, 1.7, 34)
     slash.finish('slash', this.slash)
     for (let i = 0; i < 5; i++) {
-      const k = new Kit()
-      k.cyl(0, 0.91, 0, 0.37, 0.91, 0x303048, bronze, 7, 0.59)
-      k.ball(0, 1.62, 0, 0.276, 0.354, 0.267, 0x474164, bronze)
-      k.box(0, 1.63, 0.204, 0.32, 0.052, 0.047, 0xff462e, light)
-      for (const s of [-1, 1]) {
-        k.beam([0.16 * s, 1.75, 0], [0.36 * s, 2.1, -0.13], 0.084, 0.092, G, bronze)
-        k.ball(0.32 * s, 1.27, 0, 0.278, 0.24, 0.274, 0x74444e, bronze)
-        k.beam([0.36 * s, 1.25, 0], [0.54 * s, 0.67, 0.21], 0.168, 0.18, 0x2c3141, bronze)
-        k.beam([0.14 * s, 0.62, 0], [0.22 * s, 0.02, 0], 0.167, 0.18, 0x29263f, bronze)
-      }
-      this.foes.push(k.finish('sentinel', this.hostile))
-      k.band(0, 0.136, 0, 1.7, 0.026, 0.05, 0xff4518, light)
-      this.rings.push(k.finish('warning', this.hostile))
+      const sentinel = new T.Group()
+      this.foes.push(sentinel)
+      this.hostile.add(sentinel)
+      const marker = dangerMarker()
+      this.rings.push(marker)
+      this.hostile.add(marker)
     }
   }
   go(mode: string) {
@@ -230,11 +263,19 @@ export class Game {
     if (this.near === 6) this.sit()
     else this.go(['campaign', 'events', 'armory', 'map', 'forge', 'cafe'][this.near]!)
   }
+  selectChapter(index: number) {
+    if (this.mode !== 'campaign' || this.wave >= 0 || !canEnter(index, save.completed)) return
+    this.chapter = index
+    this.paint()
+  }
   launch() {
-    if (this.mode !== 'campaign' || this.wave >= 0) return
+    if (this.mode !== 'campaign' || this.wave >= 0 || !canEnter(this.chapter, save.completed)) return
     if (this.near !== 0) { this.travel(0); return }
+    const stage = chapters[this.chapter]!
     this.go('play')
-    this.player.set(0, 0, 4.89)
+    this.player.set(stage.x, 0, stage.z + 4.89)
+    this.actors[this.active]!.root.rotation.y = pi
+    this.chase = false
     this.yaw = 0
     this.pitch = 0.24
     this.endurance = 3
@@ -245,45 +286,63 @@ export class Game {
     this.bow.clear()
     this.cd.forEach(slots => slots.fill(0))
     this.hostile.visible = true
+    this.textEnd = -1
     this.next()
   }
   next() {
     this.strike = this.actionTime + 3
-    this.hits = 0
-    const waves = mission.waves[this.wave]!.monsters
+    this.hits = this.turn = 0
+    const stage = chapters[this.chapter]!
+    const { monsters } = stage.waves[this.wave]!
     this.foes.forEach((f, i) => {
-      const id = waves[i]
+      const id = monsters[i]
       f.visible = !!id
       this.rings[i]!.visible = false
-      f.name = id ?? ''
-      f.userData.hp = id === mission.boss ? 420 : 65
-      f.position.set((i - 2) * 2, 0.16, -3 + sin(i))
-      f.scale.setScalar(id === mission.boss ? 1.46 : 1)
+      if (!id) return
+      const boss = id === stage.boss
+      f.name = id
+      f.userData.hp = f.userData.maxHp = boss ? stage.bossHp : stage.hp
+      f.userData.hitAt = -1
+      f.rotation.set(0, 0, 0)
+      const offset = this.chapter === 0 ? i - 2 : i - (monsters.length - 1) / 2
+      f.position.set(stage.x + offset * 2, .16, stage.z - 3 + sin(i))
+      f.scale.setScalar(boss ? 1.46 : 1)
+      const astral = id === 'astronomer' || id === 'warden' || (boss && this.chapter === 2)
+      dressSentinel(f, astral, threat(id, 0).aimed || id === 'astronomer', boss)
     })
     this.paint()
   }
   leave(won: boolean) {
-    if (this.wave < 0 || (won && this.wave !== mission.waves.length)) return
+    const stage = chapters[this.chapter]!
+    if (this.wave < 0 || (won && this.wave !== stage.waves.length)) return
     const lost = !won && this.endurance <= 0
     this.swing = 0
     this.bow.clear()
     this.hostile.visible = false
     this.wave = -1
-    if (won) {
-      save.clears++
-      save.coins += 150
-      save.shards += 4
-      save.xp += data.progression[0]!
-      store()
-    }
     this.travel(0, false)
     const vi = settings.Language === 'Tiếng Việt'
-    if (won) this.note((vi ? 'Chiến thắng' : 'Victory') + ' · +150 ◈  +4 ✧  +' + data.progression[0] + ' XP')
-    else if (lost) this.note(vi ? 'Thất bại · Trở về Khe Nứt' : 'Defeated · Back at the Rift')
+    if (won) {
+      const finale = this.chapter === chapters.length - 1 && save.completed < chapters.length
+      save.clears++
+      save.coins += stage.coins
+      save.shards += stage.shards
+      save.xp += stage.xp
+      save.completed = Math.max(save.completed, this.chapter + 1)
+      this.chapter = Math.min(this.chapter + 1, chapters.length - 1)
+      const persisted = store() && settings['Save progress']
+      const label = finale ? (vi ? 'Hoàn thành hải trình' : 'Voyage complete') : (vi ? 'Chiến thắng' : 'Victory')
+      const detail = persisted ? '' : (vi ? ' · Chưa lưu' : ' · Unsaved')
+      this.note(label + ' · +' + stage.coins + ' ◈  +' + stage.shards + ' ✧  +' + stage.xp + ' XP' + detail)
+      this.textEnd = this.clock + 4.5
+      tone(finale ? 988 : 783, .1 * settings.Effects, 1.3)
+      this.paint()
+    } else if (lost) this.note(vi ? 'Thất bại · Trở về Khe Nứt' : 'Defeated · Back at the Rift')
     else this.note(vi ? 'Đã rút lui' : 'Retreated')
   }
   attack(slot: number) {
     if (this.mode !== 'play' || !Number.isInteger(slot) || slot < 0 || slot > 4) return
+    const stage = chapters[this.chapter]!
     const move = moveFor(this.active, slot)
     if (this.cd[this.active]![slot] > this.actionTime || this.swing > this.actionTime + 0.32) return
     this.cd[this.active]![slot] = this.actionTime + move.cd
@@ -292,7 +351,7 @@ export class Game {
     tone(213 + slot * 95, 0.13 * settings.Effects, 0.34)
     const targets = this.wave < 0 ? [] :
       this.foes.filter(f => f.visible && f.position.distanceTo(this.player) <= move.reach)
-    if (this.active === 1) this.bow.release(this.actors[1]!, this.camera, roxieLead(targets,slot,mission.boss).map(f => {
+    if (this.active === 1) this.bow.release(this.actors[1]!, this.camera, roxieLead(targets,slot,stage.boss).map(f => {
       const at = f.position.clone()
       at.y += f.scale.y * 1.04
       return at
@@ -300,40 +359,69 @@ export class Game {
     if (this.wave < 0) return
     for (const f of targets) {
       f.userData.hp -= move.damage
+      f.userData.hitAt = this.actionTime
       f.visible = f.userData.hp > 0
+      if (!settings['Reduced motion']) this.impact.emit(f.position,f.scale.y*1.04,this.actionTime,f.visible?'hit':'break')
       if (!f.visible) {
         this.hits++
         this.rings[this.foes.indexOf(f)]!.visible = false
       }
     }
     if (this.foes.every((f) => !f.visible)) {
-      if (++this.wave === mission.waves.length) this.leave(true)
+      if (++this.wave === stage.waves.length) this.leave(true)
       else this.next()
     }
   }
   combat(dt: number) {
     if (this.wave < 0) return
-    const fire = this.actionTime >= this.strike
+    const stage = chapters[this.chapter]!
+    const remaining = this.strike - this.actionTime
+    const fire = remaining <= 0
+    const reduced = settings['Reduced motion']
     this.foes.forEach((f, i) => {
-      this.rings[i]!.visible = f.visible && this.strike - this.actionTime < 0.92
       if (!f.visible) return
-      const dir = this.player.clone().sub(f.position)
-      dir.y = 0
-      const dist = dir.length()
-      if (this.strike - this.actionTime > 0.92 && dist > 1.33)
-        f.position.addScaledVector(dir.normalize(), 1.74 * dt)
-      f.rotation.y = Math.atan2(dir.x, dir.z)
-      f.position.y = 0.18 + 0.06 * sin(this.actionTime * 3 + i)
-      this.rings[i]!.position.copy(f.position).setY(0)
-      if (fire && dist < 1.7 && this.elevation < 0.35 && this.stagger < this.actionTime) {
-        this.stagger = this.actionTime + 0.42
+      const { outer, inner, aimed } = threat(f.name, this.turn)
+      const dx = this.player.x - f.position.x, dz = this.player.z - f.position.z
+      const dist = Math.hypot(dx, dz)
+      const moving = remaining > warningTime && dist > (aimed ? 4.1 : 1.33)
+      if (moving) {
+        f.position.x += dx / dist * stage.speed * dt
+        f.position.z += dz / dist * stage.speed * dt
+      }
+      const charge = Math.max(0, 1 - remaining / warningTime)
+      const recoil = Math.max(0, 1 - (this.actionTime - f.userData.hitAt) / .21)
+      const lean = reduced ? 0 : .14 * charge - .28 * recoil * recoil
+      f.rotation.set(lean, Math.atan2(dx, dz), 0, 'YXZ')
+      animateSentinel(f, reduced ? 0 : this.actionTime + i, moving && !reduced)
+      if (f.name === stage.boss) {
+        const halo = f.getObjectByName('crown')!
+        halo.rotation.z = reduced ? 0 : this.actionTime * .54 + charge * .75
+      }
+      const marker = this.rings[i]!
+      if (remaining > warningTime) return
+      if (!marker.visible) {
+        // WHY: A ranged strike commits to the first warning position, even if the player moves.
+        marker.position.copy(aimed ? this.player : f.position).setY(.105)
+        marker.scale.setScalar(outer)
+        marker.material.uniforms.hole!.value = inner / outer
+        marker.visible = true
+      }
+      marker.material.uniforms.progress!.value = reduced ? .6 : charge
+      if (!fire) return
+      marker.visible = false
+      const range = Math.hypot(this.player.x - marker.position.x, this.player.z - marker.position.z)
+      if (range >= inner && range < outer && this.elevation < .35 && this.stagger < this.actionTime) {
+        this.stagger = this.actionTime + .42
         this.endurance--
+        if (!reduced) this.impact.emit(this.player,1.1,this.actionTime,'hurt')
+        tone(95, .19 * settings.Effects, .38)
       }
     })
     if (fire) {
-      this.strike = this.actionTime + Math.max(2, mission.skills[this.wave]!.cd * 0.34)
+      this.turn++
+      this.strike = this.actionTime + stage.waves[this.wave]!.interval
       if (this.endurance <= 0) this.leave(false)
-      this.paint()
+      else this.paint()
     }
   }
   key(code: string) {
@@ -431,13 +519,14 @@ export class Game {
     const step = new T.Vector3(dx, 0, dz).normalize().applyAxisAngle(new T.Vector3(0, 1, 0), this.yaw)
     const moving = step.length() > 0
     this.speed = moving ? ((settings.Sprint === 'Toggle' ? this.sprint : k('ShiftLeft')) ? 1 : 0.51) : 0
+    const stage = this.wave >= 0 ? chapters[this.chapter] : null
     const n = Math.ceil(dt / 0.019)
     for (let j = 0; j < n; j++) {
       for (const axis of ['x', 'z'] as const) {
         const p = this.player.clone()
         p[axis] += (step[axis] * this.speed * dt * 5.2) / n
-        if (this.wave >= 0 && Math.hypot(p.x, p.z) > 7.66) continue
-        const y = ground(p.x, p.y, p.z)
+        if (stage && Math.hypot(p.x - stage.x, p.z - stage.z) > 7.66) continue
+        const y = stage && this.chapter > 0 ? 0 : ground(p.x, p.y, p.z)
         if (y !== null) this.player.set(p.x, y, p.z)
       }
       this.vy -= (12 * dt) / n
@@ -507,12 +596,14 @@ export class Game {
         look.z += offset * sin(yaw)
         dest.z += offset * sin(yaw)
       }
-      if (!exhibit) this.constrain(look, dest)
+      const offshore = this.wave >= 0 && this.chapter > 0
+      if (offshore) dest.y = Math.max(.95, dest.y)
+      else if (!exhibit) this.constrain(look, dest)
       const factor =
         manual || !this.chase || settings['Reduced motion'] ? 1 : 1 - Math.exp(-settings.Damping * dt)
       this.chase = true
       cam.position.lerp(dest, factor)
-      if (m === 'play') this.constrain(look, cam.position)
+      if (m === 'play' && !offshore) this.constrain(look, cam.position)
       cam.fov = T.MathUtils.lerp(cam.fov, fov, factor)
       cam.quaternion.slerp(
         new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(dest, look, cam.up)),
@@ -534,6 +625,7 @@ export class Game {
         m === 'intro' || m === 'title',
       ),
     )
+    this.impact.update(this.actionTime,this.wave >= 0 && !settings['Reduced motion'])
     this.bow.update(this.actionTime, m === 'play', settings['Reduced motion'])
     this.slash.visible = this.active === 0 && hit > 0 && m === 'play'
     if (this.slash.visible) {

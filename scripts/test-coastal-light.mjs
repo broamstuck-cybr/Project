@@ -1,4 +1,4 @@
-// Offline by default. --upstream checks just four pinned files in memory,
+// Offline by default. --upstream checks just five pinned files in memory,
 // without downloading an asset pack or installing any external code.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -13,6 +13,8 @@ const resources = [
     '1fee67035752e024f1484d8e7bc4e0c505890f75be41dbd0060b603aefcd5751'],
   ['Gaolingx/GenshinCelShaderURP/de973d8d7dd796fc48030497db1893b3626a3559/Shaders/V5.0Beta/ShaderLibrary/AvatarSpecularHelper.hlsl',
     '5004b1134408672457a0c5d23261ca8834761e0f99b0b3e5f05c00d92665dfd9'],
+  ['Gaolingx/GenshinCelShaderURP/de973d8d7dd796fc48030497db1893b3626a3559/Shaders/V5.0Beta/ShaderLibrary/AvatarShaderUtils.hlsl',
+    '8b35d3fbacc3c0e5dbdeff7f568bf8f23df36621491b5e92b095ebf6360d4c0e'],
 ]
 if (process.argv.includes('--upstream')) {
   for (const [i,[path,hash]] of resources.entries()) {

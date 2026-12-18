@@ -1,5 +1,6 @@
 // The only trusted option keys, types and bounds come from this release's schema.
 // A partial or obsolete save must never set renderer dimensions, inject HTML or block boot.
+import { chapters } from './campaign.ts'
 import schema from '../data/settings_schema.json' with { type: 'json' }
 import roster from '../data/roster.json' with { type: 'json' }
 import stages from '../data/stages.json' with { type: 'json' }
@@ -34,13 +35,20 @@ const integer = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n)
 export function cleanSave(raw: Record<string, unknown>) {
   const upgrades = Array.isArray(raw.upgrades) ? raw.upgrades : []
   const places = Array.isArray(raw.found) ? raw.found : []
+  const clears = integer(raw.clears), completed = integer(raw.completed)
+  // WHY: Earlier saves counted replays of the only available encounter.
+  const valid = completed > 0 && completed <= Math.min(clears, chapters.length)
   return {
-    coins: integer(raw.coins), shards: integer(raw.shards), xp: integer(raw.xp), clears: integer(raw.clears),
+    coins: integer(raw.coins), shards: integer(raw.shards), xp: integer(raw.xp), clears,
+    completed: valid ? completed : Math.min(clears, 1),
     upgrades: roster.heroes.map((_, i) => integer(upgrades[i])),
     found: [...new Set<number>(places.filter(i => Number.isInteger(i) && i >= 0 && i < stages.zones.length))],
   }
 }
-export const settings = cleanOptions(read('options'))
+const options = read('options')
+if (options.Language === undefined && new URLSearchParams(globalThis.location?.search).get('lang') === 'vi')
+  options.Language = 'Tiếng Việt'
+export const settings = cleanOptions(options)
 export const save = cleanSave(read('state'))
 export function store() {
   try {

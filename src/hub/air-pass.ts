@@ -149,7 +149,7 @@ export class CoastalAirPass extends Pass {
     const shadow=this.key.shadow
     const u=this.field.uniforms
     this.shadowMatrix.multiplyMatrices(shadow.matrix,this.lens.matrixWorld)
-    this.toKey.copy(this.key.position).normalize()
+    this.toKey.subVectors(this.key.position,this.key.target.position).normalize()
     this.tint.copy(this.key.color).multiplyScalar(this.key.intensity*.53)
     u.keyShadow!.value=shadow.map?.depthTexture??null
     u.contact!.value=this.contact

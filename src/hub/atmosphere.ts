@@ -5,7 +5,7 @@ import { lightFields, fieldGLSL, receiveGLSL } from './transport.ts'
 import { loadFinishes, finishGLSL } from './finishes.ts'
 import { lanternSchedule, type weather } from './climate.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { wetMask, wetBounds } from './wet-mask.ts'
+import { wetMask, pavingGLSL } from './wet-mask.ts'
 import { islands } from './world.ts'
 import { shoreDistance, coastBounds, waterline, littoralRocks } from './surf.ts'
 import { socketPosition } from './landmarkLayout.ts'
@@ -389,6 +389,7 @@ export function atmosphere() {
   return { petals, comet, sky, sea }
 }
 let bedSky:T.Texture
+const pavingRelief = {value:null as T.Texture|null}
 export function mirror(sea: T.Mesh) {
   const g = new T.CircleGeometry(8.25, 96)
   const ocean = new Reflector(g, { textureWidth: 1280, textureHeight: 720, clipBias: 0.001, multisample: 0 })
@@ -406,12 +407,25 @@ export function mirror(sea: T.Mesh) {
   reflection.texture.generateMipmaps=true
   reflection.texture.minFilter=T.LinearMipmapLinearFilter
   m.uniforms.wetMask = {value:wetMask()}
+  m.uniforms.relief = pavingRelief
   m.vertexShader = `uniform mat4 textureMatrix; varying vec4 coord; varying vec3 wp;
  void main(){coord=textureMatrix*vec4(position,1.);wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`
   const mirrorFragment = (puddle: boolean) => `uniform sampler2D tDiffuse, wetMask;uniform float tm,glint,day,night,rainPools,wind;varying vec4 coord;varying vec3 wp;${noise}
  ${waveGLSL}
+ ${puddle ? 'uniform sampler2D relief;'+pavingGLSL+coastalLight : ''}
  void main(){vec2 p=wp.xz;float r=length(p);
- ${puddle ? `float pool = texture2D(wetMask,p/${wetBounds.toFixed(1)}+.5).r; if(pool<.514 || r<8.55)discard; float edge=smoothstep(.514,.620,pool);` : 'float edge=1.;'}
+ ${puddle ? `
+ vec2 tex=vec2(p.x,-p.y)*.46;
+ vec4 stone=texture2D(relief,tex);
+ vec4 micro=texture2D(relief,mat2(.8,.6,-.6,.8)*tex*5.3);
+ float variation;
+ vec2 bevel;
+ vec2 seam=joints(p,micro.a,variation,bevel);
+ float pool=waterField(p);
+ float film=smoothstep(.324,.51,pool);
+ float edge=smoothstep(.485,.579,pool+.032*(stone.a-.5)+.026*(variation-.5));
+ if(film<.002 || wp.y<-.07 || r<8.5)discard;
+ ` : ''}
  vec3 V=normalize(cameraPosition-wp);
  float t=tm*wind;
  float fade=1.-smoothstep(8.,26.,length(cameraPosition-wp));
@@ -421,17 +435,28 @@ export function mirror(sea: T.Mesh) {
  float crossWave=dot(p,vec2(-8.1,2.5))-.72*t+3.*swell;
  vec2 slope=vec2(cos(wave)+.37*cos(crossWave),sin(crossWave)+.48*sin(wave));
  slope+=.45*vec2(noise(p*21.-flow),noise(p.yx*27.+flow))-.225;
- float strength=${puddle ? '.004*edge' : '.010'};
+ ${puddle ? `
+ vec2 tooth=(stone.xy-.502)*2.+(micro.xy-.502)*.51;
+ slope=mix(tooth*2.3+bevel*.36,slope*.23,edge);
+ ` : ''}
+ float strength=${puddle ? '.019' : '.010'};
  vec3 ripple=drops(p,tm)*fade;
  slope+=ripple.xy*6.;
  vec3 N=normalize(vec3(strength*slope.x,1.,strength*slope.y));
  vec2 uv=coord.xy/coord.w+vec2(slope.x,slope.y*1.73)*strength*(.072+.071*fade);
  float fresnel=.022+.978*pow(1.-max(0.,dot(V,N)),5.);
- float lod=${puddle ? '.24+1.8*(1.-edge)+.5*swell' : '.11+.33*swell'};
+ float lod=${puddle ? '.12+.29*swell+(1.-edge)*(2.27+1.09*stone.b)' : '.11+.33*swell'};
  vec3 refl=textureLod(tDiffuse,clamp(uv,.002,.998),lod).rgb;
  float spec=pow(max(0.,dot(reflect(-V,N),sunRay)),620.);
  vec3 c;float coverage;
- ${puddle ? 'c=refl; coverage=edge*rainPools*mix(.129,.97,fresnel);' : `
+ ${puddle ? `
+ float sheen=waterGlint(N,V,sunRay,.43+.15*edge,260.);
+ float grazing=mix(.11,.46,edge)+.48*fresnel;
+ float highlights=smoothstep(.56,1.94,max(refl.r,max(refl.g,refl.b)));
+ float surface=mix(.055,1.,seam.y)*(1.-.62*seam.x);
+ coverage=film*rainPools*surface*min(.94,grazing+.19*highlights);
+ c=refl+vec3(.36,.196,.1)*sheen*waterPower*(1.-night);
+ ` : `
  vec3 lake=tessera(p,V,N,t,day,night,swell);
  float rim=smoothstep(8.01,8.26,r);
  float mixLight=mix(.12,.985,fresnel)*glint;
@@ -442,15 +467,20 @@ export function mirror(sea: T.Mesh) {
  gl_FragColor=vec4(c,coverage); }`
   m.fragmentShader = mirrorFragment(false)
   scene.add(ocean)
-  // A thinner wet margin reveals the real travertine before reaching the water.
-  const patch = new T.ShaderMaterial({ uniforms: m.uniforms, transparent:true, depthWrite:false })
-  patch.vertexShader = m.vertexShader
-    .replace('coord=textureMatrix*vec4(position,1.);', '')
-    .replace('gl_Position=', 'coord=textureMatrix*vec4(wp.x,-wp.z,0.,1.);gl_Position=')
-  patch.fragmentShader = mirrorFragment(true)
-  const wet = new T.Mesh(new T.RingGeometry(8.51, 13.91, 72), patch)
-  wet.position.y = 0.011
-  wet.rotation.x = -pi / 2
+  const deck=scene.getObjectByName('headland '+tiles) as T.Mesh
+  // WHY: The overlapping quays have different heights. Only shade the actual visible paving.
+  const patch = new T.ShaderMaterial({
+    uniforms:m.uniforms, transparent:true, depthWrite:false, depthFunc:T.EqualDepth,
+    vertexShader:`uniform mat4 textureMatrix; varying vec4 coord; varying vec3 wp;
+      void main(){
+        wp=(modelMatrix*vec4(position,1.)).xyz;
+        coord=textureMatrix*vec4(wp.x,-wp.z,wp.y-.018,1.);
+        gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
+      }`,
+    fragmentShader:mirrorFragment(true),
+  })
+  const wet = new T.Mesh(deck.geometry,patch)
+  wet.name='Rain on the promenade'
   scene.add(wet)
   const reflect = ocean.onBeforeRender.bind(ocean)
   // Keep a single real mirror pass shared by the basin and the puddles. A
@@ -580,6 +610,7 @@ export function lighting() {
 export async function gi() {
   const [fields,detail] = await Promise.all([lightFields(),loadFinishes()])
   bedSky=fields.directAtlas.value
+  pavingRelief.value=detail(tiles).value
   function connect(m: T.MeshStandardMaterial, k: number) {
     m.customProgramCacheKey = () => String(k)
     m.onBeforeCompile = (s) => {
@@ -607,9 +638,9 @@ ${k >= 0 ? '#ifdef USE_UV1\n chart=uv1;\n #endif' : ''}
  #include <project_vertex>`,
         )
       s.fragmentShader =
-        `varying vec3 wp;varying vec2 chart;uniform float rainPools;uniform sampler2D wetMask, relief;\n${fieldGLSL}\n${roomGLSL}\n${noise}\n` +
+        `varying vec3 wp;varying vec2 chart;uniform float rainPools;uniform sampler2D wetMask, relief;\n${fieldGLSL}\n${roomGLSL}\n${noise}\n${k === tiles ? pavingGLSL : ''}\n` +
         s.fragmentShader
-      if (k === 1) s.fragmentShader = coastalLight + '\n' + s.fragmentShader
+      if (k === 1 || k === green) s.fragmentShader = coastalLight + '\n' + s.fragmentShader
       if (k === 7) {
         s.fragmentShader = cliffPbr + '\n' + s.fragmentShader
         // Ensure sampleCliff can see the random function and material uniforms.
@@ -628,10 +659,13 @@ normal = normalize(mat3(viewMatrix)*cliff.normal);`)
         `#include <color_fragment>
  ${k === light ? `float tintWarm=smoothstep(.02,.26,diffuseColor.r-diffuseColor.b);
  float shade=0.54+0.46*smoothstep(.27,.71,noise(wp.xy*.66+wp.z*.11));
+ float weave=noise(wp.xz*37.+wp.y*17.);
+ float glassGrain=.935+.124*weave+.09*sin(wp.y*5.+noise(wp.xz*2.));
+ shade*=glassGrain;
  vec3 source=mix(vec3(1.51,1.82,2.36),vec3(2.83,1.69,1.14)*lampPower,tintWarm);
  totalEmissiveRadiance=diffuseColor.rgb*source*(.74+.26*noise(wp.xy*1.4+wp.z))*mix(1.,shade,tintWarm);
  diffuseColor.rgb*=mix(.43,.11,tintWarm);` : ''}
- ${k===tiles ? `float poolField=texture2D(wetMask,wp.xz/${wetBounds.toFixed(1)}+.5).r;` : ''}
+ ${k===tiles ? `float poolField=waterField(wp.xz);` : ''}
  ${
    k === 5
      ? `float petal=noise((wp.xz+wp.y*.61)*18.);
@@ -672,8 +706,16 @@ normal = normalize(mat3(viewMatrix)*cliff.normal);`)
    reflectedLight.directSpecular+=edgeLight*visibility*.42;
  #endif` : ''}
  ${k===green ? `float transmission=clamp(.5-.5*nWorld.y,0.,1.);
- reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.078,.049,.056)+
-   transmission*vec3(.19,.082,.052))*(1.-.61*night);` : ''}`,
+ vec3 scattered=leafBounce(diffuseColor.rgb,reflectedEnergy+.42*amber,
+   (.12+.28*transmission)*(.36+.64*access),.76);
+ reflectedLight.indirectDiffuse+=scattered+diffuseColor.rgb*(vec3(.078,.049,.056)+
+   transmission*vec3(.19,.082,.052))*(1.-.61*night);
+ #if NUM_DIR_LIGHTS > 0
+  vec3 lightDir=directionalLights[0].direction;
+  float back=pow(max(0.,dot(-normalize(vViewPosition),lightDir)),4.);
+  float vein=coastalShadow(dot(normal,-lightDir),access,.72,.46);
+  reflectedLight.indirectDiffuse+=diffuseColor.rgb*directionalLights[0].color*back*vein*.36;
+ #endif` : ''}`,
       )
     }
     if (k >= 0) m.defines = { ...m.defines, USE_UV1: 1 }
