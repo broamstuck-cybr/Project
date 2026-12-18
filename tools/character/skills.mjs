@@ -31,6 +31,12 @@ for (const [side, s] of [
   const thigh = joint(hips, 'Thigh' + side, s * 0.083, -0.04)
   joint(joint(thigh, 'Calf' + side, 0, -0.4), 'Foot' + side, 0, -0.435)
 }
+// WHY: Match the 1-triangle anchor convention of the other animation clips; heroLoader strips meshes at runtime.
+const anchor = new T.BufferGeometry()
+anchor.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 0.001, 0, 0, 0, 0.001, 0], 3))
+const marker = new T.Mesh(anchor, new T.MeshStandardMaterial())
+marker.name = 'Anchor'
+root.add(marker)
 const exporter = new GLTFExporter()
 for (const slot of [3, 4]) {
   const count = slot === 3 ? 54 : 70
