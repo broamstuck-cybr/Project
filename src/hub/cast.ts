@@ -117,11 +117,14 @@ async function outfit(index:number,connect:Lighting,name:Member){
 
   star.visible = !!index
   const spring = new Map<string, [number, number]>()
-  const move = (key: string, x: number, y: number, z: number) => {
+  const qTarget = new T.Quaternion(), qEuler = new T.Euler()
+  const move = (key: string, x: number, y: number, z: number, weight = 1) => {
     const r = rig.get(key)
-    if (!r) return
-    const rot = new T.Quaternion().setFromEuler(new T.Euler(x, y, z))
-    r.bone.quaternion.copy(r.poseQ).multiply(r.poseBasis.clone().invert()).multiply(rot).multiply(r.poseBasis)
+    if (!r || weight <= 0) return
+    const rot = qTarget.setFromEuler(qEuler.set(x, y, z))
+    const goal = r.poseQ.clone().multiply(r.poseBasis.clone().invert()).multiply(rot).multiply(r.poseBasis)
+    if (weight >= 1) r.bone.quaternion.copy(goal)
+    else r.bone.quaternion.slerp(goal, weight)
   }
   const curlFingers = (side: 'left' | 'right', bend: number, thumbBend: number) => {
     for (const finger of ['index', 'middle', 'ring', 'little']) {
@@ -177,118 +180,122 @@ async function outfit(index:number,connect:Lighting,name:Member){
     const glance = (cinema ? 0.14 : showcase ? 0.07 : 0.03) * (0.5 + 0.5 * cos(t * 1.45 + index * 1.2)) * relaxed
     const bank = T.MathUtils.clamp(turnSmooth * 0.11, -0.16, 0.16) * stride
 
-    model.position.x = -balance * rest * 0.028
-    model.position.y = -0.004 - (1 - Math.abs(counterSwing)) * 0.015 * stride + Math.max(0, Math.abs(swing) - 0.65) * 0.016 - 0.351 * seat
+    const animState = attack > 0 && skill === 0 ? (index ? 'Skill2' : 'Skill1') : heroState(speed, sit, attack, skill, show, air)
+    const clipsReady = motion.clips.length > 0
+    if (!clipsReady) {
+      model.position.x = -balance * rest * 0.028
+      model.position.y = -0.004 - (1 - Math.abs(counterSwing)) * 0.015 * stride + Math.max(0, Math.abs(swing) - 0.65) * 0.016 - 0.351 * seat
 
-    const hipYaw = turn * 0.85 - 0.16 * swing + drawBack * 0.52 + slash * (-0.38 + attack * 0.92)
-    const hipRoll = rest * 0.055 * balance + 0.052 * swing + bank * 0.45
-    move('Hips', 0.035 * stride - 0.12 * seat, hipYaw, hipRoll)
-    move(
-      'Spine',
-      0.024 * breath + stride * 0.11 - 0.08 * seat + slash * attack * 0.14,
-      -turn * 0.42 - 0.09 * swing + drawBack * 0.12 + slash * (0.14 + attack * 0.34),
-      -hipRoll * 0.48 + 0.016 * breath + bank * 0.55,
-    )
-    move(
-      'Chest',
-      0.022 * breathLag + stride * 0.07 - 0.05 * seat,
-      -turn * 0.32 - 0.06 * swing - drawBack * 0.16 + slash * (0.12 + attack * 0.25),
-      -hipRoll * 0.25 + 0.012 * breathLag + bank * 0.4,
-    )
-    move(
-      'UpperChest',
-      0.016 * breathLag + stride * 0.03,
-      -turn * 0.18 - drawBack * 0.14,
-      0.008 * breathLag + bank * 0.25,
-    )
-    const headCounterYaw = -(hipYaw * 0.48) - drawBack * 0.26 + balance * glance
-    move('Neck', -0.01 * breathLag - 0.05 * stride, headCounterYaw * 0.42, 0.012 * sin(t * 1.4 + index) - bank * 0.2)
-    move('Head', -0.014 * breath - 0.05 * stride - glance * 0.28, headCounterYaw * 0.58, 0.018 * sin(t * 1.61 + index) - bank * 0.25)
+      const hipYaw = turn * 0.85 - 0.16 * swing + drawBack * 0.52 + slash * (-0.38 + attack * 0.92)
+      const hipRoll = rest * 0.055 * balance + 0.052 * swing + bank * 0.45
+      move('Hips', 0.035 * stride - 0.12 * seat, hipYaw, hipRoll)
+      move(
+        'Spine',
+        0.024 * breath + stride * 0.11 - 0.08 * seat + slash * attack * 0.14,
+        -turn * 0.42 - 0.09 * swing + drawBack * 0.12 + slash * (0.14 + attack * 0.34),
+        -hipRoll * 0.48 + 0.016 * breath + bank * 0.55,
+      )
+      move(
+        'Chest',
+        0.022 * breathLag + stride * 0.07 - 0.05 * seat,
+        -turn * 0.32 - 0.06 * swing - drawBack * 0.16 + slash * (0.12 + attack * 0.25),
+        -hipRoll * 0.25 + 0.012 * breathLag + bank * 0.4,
+      )
+      move(
+        'UpperChest',
+        0.016 * breathLag + stride * 0.03,
+        -turn * 0.18 - drawBack * 0.14,
+        0.008 * breathLag + bank * 0.25,
+      )
+      const headCounterYaw = -(hipYaw * 0.48) - drawBack * 0.26 + balance * glance
+      move('Neck', -0.01 * breathLag - 0.05 * stride, headCounterYaw * 0.42, 0.012 * sin(t * 1.4 + index) - bank * 0.2)
+      move('Head', -0.014 * breath - 0.05 * stride - glance * 0.28, headCounterYaw * 0.58, 0.018 * sin(t * 1.61 + index) - bank * 0.25)
 
+      for (const s of [-1, 1]) {
+        const key = s > 0 ? 'L' : 'R'
+        const legStride = s * swing
+        const thighX = (s === balance ? -0.115 * rest : 0.045 * rest) -
+          seat * 1.54 -
+          legStride * 0.68 -
+          0.22 * stride -
+          aim * (s > 0 ? 0.12 : -0.08) -
+          slash * (s > 0 ? -0.1 : 0.14) -
+          (air ? (s > 0 ? 0.72 : 0.32) : 0)
+        const calfX = (s === balance ? 0.082 * rest : 0.02 * rest) +
+          seat * 1.57 +
+          Math.max(0, legStride) * 0.76 +
+          0.13 * stride +
+          aim * 0.06 +
+          (air ? 0.66 : 0)
+        move(
+          'Thigh' + key,
+          thighX,
+          rest * 0.14 * s + aim * s * 0.12,
+          (s > 0 ? 0.064 : 0.054) * s + balance * rest * 0.028,
+        )
+        move('Calf' + key, calfX, 0, 0)
+        const footRoll = -(thighX + calfX) * (1 - seat * 0.65) + (air ? 0.38 : Math.max(0, -legStride) * 0.28 * stride)
+        move('Foot' + key, footRoll, s * 0.04 * rest, 0)
+        move('Toes' + key, air ? -0.25 : Math.max(0, -legStride) * 0.24 * stride, 0, 0)
+
+        const isBowArm = index === 1 && s > 0
+        const isDrawArm = index === 1 && s < 0
+        const isSwordArm = index === 0 && s < 0
+        const shX = (s * swing * 0.08) - (isBowArm ? aim * 0.12 : isDrawArm ? drawBack * 0.16 : isSwordArm ? slash * 0.14 : 0)
+        const shZ = s * (-0.075 + 0.018 * breath + (isBowArm ? aim * 0.08 : isDrawArm ? drawBack * 0.18 : 0))
+        move('Shoulder' + key, shX, 0, shZ)
+
+        let armX = (s > 0 ? (index ? 0.08 : -0.14) : (index ? -0.09 : 0.18)) * rest +
+          s * swing * 0.62 -
+          0.46 * seat +
+          0.04 * stride
+        let armY = (isBowArm ? 0.16 * rest : 0)
+        let armZ = s * (0.085 + 0.024 * breath + (s > 0 ? (index ? 0.12 : 0.08) : 0.11) * rest + 0.05 * stride)
+        let elbowX = -0.22 - 0.58 * stride - 0.54 * seat - rest * (s > 0 ? (index ? 0.36 : 0.22) : (index ? 0.28 : 0.34))
+        let elbowY = 0
+        let elbowZ = s * (-0.04 - 0.08 * rest)
+        let handX = 0.06 * breathLag - 0.12 * swing
+        let handY = s * 0.08 * rest
+        let handZ = s * (-0.06 - 0.04 * rest)
+
+        if (isBowArm) {
+          armX = T.MathUtils.lerp(armX, -1.32 + 0.06 * attack, aim)
+          armY = T.MathUtils.lerp(armY, 0.24, aim)
+          armZ = T.MathUtils.lerp(armZ, -0.14, aim)
+          elbowX = T.MathUtils.lerp(elbowX, -0.18, aim)
+          elbowY = T.MathUtils.lerp(elbowY, 0, aim)
+          handX = T.MathUtils.lerp(handX, -0.04, aim)
+          handZ = T.MathUtils.lerp(handZ, 0.1, aim)
+        } else if (isDrawArm) {
+          armX = T.MathUtils.lerp(armX, 0.08, drawBack)
+          armY = T.MathUtils.lerp(armY, 0.28, drawBack)
+          armZ = T.MathUtils.lerp(armZ, -1.42, drawBack)
+          elbowX = T.MathUtils.lerp(elbowX, -2.28 + 0.36 * Math.max(0, attack), drawBack)
+          elbowY = T.MathUtils.lerp(elbowY, 0.12, drawBack)
+          elbowZ = T.MathUtils.lerp(elbowZ, 0.06, drawBack)
+          handX = T.MathUtils.lerp(handX, -0.16, drawBack)
+          handY = T.MathUtils.lerp(handY, 0.22, drawBack)
+        } else if (isSwordArm) {
+          armX = T.MathUtils.lerp(armX, -0.58 - attack * (0.72 + skill * 0.16), slash)
+          armY = T.MathUtils.lerp(armY, -0.18 + attack * 0.48, slash)
+          armZ = T.MathUtils.lerp(armZ, -0.52 - attack * 0.42, slash)
+          elbowX = T.MathUtils.lerp(elbowX, -0.54 - attack * 0.34, slash)
+          elbowY = T.MathUtils.lerp(elbowY, 0.22, slash)
+          handX = T.MathUtils.lerp(handX, -0.14 + attack * 0.38, slash)
+          handZ = T.MathUtils.lerp(handZ, 0.16, slash)
+        }
+
+        move('Arm' + key, armX, armY, armZ)
+        move('Elbow' + key, elbowX, elbowY, elbowZ)
+        move('Hand' + key, handX, handY, handZ)
+        const weaponSide = (index === 1 && s > 0) || (index === 0 && s < 0)
+        curlFingers(s > 0 ? 'left' : 'right', weaponSide ? 0.88 : (isDrawArm && drawBack > 0.3 ? 0.72 : 0.32), weaponSide ? 0.85 : 0.28)
+      }
+    }
+
+    // Cloth/hair secondary spring chains always sway cleanly alongside skeletal motion.
     for (const s of [-1, 1]) {
       const key = s > 0 ? 'L' : 'R'
-      const legStride = s * swing
-      const thighX = (s === balance ? -0.115 * rest : 0.045 * rest) -
-        seat * 1.54 -
-        legStride * 0.68 -
-        0.22 * stride -
-        aim * (s > 0 ? 0.12 : -0.08) -
-        slash * (s > 0 ? -0.1 : 0.14) -
-        (air ? (s > 0 ? 0.72 : 0.32) : 0)
-      const calfX = (s === balance ? 0.082 * rest : 0.02 * rest) +
-        seat * 1.57 +
-        Math.max(0, legStride) * 0.76 +
-        0.13 * stride +
-        aim * 0.06 +
-        (air ? 0.66 : 0)
-      move(
-        'Thigh' + key,
-        thighX,
-        rest * 0.14 * s + aim * s * 0.12,
-        (s > 0 ? 0.064 : 0.054) * s + balance * rest * 0.028,
-      )
-      move('Calf' + key, calfX, 0, 0)
-      const footRoll = -(thighX + calfX) * (1 - seat * 0.65) + (air ? 0.38 : Math.max(0, -legStride) * 0.28 * stride)
-      move('Foot' + key, footRoll, s * 0.04 * rest, 0)
-      move('Toes' + key, air ? -0.25 : Math.max(0, -legStride) * 0.24 * stride, 0, 0)
-
-      // Natural shoulder clavicle + arm + bent elbow + wrist articulation
-      const isBowArm = index === 1 && s > 0
-      const isDrawArm = index === 1 && s < 0
-      const isSwordArm = index === 0 && s < 0
-      const shX = (s * swing * 0.08) - (isBowArm ? aim * 0.12 : isDrawArm ? drawBack * 0.16 : isSwordArm ? slash * 0.14 : 0)
-      const shZ = s * (-0.075 + 0.018 * breath + (isBowArm ? aim * 0.08 : isDrawArm ? drawBack * 0.18 : 0))
-      move('Shoulder' + key, shX, 0, shZ)
-
-      let armX = (s > 0 ? (index ? 0.08 : -0.14) : (index ? -0.09 : 0.18)) * rest +
-        s * swing * 0.62 -
-        0.46 * seat +
-        0.04 * stride
-      let armY = (isBowArm ? 0.16 * rest : 0)
-      let armZ = s * (0.085 + 0.024 * breath + (s > 0 ? (index ? 0.12 : 0.08) : 0.11) * rest + 0.05 * stride)
-
-      let elbowX = -0.22 - 0.58 * stride - 0.54 * seat - rest * (s > 0 ? (index ? 0.36 : 0.22) : (index ? 0.28 : 0.34))
-      let elbowY = 0
-      let elbowZ = s * (-0.04 - 0.08 * rest)
-
-      let handX = 0.06 * breathLag - 0.12 * swing
-      let handY = s * 0.08 * rest
-      let handZ = s * (-0.06 - 0.04 * rest)
-
-      if (isBowArm) {
-        armX = T.MathUtils.lerp(armX, -1.32 + 0.06 * attack, aim)
-        armY = T.MathUtils.lerp(armY, 0.24, aim)
-        armZ = T.MathUtils.lerp(armZ, -0.14, aim)
-        elbowX = T.MathUtils.lerp(elbowX, -0.18, aim)
-        elbowY = T.MathUtils.lerp(elbowY, 0, aim)
-        handX = T.MathUtils.lerp(handX, -0.04, aim)
-        handZ = T.MathUtils.lerp(handZ, 0.1, aim)
-      } else if (isDrawArm) {
-        armX = T.MathUtils.lerp(armX, 0.08, drawBack)
-        armY = T.MathUtils.lerp(armY, 0.28, drawBack)
-        armZ = T.MathUtils.lerp(armZ, -1.42, drawBack)
-        elbowX = T.MathUtils.lerp(elbowX, -2.28 + 0.36 * Math.max(0, attack), drawBack)
-        elbowY = T.MathUtils.lerp(elbowY, 0.12, drawBack)
-        elbowZ = T.MathUtils.lerp(elbowZ, 0.06, drawBack)
-        handX = T.MathUtils.lerp(handX, -0.16, drawBack)
-        handY = T.MathUtils.lerp(handY, 0.22, drawBack)
-      } else if (isSwordArm) {
-        armX = T.MathUtils.lerp(armX, -0.58 - attack * (0.72 + skill * 0.16), slash)
-        armY = T.MathUtils.lerp(armY, -0.18 + attack * 0.48, slash)
-        armZ = T.MathUtils.lerp(armZ, -0.52 - attack * 0.42, slash)
-        elbowX = T.MathUtils.lerp(elbowX, -0.54 - attack * 0.34, slash)
-        elbowY = T.MathUtils.lerp(elbowY, 0.22, slash)
-        handX = T.MathUtils.lerp(handX, -0.14 + attack * 0.38, slash)
-        handZ = T.MathUtils.lerp(handZ, 0.16, slash)
-      }
-
-      move('Arm' + key, armX, armY, armZ)
-      move('Elbow' + key, elbowX, elbowY, elbowZ)
-      move('Hand' + key, handX, handY, handZ)
-
-      const weaponSide = (index === 1 && s > 0) || (index === 0 && s < 0)
-      curlFingers(s > 0 ? 'left' : 'right', weaponSide ? 0.88 : (isDrawArm && drawBack > 0.3 ? 0.72 : 0.32), weaponSide ? 0.85 : 0.28)
-
       for (const name of ['Lock', 'Ribbon', 'Silk']) {
         const id = name + key
         const [val, vel] = spring.get(id) || [0, 0]
@@ -307,23 +314,49 @@ async function outfit(index:number,connect:Lighting,name:Member){
       star.position.set(0.352 + rest * 0.085, 1.434 + 0.027 * breath - seat * 0.17, -0.234)
       star.rotation.set(-0.09 + swing * 0.08, 0.21 * sin(1.54 * t), -0.33 + 0.063 * sin(t * 1.93))
     }
-    // Keep bow upright with belly forward (+Z) and string facing archer (-Z),
-    // and katana angled cleanly back-down at rest / sweeping forward on slash.
+
+    const lift = motion.apply(animState, dt)
+    if (clipsReady) {
+      // Lock weapon hand grip & layer upper-body archery draw cleanly over live CC0 clips.
+      curlFingers(index ? 'left' : 'right', 0.9, 0.88)
+      if (index === 1 && aim > 0.01) {
+        move('Spine', 0.02, 0.24, 0, aim)
+        move('Chest', 0.02, 0.14, 0, aim)
+        move('Neck', 0, -0.18, 0, aim)
+        move('Head', -0.02, -0.2, 0, aim)
+        move('ShoulderL', -0.1, 0, 0.06, aim)
+        move('ArmL', -1.32 + 0.06 * attack, 0.24, -0.14, aim)
+        move('ElbowL', -0.18, 0, 0, aim)
+        move('HandL', -0.04, 0, 0.1, aim)
+        move('ShoulderR', -0.12, 0, -0.14, aim)
+        move('ArmR', 0.08, 0.28, -1.42, aim)
+        move('ElbowR', -2.28 + 0.36 * Math.max(0, attack), 0.12, 0.06, aim)
+        move('HandR', -0.16, 0.22, 0, aim)
+      }
+      if (index === 0 && slash > 0.01 && show && attack <= 0) {
+        move('ShoulderR', -0.1, 0, -0.06, 0.65 * slash)
+        move('ArmR', -0.58, -0.18, -0.52, 0.65 * slash)
+        move('ElbowR', -0.54, 0.22, 0, 0.65 * slash)
+      }
+      model.position.y = -0.004 - 0.18 * seat
+    } else {
+      model.position.y = -0.004 + (model.position.y + 0.004) * (1 - Math.min(1, lift))
+    }
+
+    // Rock-solid grip alignment in hand space: eliminate swing bobbing so bow & katana stay locked in palm.
     if (index) {
       grip.rotation.set(
-        T.MathUtils.lerp(0.24 - swing * 0.24, 1.32, aim),
-        T.MathUtils.lerp(0.08, -0.06, aim),
-        T.MathUtils.lerp(0.22, -0.18, aim),
+        T.MathUtils.lerp(0.18, 1.32, aim),
+        T.MathUtils.lerp(0.06, -0.06, aim),
+        T.MathUtils.lerp(0.14, -0.18, aim),
       )
     } else {
       grip.rotation.set(
-        T.MathUtils.lerp(-1.35 + swing * 0.25, 0.92 + attack * 0.85, slash),
-        T.MathUtils.lerp(-0.18, 0.18 + attack * 0.55, slash),
-        T.MathUtils.lerp(0.22, -0.24 + attack * 0.45, slash),
+        clipsReady ? Math.PI * 0.54 : T.MathUtils.lerp(Math.PI * 0.54, 0.92 + attack * 0.85, slash),
+        0.04,
+        clipsReady ? 0 : T.MathUtils.lerp(0.08, -0.24 + attack * 0.45, slash),
       )
     }
-    const lift = motion.apply(heroState(speed, sit, attack, skill, show, air), dt)
-    model.position.y = -0.004 + (model.position.y + 0.004) * (1 - Math.min(1, lift))
     face(t, dt, show || showcase)
     item.visible = seat < 0.5
   }

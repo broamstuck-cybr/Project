@@ -50,12 +50,16 @@ export function tree(k: Kit, x: number, y: number, z: number, size: number, tone
     y + size * h,
     z + size * r * cos(a),
   ]
-  k.beam([x, y, z], p(1, 0.65, 0.096), 0.082 * size, 0.078 * size, B, wood, true)
+  const mid = p(0.8, 0.32, 0.045)
+  k.beam([x, y, z], mid, 0.115 * size, 0.11 * size, B, wood, true)
+  k.beam(mid, p(1, 0.65, 0.096), 0.082 * size, 0.078 * size, B, wood, true)
   circle(8, (a) => {
     const h = 0.62 + rand() * 0.43,
       r = (1.35 - h) * 0.64,
       q = p(a, h, r)
-    k.beam(p(1, 0.44 + rand() * 0.16, 0.064), q, 0.034 * size, 0.032 * size, B, wood, true)
+    const elbow = p(a, h * 0.72 + 0.14, r * 0.56)
+    k.beam(p(1, 0.44 + rand() * 0.16, 0.064), elbow, 0.042 * size, 0.038 * size, B, wood, true)
+    k.beam(elbow, q, 0.028 * size, 0.026 * size, B, wood, true)
     for (let j = 0; j < 23; j++) {
       const w = (0.051 + 0.109 * rand()) * size
       const leafX = q[0] + (rand() - 0.5) * size * 0.36

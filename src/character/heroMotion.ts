@@ -17,14 +17,14 @@ export function heroState(speed: number, sit: boolean, attack: number, slot: num
 // Three sanitizes colons and periods in GLTF node names. Also accept Blender .L/.R,
 // Mixamo's numbered namespaces, VRoid J_Bip_L_… and a joint's explicit extras.sanctuaryBone.
 const aliases = new Map<string, string>([
-  ['hips', 'Hips'], ['pelvis', 'Hips'], ['spine', 'Spine'], ['spine1', 'Chest'],
-  ['chest', 'Chest'], ['spine2', 'UpperChest'], ['upperchest', 'UpperChest'],
+  ['hips', 'Hips'], ['pelvis', 'Hips'], ['spine', 'Spine'], ['spine001', 'Spine'], ['spine1', 'Chest'],
+  ['chest', 'Chest'], ['spine002', 'Chest'], ['spine2', 'UpperChest'], ['spine003', 'UpperChest'], ['upperchest', 'UpperChest'],
   ['neck', 'Neck'], ['head', 'Head'],
 ])
 for (const [name, words] of Object.entries({
   Shoulder: ['shoulder', 'clavicle'], Arm: ['arm', 'upperarm'], Elbow: ['forearm', 'lowerarm', 'elbow'],
   Hand: ['hand', 'wrist'], Thigh: ['upleg', 'upperleg', 'thigh'], Calf: ['leg', 'lowerleg', 'calf', 'shin'],
-  Foot: ['foot', 'ankle'], Toes: ['toebase', 'toes'],
+  Foot: ['foot', 'ankle'], Toes: ['toebase', 'toes', 'toe'],
 })) {
   for (const word of words) for (const side of ['left', 'right']) {
     const s = side[0]!
@@ -36,8 +36,10 @@ for (const side of ['left', 'right']) for (const finger of ['thumb', 'index', 'm
   for (const [i, joint] of joints.entries()) {
     const id = side + finger + joint
     aliases.set(id, id)
-    for (const f of finger === 'little' ? ['little', 'pinky'] : [finger])
+    for (const f of finger === 'little' ? ['little', 'pinky'] : [finger]) {
       for (const key of [side + 'hand' + f, side + f, side[0]! + f]) aliases.set(key + (i + 1), id)
+      aliases.set((finger === 'thumb' ? f : 'f' + f) + '0' + (i + 1) + side[0]!, id)
+    }
   }
 }
 const humanoid = new Set(aliases.values())

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { sites, socketPosition, type Site } from './landmarkLayout.ts'
 import plan from '../data/hub_layout.json' with { type: 'json' }
 export { T, plan }
@@ -31,44 +32,56 @@ export const stone = 0,
   tiles = 6,
   rock = 7
 const cube = new T.BoxGeometry(),
-  round = new T.IcosahedronGeometry(1, 0),
+  chamferBeam = new RoundedBoxGeometry(1, 1, 1, 1, 0.16),
+  round = new T.SphereGeometry(1, 12, 8),
   up = new T.Vector3(0, 1, 0)
-// A tuft is one closed crown with 18 folded leaves breaking its outline.
-// Keep it non-indexed so the same surface can be sampled by the native baker.
+const bevelCache = new Map<string, T.BufferGeometry>()
+function beveledBox(w: number, h: number, d: number) {
+  const minSide = Math.min(w, h, d)
+  const r = Math.min(0.036, minSide * 0.22)
+  const key = `${w.toFixed(3)}/${h.toFixed(3)}/${d.toFixed(3)}/${r.toFixed(3)}`
+  let g = bevelCache.get(key)
+  if (!g) {
+    g = new RoundedBoxGeometry(w, h, d, 1, r)
+    bevelCache.set(key, g)
+  }
+  return g
+}
+// A plush, normal-transferred foliage cluster (Genshin / Zelda sphere-normal dome)
+// keeping flat/non-indexed attributes for the light baker.
 function makeCrown() {
   const p: number[] = [],
     normals: number[] = [],
     rgb: number[] = []
-  function vertex(v: T.Vector3, shade: number) {
+  function vertex(v: T.Vector3, shade: number, faceN?: T.Vector3) {
+    const domeN = v.clone().normalize()
+    const blended = faceN ? faceN.clone().lerp(domeN, 0.78).normalize() : domeN
     p.push(...v.toArray())
-    normals.push(...v.clone().normalize().toArray())
+    normals.push(...blended.toArray())
     rgb.push(shade, shade, shade)
   }
-  const src = round.getAttribute('position')
+  const core = new T.IcosahedronGeometry(0.75, 1)
+  const src = core.getAttribute('position')
   for (let j = 0; j < src.count; j++) {
     const pt = new T.Vector3().fromBufferAttribute(src, j)
-    vertex(pt.multiplyScalar(0.72 + 0.11 * sin(pt.x * 17 + pt.z * 6)), 0.68 + pt.y * 0.18)
+    vertex(pt.multiplyScalar(0.95 + 0.09 * sin(pt.x * 11 + pt.z * 7)), 0.72 + pt.y * 0.2)
   }
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 24; i++) {
     const a = i * 2.399963,
-      h = (i + 0.5) / 9 - 1,
+      h = (i + 0.5) / 12 - 1,
       r = Math.sqrt(1 - h * h)
     const n = new T.Vector3(r * cos(a), h, r * sin(a))
     const s = new T.Vector3(-sin(a), 0, cos(a))
     const t = new T.Vector3().crossVectors(n, s)
-    const root = n.clone().multiplyScalar(0.46).addScaledVector(t, 0.14)
-    const tip = n
-      .clone()
-      .multiplyScalar(0.97 + 0.17 * sin(7 * i))
-      .addScaledVector(t, -0.31)
-    const left = n.clone().multiplyScalar(0.87).addScaledVector(s, 0.28)
-    const right = n.clone().multiplyScalar(0.81).addScaledVector(s, -0.23)
-    vertex(root, 0.51)
-    vertex(left, 0.97)
-    vertex(tip, 1.1)
-    vertex(root, 0.51)
-    vertex(tip, 1.1)
-    vertex(right, 0.85)
+    const base = n.clone().multiplyScalar(0.56).addScaledVector(t, 0.08)
+    const mid = n.clone().multiplyScalar(0.84).addScaledVector(t, -0.05)
+    const tip = n.clone().multiplyScalar(0.96 + 0.08 * sin(7 * i)).addScaledVector(t, -0.18)
+    const left = n.clone().multiplyScalar(0.78).addScaledVector(s, 0.24)
+    const right = n.clone().multiplyScalar(0.76).addScaledVector(s, -0.22)
+    vertex(base, 0.58, n); vertex(left, 0.94, n); vertex(mid, 1.0, n)
+    vertex(base, 0.58, n); vertex(mid, 1.0, n); vertex(right, 0.88, n)
+    vertex(left, 0.94, n); vertex(tip, 1.06, n); vertex(mid, 1.0, n)
+    vertex(mid, 1.0, n); vertex(tip, 1.06, n); vertex(right, 0.88, n)
   }
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
@@ -206,7 +219,13 @@ export class Kit {
     else for (let i = 0; i < p.count; i++) b.ix.push(i + offset)
   }
   box(x: number, y: number, z: number, w: number, h: number, d: number, c = C, k = 0) {
-    this.add(cube, x, y, z, w, h, d, c, k)
+    // Preserve exact 24-vertex cube for static baked lightmap atlas consumers (> 1.8m).
+    const bakedChart = (k === stone || k === tiles || k === wood) && Math.max(w, h, d) > 1.8
+    if (bakedChart || k === light || k === glass || Math.min(w, h, d) < 0.03) {
+      this.add(cube, x, y, z, w, h, d, c, k)
+    } else {
+      this.add(beveledBox(w, h, d), x, y, z, 1, 1, 1, c, k)
+    }
   }
   mod(name: string, x: number, y: number, z: number, w: number, h: number, c: number, k = 0, lod = 0) {
     this.add(modules.get(name + '_LOD' + lod)!, x, y, z, w, h, w, c, k)
@@ -233,8 +252,9 @@ export class Kit {
       m = v(a).lerp(v(b), 0.5),
       length = t.length()
     if (!length) return
+    const bakedChart = !tube && (k === stone || k === tiles || k === wood) && Math.max(w, length, d) > 1.8
     this.add(
-      tube ? pole : cube,
+      tube ? pole : bakedChart || Math.min(w, length, d) < 0.025 ? cube : chamferBeam,
       m.x,
       m.y,
       m.z,
@@ -284,21 +304,26 @@ export class Kit {
     this.box(x, y + 0.08, z, w * 1.42, 0.16, w * 1.42, C)
     this.mod('Foot', x, y + 0.15, z, w * 1.36, 0.32, I, 0, 1)
     this.mod('Shaft', x, y + 0.46, z, w, h - 0.86, C)
-    this.cyl(x, y + h - 0.4, z, w * 0.52, 0.09, G, bronze, 12)
-    this.cyl(x, y + h - 0.27, z, w * 0.49, 0.22, I, 0, 12, 1.28)
+    this.cyl(x, y + h - 0.4, z, w * 0.52, 0.09, G, bronze, 18)
+    this.cyl(x, y + h - 0.27, z, w * 0.49, 0.22, I, 0, 18, 1.28)
     this.box(x, y + h - 0.09, z, w * 1.4, 0.18, w * 1.4, C)
   }
   rail(a: P, b: P, timber = false) {
     const len = v(a).distanceTo(v(b)),
       n = Math.ceil(len / (timber ? 0.48 : 0.47)),
       k = timber ? wood : 0
-    for (const h of [0.12, 0.98])
-      this.beam([a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.17, 0.16, timber ? W : C, k)
+    this.beam([a[0], a[1] + 0.12, a[2]], [b[0], b[1] + 0.12, b[2]], 0.16, 0.15, timber ? W : C, k)
+    this.beam([a[0], a[1] + 0.98, a[2]], [b[0], b[1] + 0.98, b[2]], timber ? 0.13 : 0.17, timber ? 0.13 : 0.16, timber ? W : C, k, timber)
     for (let i = 0; i < n; i++) {
       const { x, y, z } = v(a).lerp(v(b), i / n)
-      if (i % 7 === 0) this.box(x, y + 0.53, z, 0.24, 1.06, 0.24, timber ? B : C, k)
-      else if (timber) this.box(x, y + 0.53, z, 0.08, 0.91, 0.08, W, k)
-      else this.mod('Baluster', x, y + 0.2, z, 0.24, 0.72, I, 0, 1)
+      if (i % 7 === 0) {
+        this.box(x, y + 0.53, z, 0.24, 1.06, 0.24, timber ? B : C, k)
+        if (timber) this.ball(x, y + 1.09, z, 0.095, 0.08, 0.095, G, bronze)
+      } else if (timber) {
+        this.cyl(x, y + 0.53, z, 0.042, 0.91, W, k, 10)
+      } else {
+        this.mod('Baluster', x, y + 0.2, z, 0.24, 0.72, I, 0, 1)
+      }
     }
   }
   balustrade(r: number, h: number, a = -pi, b = pi, n = 32, timber = false) {
@@ -368,7 +393,7 @@ export class Kit {
     return out
   }
 }
-const pole = new T.CylinderGeometry(0.5, 0.5, 1, 7)
+const pole = new T.CylinderGeometry(0.5, 0.5, 1, 12)
 export const materials = Array.from(
   { length: 8 },
   (_, k) =>

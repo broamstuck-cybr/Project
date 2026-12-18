@@ -612,7 +612,7 @@ export class Game {
         yaw = exhibit ? -2.73 : this.yaw
       const look = a.position.clone()
       look.y += exhibit ? (dist < 1 ? 1.542 : dist < 2 ? 1.295 : 0.925) : sit ? 1.18 : 1.31
-      const fov = exhibit ? 36 : m === 'photo' ? this.photoFov : settings['Field of view']
+      const fov = exhibit ? 36 : m === 'photo' ? this.photoFov : settings['Field of view'] + (m === 'play' && this.speed > 0.75 && !settings['Reduced motion'] ? 2.2 : 0)
       const dest = new T.Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
         .multiplyScalar(dist)
         .add(look)
