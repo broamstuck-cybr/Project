@@ -1,4 +1,12 @@
-# Ánh sáng ven biển · 17/12/2026
+# Ánh sáng ven biển
+
+## Hải trình · 18/12/2026
+
+[Đối chiếu lối quán sau mưa](TIDELIGHTS.md) giữ độ phơi sáng, góc nhìn, giờ, thời tiết và ánh sáng đã tính. [Bài viết của nhóm Afterlight](https://developers.openai.com/blog/building-afterlight-with-astra) và [danh mục vật liệu trong bản lưu](https://github.com/broamstuck-cybr/shoptify-winter-reverser-engine/tree/14e40ad5516f6f6954007a317b2ac6f50a56c78b/afterlight-piscine-des-ormes/beautified) là nguồn đối chiếu cho bề mặt, ánh hắt và cách so cảnh. Sanctuary tạo vệt nước riêng theo lưới lát đá, độ nhám và mạch vữa. Không đưa ảnh hoặc mô hình từ bản lưu vào game.
+
+Dùng lại cách tính ánh lóe của kaze-mio cho đá ướt. Chuyển phần CalculateGI từ [AvatarShaderUtils.hlsl của Gaolingx](https://github.com/Gaolingx/GenshinCelShaderURP/blob/de973d8d7dd796fc48030497db1893b3626a3559/Shaders/V5.0Beta/ShaderLibrary/AvatarShaderUtils.hlsl) sang hàm leafBounce để lấy màu từ các đầu dò của cảnh. Hai thông báo MIT được giữ trong mã. Đã đối chiếu lại hai tệp giờ, thời tiết Silver Palace và ba tệp mã ánh sáng.
+
+## Đối chiếu trước · 17/12/2026
 
 Bản đối chiếu dùng đúng camera và giờ của [Tide](../qa/tide/environment.json). Bên trái là ảnh đã xuất bản, bên phải là khung WebGL2 mới. Mỗi nửa ảnh rộng 1280 px, cao 720 px. Không đưa ảnh đối chiếu vào cảnh.
 
@@ -20,7 +28,7 @@ Bản đối chiếu dùng đúng camera và giờ của [Tide](../qa/tide/envir
 
 ## Kiểm tra lại
 
-`npm run test:light` chạy ngoại tuyến. `node scripts/test-coastal-light.mjs --upstream` chỉ đọc và đối chiếu bốn tệp văn bản đã ghim trên GitHub trong bộ nhớ, tổng cộng 12.920 byte. Không cần tải cả kho.
+`npm run test:light` chạy ngoại tuyến. `node scripts/test-coastal-light.mjs --upstream` chỉ đọc và đối chiếu năm tệp văn bản đã ghim trên GitHub trong bộ nhớ, tổng cộng 19.367 byte. Không cần tải cả kho.
 
 `SANCTUARY_GPU=software npm run verify:light` dùng bộ ảnh riêng trong `refs/` hoặc thư mục chỉ định qua `SANCTUARY_REFERENCE_ROOT` để kiểm tra nguồn. Ảnh mới mặc định nằm ở `.cache/coastal-light/`. [Báo cáo](../qa/sky/review.json) ghi thông số từng khung. Đây là kiểm tra đồ họa, không đo tốc độ khung hình, không xác nhận toàn bộ chiến dịch.
 
