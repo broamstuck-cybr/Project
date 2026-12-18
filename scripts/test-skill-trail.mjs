@@ -31,7 +31,7 @@ function bossRoom(index, distance = 1) {
   game.player.copy(boss.position).setY(0).z += distance
   return boss
 }
-const windows = [[13,22,45,45],[11,24,48,50],[16,32,54,0],[21,38,70,65]]
+const windows = [[13,22,45,45],[11,24,48,50],[16,32,54,40],[21,38,70,65]]
 for (const [i, [start, end, length, stop]] of windows.entries()) {
   const slot = i+1
   for (const [index, actor] of party.entries()) {

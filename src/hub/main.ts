@@ -368,10 +368,10 @@ function frame(t: number) {
   const mask = team.map(c => c.root.visible ? c.root.name : '').join('/')
   const active = team[game.active]!.root
   const moving = game.speed > 0 || game.elevation > 0 || game.swing > game.actionTime || game.wave >= 0
-  const displaced = shadowPosition.distanceToSquared(active.position) > 2.25
+  const displaced = shadowPosition.distanceToSquared(active.position) > 4.0
   const change = game.mode !== lastMode || lastCast !== mask || lastCut !== cut ||
     displaced || (wasMoving && !moving) || t < lastShadow
-  if (settings.Shadows && (change || (moving && t - lastShadow >= 0.25))) {
+  if (settings.Shadows && (change || (moving && t - lastShadow >= 0.34))) {
     renderer.shadowMap.needsUpdate = true
     lastShadow = t
     shadowPosition.copy(active.position)

@@ -5,6 +5,11 @@ export const states = [
   'Idle', 'Walk', 'Run', 'Jump', 'Sit', 'WeaponInspect', 'Skill1', 'Skill2', 'Skill3', 'Skill4',
 ] as const
 export type State = (typeof states)[number]
+// The plaza walk covers 2.652 m/s, so a 1.74 m cycle needs 1.52 Hz.
+export function gaitCadence(stride: number) {
+  return .93 + .59 * T.MathUtils.smoothstep(stride, 0, .51) + .09 * T.MathUtils.smoothstep(stride, .51, 1)
+}
+
 export function heroState(speed: number, sit: boolean, attack: number, slot: number, show: boolean, air: boolean) {
   // Slot zero is the existing basic swing. It must not silently trigger the first skill.
   if (attack > 0) return slot >= 1 && slot <= 4 ? states[slot + 5]! : 'Attack'
@@ -184,6 +189,7 @@ type Motion = State | 'Attack'
 export function blendDuration(from: Motion, to: Motion) {
   if (to === 'Jump' || to === 'Attack' || to.startsWith('Skill')) return .1
   if (to === 'Sit' || from === 'Sit') return .22
+  if (from.startsWith('Skill') && (to === 'Walk' || to === 'Run')) return to === 'Run' ? .085 : .115
   if (from === 'Jump' || from === 'Attack' || from.startsWith('Skill')) return .15
   if ((from === 'Walk' || from === 'Run') && (to === 'Walk' || to === 'Run')) return .15
   return .2
@@ -241,6 +247,8 @@ export function heroMotion(rig: Rig, takes: Map<State, Take>) {
       const next = layers.find((l) => l.state === target)
       if (target !== state || next !== active) {
         duration = blendDuration(state, target)
+        // A reversal already contains some of the destination pose.
+        if (next?.cycle && active?.cycle) duration *= 1 - .4 * next.weight
         state = target
         fade = 0
         for (const l of layers) l.from = l.weight

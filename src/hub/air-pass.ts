@@ -166,7 +166,7 @@ export class CoastalAirPass extends Pass {
     this.fullscreenMaterial=this.field
   }
   override setDepthTexture(value:T.Texture|null){ this.z.value=value }
-  override setSize(w:number,h:number){this.target.setSize(Math.ceil(w/2.5),Math.ceil(h/2.5))}
+  override setSize(w:number,h:number){this.target.setSize(Math.ceil(w/3),Math.ceil(h/3))}
   override render(renderer:T.WebGLRenderer,src:T.WebGLRenderTarget,dst:T.WebGLRenderTarget){
     if(this.z.value)this.visibility.update(renderer,this.z.value)
     const eye=this.lens.position

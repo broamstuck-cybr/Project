@@ -45,6 +45,7 @@ export function grounding(model: T.Object3D, rig: Rig) {
 
   function reset() {
     focus = bank = pivot = phase = extension = 0
+    lastRoot.copy(model.parent?.getWorldPosition(point) ?? root)
     gaze.identity()
     pupil.identity()
     for (const leg of limbs) leg.locked = false
@@ -116,6 +117,7 @@ export function grounding(model: T.Object3D, rig: Rig) {
     // WHY: During the flight of a run neither foot supports the pelvis.
     const rise = clamp(root.y - bottom, -.12 + .065 * smoothstep(stride, .55, .92), .14) * contact
     let ceiling = Infinity, terrain = 0
+    const travel = smoothstep(stride, .2, .5)
     for (const leg of limbs) {
       const { ankle, hip, anchor, goal } = leg
       const step = Math.max(0, (leg.side === 'L' ? 1 : -1) * Math.sin(phase))
@@ -127,30 +129,36 @@ export function grounding(model: T.Object3D, rig: Rig) {
       const changingStance = stride < .1 && Math.abs(pivot) < .01 && Math.abs(reach - leg.lastReach) > .004
       leg.lastReach = reach
       if (changingStance || contact < .85 || height > .049 || anchor.distanceToSquared(ankle) > .25) leg.locked = false
-      if (!leg.locked && contact > .95 && height < .006) {
-        anchor.copy(goal)
-        leg.locked = true
-      }
+      const capture = !leg.locked && contact > .95 && height < .006
+      let release = 0
       if (leg.locked) {
-        const radius = .115
+        const radius = .115 + .155 * travel
         point.subVectors(anchor, goal).setY(0)
         const drift = point.length()
         if (drift > radius) {
           point.multiplyScalar(radius / drift)
           anchor.copy(goal).add(point)
         }
-        goal.addScaledVector(point, 1 - smoothstep(height, .008, .049))
+        const trail = point.subVectors(anchor,hip).dot(forward)
+        release = Math.max(smoothstep(height,.015,.049), travel * smoothstep(-trail,.31,.49))
+        point.subVectors(anchor,goal).setY(0)
+        goal.addScaledVector(point, 1 - release)
       }
-      if (leg.locked || extension) {
+      if (capture || leg.locked || extension) {
         // WHY: Release the anchor before a long stride would drag the hips down.
-        const allowed = Math.sqrt(Math.max(0, leg.reach ** 2 - (hip.y - ankle.y - .012) ** 2))
+        const flex = .012 + (leg.locked ? .065 * travel * (1 - release) : 0)
+        const allowed = Math.sqrt(Math.max(0, leg.reach ** 2 - (hip.y - ankle.y - flex) ** 2))
         point.subVectors(goal, hip).setY(0)
         if (point.lengthSq() > allowed ** 2) {
           point.setLength(allowed)
           goal.set(hip.x + point.x, ankle.y, hip.z + point.z)
         }
       }
-      stats[leg.side === 'L' ? 'lockL' : 'lockR'] = leg.locked
+      if (capture) {
+        anchor.copy(goal)
+        leg.locked = true
+      }
+      stats[leg.side === 'L' ? 'lockL' : 'lockR'] = leg.locked && !release
       const hit = sample?.(goal.x, root.y, goal.z)
       leg.floor = 0
       if (hit != null && Math.abs(hit - root.y) <= .45) {

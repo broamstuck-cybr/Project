@@ -528,10 +528,10 @@ export function mirror(sea: T.Mesh) {
     const translation = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14])
     const rotation = Math.hypot(a[8]-b[8], a[9]-b[9], a[10]-b[10])
     const lens = camera.projectionMatrix.elements, prev = lastLens.elements
-    if (Math.abs(lens[0]-prev[0])+Math.abs(lens[5]-prev[5])>.01) return 0
-    if (translation < .003 && rotation < .001) return .25
-    if (translation < Math.min(.75, a[13] * .32) && rotation < .055) return .17
-    return .16
+    if (Math.abs(lens[0]-prev[0])+Math.abs(lens[5]-prev[5])>.14) return 0
+    if (translation < .003 && rotation < .001) return .28
+    if (translation < Math.min(.75, a[13] * .32) && rotation < .055) return .24
+    return .24
   }
   function updateMirror(renderer: T.WebGLRenderer, target: T.Scene, camera: T.Camera, geometry: T.BufferGeometry,
     material: T.Material, group: T.Group) {
@@ -563,7 +563,7 @@ export function mirror(sea: T.Mesh) {
     stats: () => ({ refreshes, width:ocean.getRenderTarget().width, height:ocean.getRenderTarget().height }),
     invalidate: () => { lastRefresh=-Infinity },
     resize(w:number,h:number,high:boolean){
-      const scale=Math.min(high?.34:.30,1280/w,720/h)
+      const scale=Math.min(high?.31:.28,1280/w,720/h)
       reflection.setSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)))
       lastRefresh=-Infinity
     },

@@ -4,7 +4,7 @@ import type { Rig } from './heroMotion.ts'
 
 const settings = {
   hair:   { stiffness: .38, drag: .22, gravity: .76, swing: .29, wind: .027 },
-  ribbon: { stiffness: .35, drag: .20, gravity: .54, swing: .44, wind: .048 },
+  ribbon: { stiffness: .36, drag: .21, gravity: .54, swing: .44, wind: .048 },
   sleeve: { stiffness: .40, drag: .24, gravity: .95, swing: .22, wind: .024 },
   skirt:  { stiffness: .42, drag: .25, gravity: 1.2, swing: .12, wind: .016 },
 }
@@ -168,7 +168,11 @@ export function secondaryMotion(model: T.Object3D, rig: Rig, vrm?: VRM) {
         }
       }
       target.normalize()
-      if (!ready) direction.copy(rest)
+      // A discontinuous facing change must not sweep a world-space strand through the legs.
+      if (!ready || spin * dt > Math.PI / 2) {
+        direction.copy(rest)
+        velocity.setScalar(0)
+      }
       if (brake) velocity.multiplyScalar(.22)
       // WHY: Exact damped oscillator response keeps the 60 Hz half-response at 4–5 frames under variable dt.
       const frequency = Math.sqrt(omega * omega - damping * damping), decay = Math.exp(-damping * dt)
@@ -179,7 +183,8 @@ export function secondaryMotion(model: T.Object3D, rig: Rig, vrm?: VRM) {
       velocity.multiplyScalar(c - damping * s).addScaledVector(residual, -omega * omega * s)
       direction.sub(rest).clampLength(0, j.swing).add(rest).normalize()
       tail.copy(origin).addScaledVector(direction, length)
-      const padding = Math.min(.013, j.radius) * scale
+      const width = j.kind === 'ribbon' ? .035 : j.kind === 'hair' ? .018 : 0
+      const padding = Math.max(width, Math.min(.013, j.radius)) * scale
       for (const { collider, inset } of j.colliders) {
         const d = collider.shape.calculateCollision(collider.colliderMatrix, tail, j.radius * scale, normal) + inset * scale
         if (d < 0) tail.addScaledVector(normal, -d)
@@ -200,7 +205,8 @@ export function secondaryMotion(model: T.Object3D, rig: Rig, vrm?: VRM) {
         if (!hit) break
       }
       // WHY: Avoid turning short, embedded scalp roots inside out on contact.
-      direction.sub(rest).clampLength(0, j.swing * 1.4).add(rest).normalize()
+      if (j.kind === 'hair' && j.scalp < .105)
+        direction.sub(rest).clampLength(0, j.swing * 1.4).add(rest).normalize()
       normal.copy(direction).transformDirection(inverse.copy(bone.matrixWorld).invert())
       bone.quaternion.multiply(correction.setFromUnitVectors(j.axis, normal))
       j.output?.copy(bone.quaternion)

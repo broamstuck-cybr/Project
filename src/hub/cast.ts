@@ -2,7 +2,7 @@ import { astrolabe, spearBalance } from '../character/astrolabe.ts'
 import { memberAt, usesSpear, type Member } from './company.ts'
 import { loadHero } from '../character/heroLoader.ts'
 import { grounding, type GroundQuery } from '../character/grounding.ts'
-import { heroState } from '../character/heroMotion.ts'
+import { gaitCadence, heroState } from '../character/heroMotion.ts'
 import { bowstring, quiver, weapon } from '../character/relic.ts'
 import { T, scene, cos, sin } from './kit.ts'
 import Traveler from './kit/Traveler.vrm?url'
@@ -73,7 +73,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
     socket.quaternion.copy(hand.poseBasis).invert()
   }
   socket.add(item)
-  const balanceStaff=usesSpear(name)?spearBalance(item,socket,model):undefined
+  const balanceStaff=usesSpear(name)?spearBalance(item,socket,model,rig.get('Hips')!.bone):undefined
   const drawHand = rig.get('rightindexintermediate') ?? rig.get('HandR') ?? rig.get('ElbowR')!
   const draw = index ? bowstring(name,item,drawHand.bone) : undefined
   const chest = rig.get('Chest') ?? rig.get('Spine')!
@@ -160,7 +160,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
     effort = approach(effort, attack, 22)
     follow = approach(follow, effort, 9)
     const inertia = effort - follow
-    const cadence = .93 + stride * .68
+    const cadence = gaitCadence(stride)
     phase += dt * cadence * 2 * Math.PI
     const inhale = t * 1.76 + index + .23 * sin(t * .71 + index)
     const breath = sin(inhale),
@@ -339,6 +339,18 @@ async function outfit(index:number,connect:Lighting,name:Member){
       }
       const female = name !== 'Traveler'
       const goddess = name === 'Roxie'
+      if (balanceStaff) {
+        // Clear the wide right sash in neutral and carry the elbow through recovery.
+        offset('ArmR', -.08 * stride, -.07, -.39 * (1 - effort) * (1 - seat))
+      }
+      if (goddess && seat > 0) {
+        // Lay each panel beside the seated thigh and let its tip fall over the bench edge.
+        for (const side of [-1,1]) {
+          offset(`Silk${side}_0`, -1.82 * seat, 0, -.12 * side * seat)
+          offset(`Silk${side}_2`, .42 * seat, 0, 0)
+          offset(`Silk${side}_3`, .98 * seat, 0, 0)
+        }
+      }
       const shift = relaxed * sin(.83 * t + index + .31 * sin(t * .48))
       const { lead, transfer } = motion.gait
       const sway = stride * transfer * (goddess ? 1.38 : female ? 1.22 : 1)
@@ -379,9 +391,10 @@ async function outfit(index:number,connect:Lighting,name:Member){
       offset('HandR', -.26 * inertia, .08 * follow, .12 * inertia)
     }
     const contact = (1 - airborne) * (1 - T.MathUtils.smoothstep(seat, 0, .55))
-    support.update({dt,contact,stride,turnRate,sample,target,reduced,eyes:!vrmGaze,tracking:motion.lookWeight})
-    if (balanceStaff) balanceStaff(dt,stride,guard,skillPhase,skill)
-    else if (!gripNode && fore && middle && little) {
+    const hover = skill === 3 && skillPhase >= 0
+      ? T.MathUtils.smoothstep(skillPhase,0,.24) * (1 - T.MathUtils.smoothstep(skillPhase,.61,.88)) : 0
+    support.update({dt,contact:contact * (1-hover),stride,turnRate,sample,target,reduced,eyes:!vrmGaze,tracking:motion.lookWeight})
+    if (!balanceStaff && !gripNode && fore && middle && little) {
       item.rotation.set(index ? .08 * (1-aim) : .24 * (1-slash), index ? -.19*(1-aim) : .5, 0)
     }
     draw?.(T.MathUtils.smoothstep(aim - .19 * inertia,.08,.9))
@@ -399,6 +412,7 @@ async function outfit(index:number,connect:Lighting,name:Member){
       }
       if (!bone.matrixAutoUpdate) bone.updateMatrix()
     }
+    balanceStaff?.(dt,stride,guard,skillPhase,skill)
     item.visible = seat < 0.5
   }
   return { model, pose, rig, item, socket, source, motion, rejected, support, secondary }

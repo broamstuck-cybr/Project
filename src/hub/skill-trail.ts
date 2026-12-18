@@ -5,7 +5,7 @@ export const strikes = [
   { start: 0, end: .68, stop: 0 },
   { start: 13 / 45, end: 22 / 45, stop: .045 },
   { start: 11 / 48, end: 24 / 48, stop: .05 },
-  { start: 16 / 54, end: 32 / 54, stop: 0 },
+  { start: 16 / 54, end: 32 / 54, stop: .04 },
   { start: 21 / 70, end: 38 / 70, stop: .065 },
 ] as const
 
