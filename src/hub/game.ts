@@ -94,6 +94,8 @@ export class Game {
   player = new T.Vector3(0, 0, 10.61)
   yaw = 0
   pitch = 0.18
+  yawTarget = 0
+  pitchTarget = 0.18
   dist = 4.5
   hour = 16.5
   speed = 0
@@ -112,7 +114,18 @@ export class Game {
   cd = [Array(5).fill(0), Array(5).fill(0)]
   skill = 0
   swing = 0
+  comboStep = 0
+  private comboResetAt = 0
+  private bufferedSlot = -1
   sprint = false
+  dashCd = 0
+  private mouseActiveAt = -10
+  pointerLocked = false
+  photoFilter = 'none'
+  photoPose = 'idle'
+  photoDist = 3.6
+  popups: { text: string; world: T.Vector3; born: number; crit: boolean; color: string }[] = []
+  private smoothPace = 0
   camera: T.PerspectiveCamera
   actors: Actor[]
   paint = () => {}
@@ -218,9 +231,14 @@ export class Game {
       this.from = this.mode
     if (mode === 'play' && this.mode === 'sit') this.player.fromArray(zones[6]!.pos)
     if (mode === 'play' && this.mode === 'title') {
-      this.yaw = 0
-      this.pitch = 0.16
+      this.yaw = this.yawTarget = 0
+      this.pitch = this.pitchTarget = 0.16
       this.actors[this.active]!.root.rotation.y = pi
+    }
+    if (mode !== 'play') this.releasePointerLock()
+    if (mode === 'photo') {
+      this.photoDist = Math.min(7, Math.max(1.4, this.dist))
+      if (!this.photoPose) this.photoPose = this.pose ? 'weapon' : 'idle'
     }
     if (mode === 'play' && ['heroes', 'system'].includes(this.mode))
       this.actors[this.active]!.root.rotation.y = this.yaw + pi
@@ -274,9 +292,9 @@ export class Game {
     this.resetStrike()
     this.bow.clear()
     this.player.fromArray(z.pos)
-    this.yaw = z.yaw
+    this.yaw = this.yawTarget = z.yaw
     this.elevation = this.vy = 0
-    this.pitch = i === 0 ? -0.032 : 0.21
+    this.pitch = this.pitchTarget = i === 0 ? -0.032 : 0.21
     this.go('play')
     if (discover) this.visit(i)
     this.near = i
@@ -287,8 +305,8 @@ export class Game {
     this.resetStrike()
     this.go('sit')
     this.player.fromArray(plan.pergola.seat.pos)
-    this.yaw = plan.pergola.seat.yaw
-    this.pitch = 0.17
+    this.yaw = this.yawTarget = plan.pergola.seat.yaw
+    this.pitch = this.pitchTarget = 0.17
   }
   swap(i: number) {
     if (this.active !== i) {
@@ -318,8 +336,8 @@ export class Game {
     this.player.set(stage.x, 0, stage.z + 4.89)
     this.actors[this.active]!.root.rotation.y = pi
     this.chase = false
-    this.yaw = 0
-    this.pitch = 0.24
+    this.yaw = this.yawTarget = 0
+    this.pitch = this.pitchTarget = 0.24
     this.endurance = 3
     this.near = -1
     this.elevation = this.vy = 0
@@ -386,24 +404,64 @@ export class Game {
     } else if (lost) this.note(vi ? 'Thất bại · Trở về Khe Nứt' : 'Defeated · Back at the Rift')
     else this.note(vi ? 'Đã rút lui' : 'Retreated')
   }
+  releasePointerLock() {
+    this.pointerLocked = false
+    if (typeof document !== 'undefined' && document.pointerLockElement && typeof document.exitPointerLock === 'function') {
+      try { document.exitPointerLock() } catch {}
+    }
+  }
+  lookDelta(dx: number, dy: number) {
+    const s = settings.Sensitivity * 0.0046
+    this.mouseActiveAt = this.clock
+    this.yawTarget -= dx * s
+    this.pitchTarget = Math.max(-0.22, Math.min(1.28, this.pitchTarget + dy * s * (settings['Invert Y'] ? -1 : 1)))
+    if (settings['Reduced motion']) {
+      this.yaw = this.yawTarget
+      this.pitch = this.pitchTarget
+    }
+  }
   private resetStrike() {
     this.swing = this.paused = this.hitstop = this.dashTime = 0
     this.impulseAt = -Infinity
+    this.bufferedSlot = -1
     this.armed = this.turning = false
     this.struck.clear()
     this.trail.clear()
   }
+  dashBurst() {
+    if (this.mode !== 'play' || this.actionTime < this.dashCd || this.elevation > 0.2) return false
+    const step = this.direction()
+    this.resetStrike()
+    this.dashTime = 0.16
+    this.dashCd = this.actionTime + 0.62
+    this.stagger = Math.max(this.stagger, this.actionTime + 0.24)
+    if (step.lengthSq()) this.dash.copy(step)
+    else this.dash.set(0, 0, 1).applyQuaternion(this.actors[this.active]!.root.quaternion)
+    tone(440, 0.08 * settings.Effects, 0.18)
+    return true
+  }
   attack(slot: number) {
     if (this.mode !== 'play' || !Number.isInteger(slot) || slot < 0 || slot > 4) return
-    if (this.cd[this.active]![slot] > this.actionTime || this.swing > this.actionTime + 0.32 || this.hitstop > 0) return
+    if (this.cd[this.active]![slot] > this.actionTime || this.hitstop > 0) return
+    if (this.swing > this.actionTime + 0.32) return
+    if (this.swing > this.actionTime) {
+      if (settings['Attack buffer'] && this.swing - this.actionTime <= 0.18) this.bufferedSlot = slot
+      return
+    }
     this.cd[this.active]![slot] = this.actionTime + moveFor(this.active, slot).cd
     this.skill = slot
     this.swing = this.actionTime + swingDuration
     this.paused = 0
     this.armed = true
+    this.bufferedSlot = -1
     this.struck.clear()
     this.trail.clear()
-    tone(213 + slot * 95, 0.13 * settings.Effects, 0.34)
+    if (!slot) {
+      if (this.actionTime > this.comboResetAt) this.comboStep = 0
+      this.comboStep = (this.comboStep + 1) % 3
+      this.comboResetAt = this.actionTime + 1.15
+    }
+    tone(213 + slot * 95 + (slot ? 0 : this.comboStep * 28), 0.13 * settings.Effects, 0.34)
     if (!slot) {
       const actor = this.actors[this.active]!
       if (!this.active) this.trail.sample(actor.item,actor.root.name,0,false)
@@ -427,9 +485,22 @@ export class Game {
     for (const f of targets) {
       this.struck.add(f)
       const bonus = f.name === stage.boss ? power(save.gear, this.active, 'star') : 0
-      f.userData.hp -= Math.round(move.damage * (1 + bonus / 100))
+      const crit = slot === 4 || (!slot && this.comboStep === 2)
+      const comboMult = !slot ? (this.comboStep === 2 ? 1.24 : this.comboStep === 1 ? 1.08 : 1) : 1
+      const dmg = Math.round(move.damage * comboMult * (1 + bonus / 100))
+      f.userData.hp -= dmg
       f.userData.hitAt = this.actionTime
-      if (slot && f.name === '2204' && !settings['Reduced motion']) {
+      if (settings['Damage numbers']) {
+        this.popups.push({
+          text: String(dmg),
+          world: f.position.clone().add(new T.Vector3((Math.random() - 0.5) * 0.45, f.scale.y * 1.45, (Math.random() - 0.5) * 0.35)),
+          born: this.clock,
+          crit,
+          color: this.active ? '#2c8fa8' : '#d4952c',
+        })
+        if (this.popups.length > 14) this.popups.shift()
+      }
+      if (slot && f.name === '2204' && !settings['Reduced motion'] && settings['Hitstop']) {
         this.hitstop = strikes[slot]!.stop
         this.impulseAt = this.actionTime
       }
@@ -544,6 +615,10 @@ export class Game {
       if (code === 'Enter') this.snapshot()
       return
     }
+    if (code === 'AltLeft' || code === 'AltRight') {
+      this.releasePointerLock()
+      return
+    }
     if (['play', 'heroes', 'system', 'forge', 'armory', 'shop'].includes(this.mode) && ['Digit1', 'Digit2'].includes(code)) {
       this.swap(code === 'Digit1' ? 1 : 0)
       return
@@ -594,10 +669,31 @@ export class Game {
     }
   }
   snapshot() {
+    const src = document.querySelector('canvas')!
     const a = document.createElement('a')
-    a.href = document.querySelector('canvas')!.toDataURL()
+    const filter = this.photoFilterCss()
+    if (filter && filter !== 'none') {
+      const off = document.createElement('canvas')
+      off.width = src.width
+      off.height = src.height
+      const ctx = off.getContext('2d')!
+      ctx.filter = filter
+      ctx.drawImage(src, 0, 0)
+      a.href = off.toDataURL()
+    } else {
+      a.href = src.toDataURL()
+    }
     a.download = 'Sanctuary.png'
     a.click()
+  }
+  photoFilterCss() {
+    return ({
+      none: 'none',
+      sunset: 'contrast(1.06) saturate(1.22) sepia(0.18) brightness(1.03)',
+      afterlight: 'contrast(1.12) saturate(1.10) brightness(0.98) sepia(0.08)',
+      moonlit: 'contrast(1.08) saturate(0.92) brightness(0.95) hue-rotate(12deg)',
+      ivory: 'contrast(0.96) saturate(0.84) brightness(1.08) sepia(0.10)',
+    } as Record<string, string>)[this.photoFilter] ?? 'none'
   }
   private direction() {
     const k = (id: string) => +this.keys.has(id)
@@ -622,13 +718,21 @@ export class Game {
     const shift = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')
     const window = strikes[this.skill]!
     if (this.skill && this.skillPhase > window.end && (input || shift)) this.cancelRecovery(step, shift)
+    if (this.swing <= this.actionTime && this.bufferedSlot >= 0) {
+      const nextSlot = this.bufferedSlot
+      this.bufferedSlot = -1
+      this.attack(nextSlot)
+    }
     const dashStep = Math.min(dt, this.dashTime)
     this.dashTime -= dashStep
     if (dashStep) step.copy(this.dash)
     const moving = input || dashStep > 0
-    const pace = input ? ((settings.Sprint === 'Toggle' ? this.sprint : shift) ? 1 : .51) : 0
-    this.speed = dashStep ? 1 : pace
-    const distance = 9.8 * dashStep + (dt - dashStep) * pace * 5.2
+    const targetPace = input ? ((settings.Sprint === 'Toggle' ? this.sprint : shift) ? 1 : .51) : 0
+    this.smoothPace = targetPace > this.smoothPace
+      ? Math.max(targetPace, this.smoothPace)
+      : T.MathUtils.damp(this.smoothPace, 0, 14, dt)
+    this.speed = dashStep ? 1 : (input ? targetPace : (this.smoothPace > 0.04 ? this.smoothPace : 0))
+    const distance = 9.8 * dashStep + (dt - dashStep) * targetPace * 5.2
     const stage = this.wave >= 0 ? chapters[this.chapter] : null
     const n = Math.ceil(Math.max(dt / 0.019, distance / .1))
     this.coyote = this.elevation === 0 ? 0.12 : Math.max(0, this.coyote - dt)
@@ -733,12 +837,37 @@ export class Game {
       if (exhibit)
         a.rotation.y = -2.73 + (this.heroAngle = T.MathUtils.damp(this.heroAngle, this.heroYaw, 18, dt))
       else if (sit) a.rotation.y = 1.095
-      const dist = exhibit ? (m === 'heroes' ? this.zoom : 3.43) : sit ? 3.04 : this.dist
+      if (m === 'play' && !document.hidden) {
+        if (!manual && !settings['Reduced motion']) {
+          const camDamp = 1 - Math.exp(-22 * dt)
+          this.yaw += (this.yawTarget - this.yaw) * camDamp
+          this.pitch += (this.pitchTarget - this.pitch) * camDamp
+        } else {
+          this.yawTarget = this.yaw
+          this.pitchTarget = this.pitch
+        }
+        if (!manual && settings['Auto-center'] && this.clock - this.mouseActiveAt > 0.7 && !this.pointerLocked) {
+          const strafe = (+this.keys.has('KeyD')) - (+this.keys.has('KeyA'))
+          if (strafe && !this.keys.has('KeyW') && !this.keys.has('KeyS')) {
+            this.yawTarget -= strafe * 0.55 * dt
+          }
+        }
+      }
+      if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+        const el = document.querySelector('canvas')
+        if (m === 'photo') {
+          const f = this.photoFilterCss()
+          if (el && el.style.filter !== f) el.style.filter = f === 'none' ? '' : f
+        } else if (el && el.style.filter) el.style.filter = ''
+      }
+      this.popups = this.popups.filter(p => this.clock - p.born < 0.9)
+      const dist = exhibit ? (m === 'heroes' ? this.zoom : 3.43) : sit ? 3.04 : m === 'photo' ? this.photoDist : this.dist
       const pitch = exhibit ? 0.028 : this.pitch,
         yaw = exhibit ? -2.73 : this.yaw
       const look = a.position.clone()
       look.y += exhibit ? (dist < 1 ? 1.542 : dist < 2 ? 1.295 : 0.925) : sit ? 1.18 : 1.31
-      const fov = exhibit ? 36 : m === 'photo' ? this.photoFov : settings['Field of view'] + (m === 'play' && this.speed > 0.75 && !settings['Reduced motion'] ? 2.2 : 0)
+      const combatZoom = settings['Combat zoom'] && this.wave >= 0 && m === 'play' ? 1.8 : 0
+      const fov = exhibit ? 36 : m === 'photo' ? this.photoFov : settings['Field of view'] + (m === 'play' && this.speed > 0.75 && !settings['Reduced motion'] ? 2.6 : 0) + combatZoom
       const dest = new T.Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
         .multiplyScalar(dist)
         .add(look)
@@ -778,7 +907,8 @@ export class Game {
       )
       cam.updateProjectionMatrix()
     }
-    const phase = m === 'play' ? this.skillPhase : -1
+    const photoSkill = m === 'photo' && /^skill[1-4]$/.test(this.photoPose) ? Number(this.photoPose.slice(-1)) : 0
+    const phase = m === 'play' ? this.skillPhase : photoSkill ? 0.44 : -1
     const hit = phase > 0 ? sin(phase * pi) : 0
     const onFoot = m === 'play' && !(this.wave >= 0 && this.chapter > 0)
     const look = this.focus
@@ -811,8 +941,8 @@ export class Game {
         i === this.active ? this.speed : 0,
         m === 'sit' || (m === 'photo' && this.from === 'sit'),
         i === this.active ? hit : 0,
-        this.skill,
-        this.pose && ['heroes', 'photo'].includes(m),
+        i === this.active ? (photoSkill || this.skill) : this.skill,
+        (this.pose && ['heroes', 'photo'].includes(m)) || (m === 'photo' && this.photoPose === 'weapon'),
         this.elevation > 0.05,
         m === 'heroes' || m === 'system',
         m === 'intro' || m === 'title',

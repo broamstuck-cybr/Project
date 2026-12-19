@@ -37,7 +37,14 @@
     "Atmosphere": [0.0114, 0.002, 0.02, 0.0001],
     "View distance": [550, 125, 650, 25]
   },
-  "Controls": { "Sprint": ["Hold", "Toggle"], "Invert Y": [false], "Interact": ["F", "E"] },
+  "Controls": {
+    "Sprint": ["Hold", "Toggle"],
+    "Invert Y": [false],
+    "Interact": ["F", "E"],
+    "Camera mode": ["Free Look", "Drag"],
+    "Right-click dash": [true],
+    "Attack buffer": [true]
+  },
   "Audio": {
     "Ambience": [0.65, 0, 1, 0.01],
     "Master": [0.65, 0, 1, 0.01],
@@ -49,8 +56,18 @@
     "Sensitivity": [1, 0.2, 3, 0.1],
     "Field of view": [53, 30, 85, 1],
     "Damping": [8, 2, 20, 1],
-    "Follow distance": [4.5, 1, 9, 0.1]
+    "Follow distance": [4.5, 1, 9, 0.1],
+    "Auto-center": [true],
+    "Combat zoom": [true]
   },
   "Language": { "Language": ["English", "Tiếng Việt"] },
-  "System": { "Show FPS": [false], "Play intro": [true], "Save progress": [true], "Reduced motion": [false] }
+  "System": {
+    "Show FPS": [false],
+    "Play intro": [true],
+    "Save progress": [true],
+    "Reduced motion": [false],
+    "Damage numbers": [true],
+    "Hitstop": [true],
+    "HUD opacity": [1, 0.5, 1, 0.05]
+  }
 }

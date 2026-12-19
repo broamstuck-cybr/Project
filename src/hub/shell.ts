@@ -148,12 +148,48 @@ const language: Record<string, string> = {
   Theme: 'Bản nhạc',
   Interact: 'Tương tác',
   Sprint: 'Chạy nhanh',
+  'Camera mode': 'Kiểu xoay cam',
+  'Free Look': 'Tự do (khóa chuột)',
+  Drag: 'Kéo chuột',
+  'Right-click dash': 'Chuột phải để lướt',
+  'Attack buffer': 'Đệm nối chiêu',
+  'Auto-center': 'Tự căn cam khi đi ngang',
+  'Combat zoom': 'Mở góc khi giao chiến',
+  'Damage numbers': 'Hiện số sát thương',
+  Hitstop: 'Khựng đòn uy lực',
+  'HUD opacity': 'Độ rõ giao diện',
   'Field of view': 'Góc nhìn',
   'Follow distance': 'Khoảng cách',
   Damping: 'Độ mượt',
   'Invert Y': 'Đảo trục Y',
 }
 const translate = (s: string) => (vi() ? language[s] || s : s)
+function controlsExtra() {
+  const free = settings['Camera mode'] === 'Free Look'
+  const binds: [string, string][] = [
+    ['W A S D', tr('Move', 'Di chuyển')],
+    [free ? tr('Mouse / Alt', 'Chuột / Alt') : tr('L/R Drag', 'Kéo chuột'), tr('Orbit camera', 'Xoay góc nhìn')],
+    [tr('LMB / K', 'Chuột trái / K'), tr('Basic combo (×3)', 'Đánh thường 3 nhịp')],
+    [tr('RMB / Shift', 'Chuột phải / Shift'), tr('Dodge dash / Sprint', 'Lướt né / Chạy')],
+    ['Space', tr('Jump / Drop', 'Nhảy / Rơi cầu thang')],
+    ['Q / X / E / R', tr('Skills & Burst', 'Chiêu thức & Nộ')],
+    ['1 / 2', tr('Switch party', 'Đổi nhân vật')],
+    ['F', tr('Interact / Sit', 'Tương tác / Ngồi')],
+    ['C / B / V', tr('Hero / Bag / Shop', 'Nhân vật / Túi / Shop')],
+    ['M / J / P', tr('Map / Trial / Photo', 'Bản đồ / Ải / Chụp')],
+  ]
+  return `<div class="preset-strip">
+    <strong>${tr('Quick preset', 'Mẫu điều khiển nhanh')}</strong>
+    <div>
+      ${btn('ctrlpreset:free', icon('star') + tr('Genshin Free Look', 'Tự do kiểu Genshin'), free ? 'current' : '')}
+      ${btn('ctrlpreset:drag', icon('full') + tr('Classic Drag', 'Kéo chuột cổ điển'), !free ? 'current' : '')}
+    </div>
+  </div>
+  <div class="keybind-sheet">
+    <strong>${tr('Key bindings', 'Bảng phím tắt')}</strong>
+    <div class="keybind-grid">${binds.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
+  </div>`
+}
 function preferences(g: Game) {
   const group = pages[g.page]! as keyof typeof schema
   const tabs = pages
@@ -165,6 +201,7 @@ function preferences(g: Game) {
       ),
     )
     .join('')
+  const extra = group === 'Controls' ? controlsExtra() : ''
   return `<div class="prefs"><div class="tabs">${tabs}<div class="dialmark">${compass}</div></div><div class="options"><h3>${translate(group)}</h3>${Object.entries(
     schema[group],
   )
@@ -178,9 +215,7 @@ function preferences(g: Game) {
             : `<select data-key="${id}">${choices.map((v: unknown) => `<option value="${v}" ${v === val ? 'selected' : ''}>${translate(String(v))}</option>`).join('')}</select>`
       return `<label class="row">${translate(id)}<span>${element}</span></label>`
     })
-    .join(
-      '',
-    )}</div></div><div class="load"><span id="perf"></span><meter min="0" max="1" value="0"></meter>${btn('reset', icon('back') + tr('Restore defaults', 'Khôi phục'))}</div>`
+    .join('')}${extra}</div></div><div class="load"><span id="perf"></span><meter min="0" max="1" value="0"></meter>${btn('reset', icon('back') + tr('Restore defaults', 'Khôi phục'))}</div>`
 }
 
 const sites = ['basin','crown','sword','garden','forge','cafe','quay']
@@ -334,6 +369,31 @@ function campaign(g: Game) {
     ${btn(atGate ? 'launch' : 'zone0',atGate ? launch : tr('To Rift Gate','Đến cổng'), 'primary')}
   </div>`
 }
+function partyRail(g: Game) {
+  const slots = [1, 0].map((slot, idx) => {
+    const member = companions[slot]![chosen[slot]!]!
+    const el = dossiers[member.name]
+    const active = g.active === slot
+    const burstReady = g.cd[slot]![4] <= g.actionTime
+    const hpPct = g.wave >= 0 ? Math.round((g.endurance / 3) * 100) : 100
+    return `<button data-action="hero${slot}" class="party-card ${active ? 'active' : ''}" style="--el:${el.color}" aria-label="${member.name}">
+      <span class="party-gem">${burstReady ? '<i class="burst-dot"></i>' : ''}</span>
+      <span class="party-meta"><strong>${member.name}</strong><small>${tr('Lv.','Cấp')} ${level()} · ${'★'.repeat(el.rarity)}</small><em class="party-hp"><i style="width:${hpPct}%"></i></em></span>
+      <kbd>${idx + 1}</kbd>
+    </button>`
+  }).join('')
+  return `<div class="party-rail hud-fade">${slots}</div>`
+}
+function controlHint(g: Game) {
+  if (g.wave >= 0) return ''
+  const free = settings['Camera mode'] === 'Free Look'
+  const text = g.pointerLocked
+    ? tr('Free Look · Alt: Cursor · RMB: Dash', 'Xoay tự do · Alt: Hiện chuột · Chuột phải: Lướt')
+    : free
+      ? tr('Click scene: Free Look · RMB: Dash', 'Nhấp cảnh: Xoay cam tự do · Chuột phải: Lướt')
+      : tr('Drag: Orbit · LMB: Attack · RMB: Dash', 'Kéo chuột: Xoay cam · Trái: Đánh · Phải: Lướt')
+  return `<div class="ctrl-hint hud-fade">${text}</div>`
+}
 function skills(g: Game) {
   const glyphs = g.active ? ['bow','pierce','volley','storm','burst'] : ['sword','slash','charge','spiral','sundering']
   const change = tr('Switch to ', 'Đổi sang ') + roster[1 - g.active]!.displayName
@@ -345,8 +405,10 @@ function skills(g: Game) {
     return `<button data-action="act${i}" aria-label="${label}" title="${title}" aria-keyshortcuts="${key}">
        <b>${icon(glyph)}<kbd>${key}</kbd><span></span></b>${skillName(g.active,i)}</button>`
   }).join('')
-  return `<div class="skills">
+  const dashBtn = `<button class="dash-orb" data-action="dash" aria-label="${tr('Dash', 'Lướt né')}" title="${tr('Dash · RMB / Shift', 'Lướt né · Chuột phải / Shift')}">${icon('charge')}<kbd>Shift</kbd></button>`
+  return `<div class="skills hud-fade">
     <button data-action="swap" aria-label="${change}" title="${change}">${roleIcon(g.active)}<span>${roster[g.active]!.displayName}<small>${tr('Lv.','Cấp')} ${level()}</small></span>${icon('swap')}</button>
+    ${dashBtn}
     ${slots}
   </div>`
 }
@@ -425,8 +487,33 @@ function body(g: Game) {
       return ['Tides', 'Starlight', 'Silence']
         .map((s) => btn('theme' + s, icon('music') + translate(s), settings.Theme === s ? 'current' : ''))
         .join('')
-    case 'photo':
-      return `<label>FOV <input data-fov type="range" min="20" max="96" value="${g.photoFov}"></label><label>${name('time')} <input data-hour type="range" min="0" max="23.5" step=".5" value="${g.hour}"></label>${btn('pose', roleIcon(g.active) + (g.pose ? tr('Idle', 'Nghỉ') : tr('Weapon', 'Vũ khí')))}${btn('hide', icon('close') + tr('Hide UI · H', 'Ẩn giao diện · H'))}${action('snap', icon('photo') + tr('Capture · Enter', 'Lưu ảnh · Enter'))}`
+    case 'photo': {
+      const poses: [string, string][] = [
+        ['idle', tr('Idle', 'Nghỉ')],
+        ['weapon', tr('Weapon', 'Vũ khí')],
+        ['skill1', tr('Q', 'Chiêu Q')],
+        ['skill2', tr('X', 'Chiêu X')],
+        ['skill3', tr('E', 'Chiêu E')],
+        ['skill4', tr('R', 'Chiêu R')],
+      ]
+      const filters: [string, string][] = [
+        ['none', tr('Original', 'Gốc')],
+        ['sunset', tr('Sunset', 'Hoàng hôn')],
+        ['afterlight', 'Afterlight'],
+        ['moonlit', tr('Moonlit', 'Ánh trăng')],
+        ['ivory', tr('Ivory', 'Ngà dịu')],
+      ]
+      return `<label>FOV <input data-fov type="range" min="20" max="96" value="${g.photoFov}"></label>` +
+        `<label>${tr('Distance', 'Khoảng cách')} <input data-pdist type="range" min="1.4" max="7" step="0.1" value="${g.photoDist}"></label>` +
+        `<label>${name('time')} <input data-hour type="range" min="0" max="23.5" step=".5" value="${g.hour}"></label>` +
+        `<div class="weather-label">${tr('Pose', 'Tư thế')}</div>` +
+        `<div class="photo-chips">${poses.map(([id, label]) => btn('photopose:' + id, label, g.photoPose === id ? 'current' : '')).join('')}</div>` +
+        `<div class="weather-label">${tr('Color filter', 'Bộ lọc màu')}</div>` +
+        `<div class="photo-chips">${filters.map(([id, label]) => btn('photofilter:' + id, label, g.photoFilter === id ? 'current' : '')).join('')}</div>` +
+        btn('pose', roleIcon(g.active) + (g.pose ? tr('Idle', 'Nghỉ') : tr('Weapon', 'Vũ khí'))) +
+        btn('hide', icon('close') + tr('Hide UI · H', 'Ẩn giao diện · H')) +
+        action('snap', icon('photo') + tr('Capture · Enter', 'Lưu ảnh · Enter'))
+    }
     default:
       return ''
   }
@@ -480,6 +567,9 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
   const releasePad = touchMovement(g)
   const fps = document.createElement('aside')
   document.body.append(fps)
+  const dmgLayer = document.createElement('div')
+  dmgLayer.className = 'dmg-layer'
+  document.body.append(dmgLayer)
   const toast = document.createElement('output')
   toast.className = 'toast'
   document.body.append(toast)
@@ -513,12 +603,14 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       return
     }
     if (m === 'play') {
+      ui.style.setProperty('--hud-opacity', String(settings['HUD opacity'] ?? 1))
       const hud = g.wave >= 0 ? battle(g) : `
         ${voyager()}
         <div class="dock">${g.near >= 0 ? btn('use', icon(sites[g.near]!) + '[' + settings.Interact + ']   ' + zone(g.near)) : ''}</div>`
-      ui.innerHTML = hud + skills(g)
+      ui.innerHTML = hud + partyRail(g) + controlHint(g) + skills(g)
       return
     }
+    ui.style.removeProperty('--hud-opacity')
     ui.innerHTML = `<section class="glass ${m}">${corner}${exit}<header>${engraving(m)}${name(m)}</header>${body(g)}</section>`
   }
   const paint = () => {
@@ -546,6 +638,32 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     if (handleQuest(g,id)) return
     if (id === 'unlockconst') {
       unlockNextConstellation(g, memberAt(g.active).name)
+      return
+    }
+    if (id === 'dash') {
+      g.dashBurst()
+      return
+    }
+    if (id.startsWith('ctrlpreset:')) {
+      const free = id.endsWith('free')
+      settings['Camera mode'] = free ? 'Free Look' : 'Drag'
+      settings['Right-click dash'] = true
+      settings['Auto-center'] = free
+      settings['Attack buffer'] = true
+      store()
+      g.apply()
+      paint()
+      return
+    }
+    if (id.startsWith('photopose:')) {
+      g.photoPose = id.slice(10)
+      g.pose = g.photoPose === 'weapon'
+      paint()
+      return
+    }
+    if (id.startsWith('photofilter:')) {
+      g.photoFilter = id.slice(12)
+      paint()
       return
     }
     if (id.startsWith('pickchar:')) {
@@ -684,6 +802,10 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       g.photoFov = +el.value
       return
     }
+    if (el.hasAttribute('data-pdist')) {
+      g.photoDist = +el.value
+      return
+    }
     if (!id) return
     settings[id] = el.type === 'range' ? +el.value : el.type === 'checkbox' ? el.checked : el.value
     if (el.nextElementSibling) el.nextElementSibling.textContent = el.value
@@ -708,23 +830,46 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     if (el.type !== 'range') paint()
   })
   let drag = false,
+    dragBtn = 0,
     startX = 0,
     startY = 0
+  document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement === canvas
+    if (g.pointerLocked !== locked) {
+      g.pointerLocked = locked
+      if (g.mode === 'play') paint()
+    }
+  })
+  canvas.addEventListener('contextmenu', (e) => {
+    if (g.mode === 'play') e.preventDefault()
+  })
   canvas.onpointerdown = (e) => {
     drag = true
-    canvas.setPointerCapture(e.pointerId)
+    dragBtn = e.button
     startX = e.clientX
     startY = e.clientY
+    if (g.mode === 'play' && g.pointerLocked) {
+      if (e.button === 0) {
+        sound()
+        g.attack(0)
+      } else if (e.button === 2 && settings['Right-click dash']) {
+        g.dashBurst()
+      }
+      return
+    }
+    try { canvas.setPointerCapture(e.pointerId) } catch {}
   }
   canvas.onpointerup = (e) => {
-    if (
-      drag &&
-      e.button === 0 &&
-      g.mode === 'play' &&
-      Math.hypot(e.clientX - startX, e.clientY - startY) < 5
-    ) {
-      sound()
-      g.attack(0)
+    if (g.mode === 'play' && !g.pointerLocked && Math.hypot(e.clientX - startX, e.clientY - startY) < 6) {
+      if (e.button === 0) {
+        sound()
+        g.attack(0)
+        if (settings['Camera mode'] === 'Free Look' && typeof canvas.requestPointerLock === 'function' && e.pointerType === 'mouse') {
+          try { canvas.requestPointerLock() } catch {}
+        }
+      } else if (e.button === 2 && settings['Right-click dash']) {
+        g.dashBurst()
+      }
     }
     drag = false
   }
@@ -732,12 +877,15 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     drag = false
   }
   canvas.onpointermove = (e) => {
+    if (g.mode === 'play' && g.pointerLocked) {
+      g.lookDelta(e.movementX, e.movementY)
+      return
+    }
     if (!drag) return
-    const s = settings.Sensitivity * 0.006
-    if (['heroes', 'system'].includes(g.mode)) g.heroYaw += e.movementX * s
-    else {
-      g.yaw -= e.movementX * s
-      g.pitch = Math.max(-0.16, Math.min(1.31, g.pitch + e.movementY * s * (settings['Invert Y'] ? -1 : 1)))
+    if (['heroes', 'system'].includes(g.mode)) {
+      g.heroYaw += e.movementX * settings.Sensitivity * 0.006
+    } else if (dragBtn === 0 || dragBtn === 2) {
+      g.lookDelta(e.movementX, e.movementY)
     }
   }
   canvas.onwheel = (e) => {
@@ -799,6 +947,19 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       ui.querySelector('meter')!.value = Math.min(1, 60 / Math.max(rate, 1) / 2)
     }
     toast.textContent = g.clock < g.textEnd && !g.hidden ? g.text : ''
+    if (g.mode === 'play' && !g.hidden && g.popups.length && settings['Damage numbers']) {
+      const w = canvas.clientWidth || window.innerWidth
+      const h = canvas.clientHeight || window.innerHeight
+      dmgLayer.innerHTML = g.popups.map((p) => {
+        const age = g.clock - p.born
+        const proj = p.world.clone().project(g.camera)
+        if (proj.z > 1) return ''
+        const x = (proj.x * 0.5 + 0.5) * w
+        const y = (-proj.y * 0.5 + 0.5) * h - age * 42
+        const alpha = Math.max(0, 1 - age / 0.88)
+        return `<span class="${p.crit ? 'crit' : ''}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;opacity:${alpha.toFixed(2)};color:${p.crit ? '#f3b742' : p.color}">${p.text}${p.crit ? '!' : ''}</span>`
+      }).join('')
+    } else if (dmgLayer.innerHTML) dmgLayer.innerHTML = ''
     if (g.mode !== 'play' || g.hidden) return
     if (g.wave >= 0) {
       const status = ui.querySelector<HTMLElement>('.combat-status')!

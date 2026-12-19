@@ -43,7 +43,11 @@ export function grounding(model: T.Object3D, rig: Rig) {
   const lastRoot = v()
   let focus = 0, bank = 0, pivot = 0, phase = 0, extension = 0
 
+  let descent = 0, compression = 0, compressionRate = 0, airborne = false
+
   function reset() {
+    descent = compression = compressionRate = 0
+    airborne = false
     focus = bank = pivot = phase = extension = 0
     lastRoot.copy(model.parent?.getWorldPosition(point) ?? root)
     gaze.identity()
@@ -135,12 +139,11 @@ export function grounding(model: T.Object3D, rig: Rig) {
         const radius = .115 + .155 * travel
         point.subVectors(anchor, goal).setY(0)
         const drift = point.length()
-        if (drift > radius) {
-          point.multiplyScalar(radius / drift)
-          anchor.copy(goal).add(point)
-        }
+        // Fade the constraint before its reach limit instead of sliding a locked anchor.
+        const driftRelease = smoothstep(drift, radius * .88, radius)
+        if (drift >= radius) leg.locked = false
         const trail = point.subVectors(anchor,hip).dot(forward)
-        release = Math.max(smoothstep(height,.015,.049), travel * smoothstep(-trail,.31,.49))
+        release = Math.max(driftRelease, smoothstep(height,.015,.049), travel * smoothstep(-trail,.31,.49))
         point.subVectors(anchor,goal).setY(0)
         goal.addScaledVector(point, 1 - release)
       }
@@ -173,7 +176,7 @@ export function grounding(model: T.Object3D, rig: Rig) {
       ceiling = Math.min(ceiling, goal.y + length - hip.y)
     }
     // WHY: Lower the shared pelvis only as far as the lower support leg needs to reach.
-    const dy = clamp(Math.min(rise + contact * terrain / limbs.length, ceiling), -.31 * contact, .28 * contact)
+    const dy = clamp(Math.min(rise + contact * (terrain / limbs.length - compression), ceiling), -.31 * contact, .28 * contact)
     model.position.y += dy
     stats.pelvis = dy
     for (const leg of limbs) stats[leg.side === 'L' ? 'errorL' : 'errorR'] = solve(leg, dy)
@@ -231,6 +234,20 @@ export function grounding(model: T.Object3D, rig: Rig) {
     else root.set(0, 0, 0)
     // WHY: Root travel comes from physics. Scale the authored foot sweep before capturing the stance.
     const velocity = point.subVectors(root, lastRoot).dot(forward) / Math.max(dt, .001)
+    // Capture real descent, so a seat transition or stationary hover has no impact.
+    const fall = (lastRoot.y - root.y) / Math.max(dt, .001)
+    if (contact < .1) {
+      airborne = true
+      descent = fall > 0 && fall < 12 ? fall : 0
+    } else if (airborne) {
+      airborne = false
+      compressionRate = reduced ? 0 : Math.min(1.42, descent * .29)
+    }
+    // Critical damping peaks about 70 ms after touchdown. IK keeps the soles fixed.
+    const decay = Math.exp(-14 * dt)
+    const rate = compressionRate + 14 * compression
+    compression = (compression + rate * dt) * decay
+    compressionRate = (compressionRate - 14 * rate * dt) * decay
     lastRoot.copy(root)
     const sweep = T.MathUtils.lerp(1.8, 4.82, smoothstep(stride, .57, .94))
     const stretch = velocity > .3 && velocity < 7 ? clamp(velocity / sweep - 1, -.35, .42) : 0

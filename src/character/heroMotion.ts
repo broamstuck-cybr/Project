@@ -114,8 +114,9 @@ function alignment(src: Rig, dst: Rig, from: string, to: string) {
 // Traverse bind space once, before the first mixer sample. A rotation key maps as
 // inverse(dstParent) * inverse(parentCorrection) * srcParent * q *
 // inverse(srcRest) * childCorrection * dstRest. This also works for a rotated
-// FBX root and different joint roll. Omit horizontal root motion: Rapier owns it.
+// FBX root and different joint roll. Rapier owns travel. Only the neutral rig carries local hip sway.
 function bindTake(state: State, { clip, rig: src }: Take, dst: Rig, mixer: T.AnimationMixer) {
+  const neutralTake = src.has('Anchor') && src.get('Hips')?.position.y === 1
   const source = new Map([...src].map(([id, j]) => [j.bone.name || j.bone.uuid, id]))
   const trackIds = new Set(clip.tracks.map(track => T.PropertyBinding.parseTrackName(track.name))
     .filter(binding => binding.propertyName === 'quaternion').map(binding => source.get(binding.nodeName)))
@@ -162,7 +163,8 @@ function bindTake(state: State, { clip, rig: src }: Take, dst: Rig, mixer: T.Ani
         p.fromArray(v, i)
         if (!tangent) p.sub(a.position)
         p.multiply(a.scale).applyQuaternion(a.parent)
-        p.set(0, p.y * heightRatio, 0).applyQuaternion(inv).divide(b.scale)
+        const sway = neutralTake && !cubic ? T.MathUtils.clamp(p.x, -.05, .05) : 0
+        p.set(sway, p.y, 0).multiplyScalar(heightRatio).applyQuaternion(inv).divide(b.scale)
         if (!tangent) p.add(b.position)
         p.toArray(v, i)
       }
@@ -176,13 +178,18 @@ function bindTake(state: State, { clip, rig: src }: Take, dst: Rig, mixer: T.Ani
   }
   if (!tracks.length || !(clip.duration > 0 && Number.isFinite(clip.duration))) throw Error('No compatible animation tracks: ' + state)
   const action = mixer.clipAction(new T.AnimationClip(state, clip.duration, tracks), proxy)
-  if (state !== 'Idle' && state !== 'Walk' && state !== 'Run') {
+  if (state === 'Jump' || state.startsWith('Skill')) {
     action.setLoop(T.LoopOnce, 1)
     action.clampWhenFinished = true
     if (state.startsWith('Skill')) action.setDuration(0.5)
   }
   const cycle = state === 'Walk' || state === 'Run' ? clip.duration : 0
-  return { state, action, channels, cycle, from: 0, weight: 0 }
+  const clavicles = neutralTake ? ['L', 'R'].flatMap(side => {
+    const id = 'Shoulder' + side, joint = dst.get(id)
+    if (!joint || trackIds.has(id)) return []
+    return [{ joint, sign: side === 'L' ? 1 : -1, inverse: joint.poseBasis.clone().invert() }]
+  }) : []
+  return { state, action, channels, cycle, clavicles, from: 0, weight: 0 }
 }
 
 type Motion = State | 'Attack'
@@ -210,6 +217,28 @@ export function heroMotion(rig: Rig, takes: Map<State, Take>) {
   const gait = { phase: 0, lead: 0, transfer: 0 }
   let cadenceHz = 0, stopped = 0, lookWeight = 1
   const relative = new T.Quaternion()
+  const shoulder = new T.Quaternion(), angles = new T.Euler()
+  // The neutral take has no clavicles. Drive optional destination joints on
+  // the same clock as the arms, including a paused impact or interrupted fade.
+  function shoulders(layer: (typeof layers)[number]) {
+    if (!layer.clavicles.length) return
+    const t = layer.action.time / layer.action.getClip().duration
+    const a = 2 * Math.PI * t
+    const strike = layer.state.startsWith('Skill')
+    const load = strike ? T.MathUtils.smoothstep(t, 0, .24) * (1 - T.MathUtils.smoothstep(t, .24, .49)) : 0
+    const release = strike ? T.MathUtils.smoothstep(t, .22, .48) * (1 - T.MathUtils.smoothstep(t, .5, .94)) : 0
+    const lift = layer.state === 'WeaponInspect' ? .046 * (1 - Math.cos(a))
+      : layer.state === 'Jump' ? .09 * Math.sin(Math.PI * t) : 0
+    for (const { joint, sign, inverse } of layer.clavicles) {
+      const swing = layer.cycle ? sign * Math.cos(a + .12) * (layer.state === 'Run' ? .074 : .041) : 0
+      const breath = strike || layer.cycle ? 0 : .018 * Math.sin(a - .54)
+      const drop = layer.state === 'Sit' ? -.056 : -.02
+      angles.set(0, (swing + release * .12 - load * .085) * layer.weight,
+        sign * (drop + breath + lift + load * .047 + release * .082) * layer.weight, 'YXZ')
+      shoulder.setFromEuler(angles).premultiply(inverse).multiply(joint.poseBasis)
+      joint.bone.quaternion.multiply(shoulder)
+    }
+  }
   function blendRotation(base: T.Quaternion, target: T.Quaternion, arc: T.Quaternion, weight: number) {
     if (weight >= 1 - 1e-7) {
       arc.identity()
@@ -309,6 +338,7 @@ export function heroMotion(rig: Rig, takes: Map<State, Take>) {
         if (arc) blendRotation(bone.quaternion, node.quaternion, arc, l.weight / sum)
         else bone.position.lerp(node.position, l.weight / sum)
       }
+      for (const layer of layers) if (layer.weight) shoulders(layer)
       return lift
     },
   }
