@@ -499,7 +499,7 @@ def regalia(s, side):
     for t in steps(4):
         rows.append([(s*(.16+.006*t)*sin(pi*a),.009+(.115+.006*t)*cos(pi*a),
                       .915+.043*t+.055*sin(pi*a)+.012*sin(2*pi*a))
-                     for a in steps(28)])
+                     for a in steps(22)])
     surface(rows,trim,hips,False)
     for row in (rows[0],rows[-1]):
         cable(row,.0026,hips)
@@ -558,7 +558,7 @@ for s, side in [(1, "R"), (-1, "L")]:
     # A fan of tapering S curves, with staggered tips and a second layer of flyaways.
     for i in range(11):
         rows = []
-        for t in steps(23):
+        for t in steps(19):
             a = i * 2.4
             length = (0.556 if jade else 0.505) + 0.066 * sin(a)
             x = s * (

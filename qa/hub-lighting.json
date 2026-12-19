@@ -1,5 +1,5 @@
 {
-  "build": "58d9c6b131ef2c9ca9e271ef102c7bf7e327609a05a0c0a46e5d05a5522e7f31",
+  "build": "0c130b8d15bfed65e5ad11f4d1c32e3ec58279634b90f94090f678e42d8cf021",
   "backend": "native-vulkan",
   "status": "passed",
   "width": 1280,
