@@ -1,10 +1,12 @@
 import { allCharacters, memberAt, selectCharacter } from './company.ts'
 import { collected, relics } from './equipment.ts'
 import type { Game } from './game.ts'
+import { recordWishCount } from './quests.ts'
 import { save, settings, store } from './state.ts'
 
 const SHOP_KEY = 'sanctuary.shop'
-type ShopStore = { owned: string[]; equippedStyle: string }
+type PullResult = { rarity: 3 | 4 | 5; nameVi: string; nameEn: string; rewardVi: string; rewardEn: string }
+type ShopStore = { owned: string[]; equippedStyle: string; pity: number; lastPulls: PullResult[] }
 
 const styles = [
   {
@@ -25,24 +27,35 @@ const styles = [
     currency: 'shards' as const,
     price: 2,
   },
+  {
+    id: 'harbor',
+    vi: 'Ấn Ký Hải Vân',
+    en: 'Sanctuary Seal',
+    descVi: 'Huy hiệu hoàng gia dành cho người giữ biển',
+    descEn: 'Royal seal of the coastal keepers',
+    currency: 'coins' as const,
+    price: 120,
+  },
 ] as const
 
 const tr = (en: string, vi: string) => (settings.Language === 'Tiếng Việt' ? vi : en)
 
 export function readShop(): ShopStore {
   try {
-    if (typeof localStorage === 'undefined') return { owned: [], equippedStyle: '' }
+    if (typeof localStorage === 'undefined') return { owned: [], equippedStyle: '', pity: 0, lastPulls: [] }
     const parsed: unknown = JSON.parse(localStorage.getItem(SHOP_KEY) ?? 'null')
     if (parsed && typeof parsed === 'object') {
       const rec = parsed as Partial<ShopStore>
       const owned = Array.isArray(rec.owned) ? rec.owned.filter((v): v is string => typeof v === 'string') : []
       const equippedStyle = typeof rec.equippedStyle === 'string' && owned.includes(rec.equippedStyle) ? rec.equippedStyle : ''
-      return { owned: [...new Set(owned)], equippedStyle }
+      const pity = typeof rec.pity === 'number' && Number.isFinite(rec.pity) ? Math.max(0, Math.floor(rec.pity)) : 0
+      const lastPulls = Array.isArray(rec.lastPulls) ? (rec.lastPulls.slice(0, 10) as PullResult[]) : []
+      return { owned: [...new Set(owned)], equippedStyle, pity, lastPulls }
     }
   } catch {
-    return { owned: [], equippedStyle: '' }
+    return { owned: [], equippedStyle: '', pity: 0, lastPulls: [] }
   }
-  return { owned: [], equippedStyle: '' }
+  return { owned: [], equippedStyle: '', pity: 0, lastPulls: [] }
 }
 
 function saveShop(data: ShopStore) {
@@ -68,6 +81,7 @@ const shopIcons = {
   stone: 'M12 2l7 6-3 12H8L5 8l7-6z M12 2v18',
   tome: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z M8 7h8 M8 11h6',
   shard: 'M12 2l4.5 7.5L22 12l-5.5 2.5L12 22l-4.5-7.5L2 12l5.5-2.5z',
+  gift: 'M20 12v10H4V12 M2 7h20v5H2z M12 22V7 M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
   sword: 'M14.5 17.5L3 6V3h3l11.5 11.5 M13 19l6-6',
   bow: 'M4 20L20 4 M4 4c5 0 10 3 13 8s3 8 3 8 M14 4h6v6',
   crown: 'M3 18h18l-1.5-9-4.5 4-3-6-3 6-4.5-4z',
@@ -76,12 +90,29 @@ const shopIcons = {
 const svg = (k: keyof typeof shopIcons) =>
   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${shopIcons[k]}"/></svg>`
 
+const bannerCrest = `<svg viewBox="0 0 180 70" class="wish-crest" aria-hidden="true">
+  <defs>
+    <linearGradient id="wishGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7e3a8"/>
+      <stop offset="50%" stop-color="#c9973e"/>
+      <stop offset="100%" stop-color="#2e66b8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="90" cy="35" r="28" fill="none" stroke="url(#wishGold)" stroke-width="1.3" stroke-dasharray="3 4"/>
+  <circle cx="90" cy="35" r="19" fill="rgba(46,102,184,0.12)" stroke="#b8893c" stroke-width="1.2"/>
+  <path d="M90 6 L96 29 L119 35 L96 41 L90 64 L84 41 L61 35 L84 29 Z" fill="url(#wishGold)"/>
+  <circle cx="34" cy="24" r="3" fill="#e7c578"/>
+  <circle cx="146" cy="46" r="3" fill="#3da7b0"/>
+  <path d="M20 35 L60 35 M120 35 L160 35" stroke="rgba(184,137,60,0.45)" stroke-width="1"/>
+</svg>`
+
 export function shopPanel(g: Game) {
-  const tab = Math.max(0, Math.min(2, g.tab || 0))
+  const tab = Math.max(0, Math.min(3, g.tab || 0))
   const tabs = [
     tr('Relics', 'Báu vật'),
-    tr('Upgrade Stones', 'Đá nâng cấp'),
-    tr('Heroes & Styles', 'Nhân vật & Trang phục'),
+    tr('Upgrades', 'Đá & Vũ khí'),
+    tr('Bundles', 'Gói & Trang phục'),
+    tr('Astral Wish', 'Triệu hồi'),
   ]
   const tabBar = tabs
     .map((label, i) => `<button data-action="shoptab${i}" class="${tab === i ? 'current' : ''}">${label}</button>`)
@@ -91,7 +122,7 @@ export function shopPanel(g: Game) {
   let listHtml = ''
 
   if (tab === 0) {
-    const relicCards = relics
+    listHtml = relics
       .map((r) => {
         const owned = collected(save, r)
         const price = 'zone' in r ? 75 : 110
@@ -109,25 +140,9 @@ export function shopPanel(g: Game) {
         </article>`
       })
       .join('')
-    const packAfford = save.coins >= 60
-    listHtml =
-      relicCards +
-      `<article class="shop-card">
-        <div class="shop-icon">${svg('shard')}</div>
-        <div class="shop-meta">
-          <strong>${tr('Star Shard Pack', 'Gói Mảnh Tinh Tú')}</strong>
-          <small>+2 ✧</small>
-        </div>
-        <div class="shop-act">
-          <button class="primary" data-action="shopbuy:shard-pack" ${packAfford ? '' : 'disabled'}>◈ 60</button>
-        </div>
-      </article>`
   } else if (tab === 1) {
     const rank = save.upgrades[g.active] ?? 0
     const maxed = rank >= 10
-    const stoneAfford = !maxed && save.coins >= 45
-    const xpAfford = save.coins >= 35
-    const tradeAfford = save.shards >= 1
     listHtml = `
       <article class="shop-card">
         <div class="shop-icon">${svg('stone')}</div>
@@ -136,7 +151,7 @@ export function shopPanel(g: Game) {
           <small>${tr('Active weapon', 'Vũ khí đang dùng')} · +${rank} → +${Math.min(10, rank + 1)}</small>
         </div>
         <div class="shop-act">
-          <button class="primary" data-action="shopbuy:stone" ${stoneAfford ? '' : 'disabled'}>${maxed ? tr('Max', 'Tối đa') : '◈ 45'}</button>
+          <button class="primary" data-action="shopbuy:stone" ${!maxed && save.coins >= 45 ? '' : 'disabled'}>${maxed ? tr('Max', 'Tối đa') : '◈ 45'}</button>
         </div>
       </article>
       <article class="shop-card">
@@ -146,7 +161,27 @@ export function shopPanel(g: Game) {
           <small>+150 XP (${tr('Current', 'Hiện có')}: ${save.xp})</small>
         </div>
         <div class="shop-act">
-          <button class="primary" data-action="shopbuy:xp" ${xpAfford ? '' : 'disabled'}>◈ 35</button>
+          <button class="primary" data-action="shopbuy:xp" ${save.coins >= 35 ? '' : 'disabled'}>◈ 35</button>
+        </div>
+      </article>
+      <article class="shop-card">
+        <div class="shop-icon">${svg('shard')}</div>
+        <div class="shop-meta">
+          <strong>${tr('Star Shard Pack', 'Gói Mảnh Tinh Tú')}</strong>
+          <small>+2 ✧</small>
+        </div>
+        <div class="shop-act">
+          <button class="primary" data-action="shopbuy:shard-pack" ${save.coins >= 60 ? '' : 'disabled'}>◈ 60</button>
+        </div>
+      </article>
+      <article class="shop-card">
+        <div class="shop-icon">${svg('crown')}</div>
+        <div class="shop-meta">
+          <strong>${tr('Constellation Crystal', 'Tinh Thể Mệnh Cung')}</strong>
+          <small>+1 ✧ · +120 XP</small>
+        </div>
+        <div class="shop-act">
+          <button class="primary" data-action="shopbuy:crystal" ${save.coins >= 90 ? '' : 'disabled'}>◈ 90</button>
         </div>
       </article>
       <article class="shop-card">
@@ -156,26 +191,21 @@ export function shopPanel(g: Game) {
           <small>1 ✧ → +25 ◈</small>
         </div>
         <div class="shop-act">
-          <button data-action="shopbuy:trade" ${tradeAfford ? '' : 'disabled'}>✧ 1</button>
+          <button data-action="shopbuy:trade" ${save.shards >= 1 ? '' : 'disabled'}>✧ 1</button>
         </div>
       </article>`
-  } else {
-    const heroCards = allCharacters()
-      .map(({ slot, index, entry, stars }) => {
-        const current = g.active === slot && memberAt(slot).name === entry.name
-        const roleLabel = slot ? tr('Bow', 'Cung') : tr('Melee', 'Cận chiến')
-        return `<article class="shop-card${current ? ' active-card' : ''}">
-          <div class="shop-icon">${svg(slot ? 'bow' : 'sword')}</div>
-          <div class="shop-meta">
-            <strong>${entry.name} <span class="star-tag">${stars}★</span></strong>
-            <small>${roleLabel} · ${tr(entry.traitEn, entry.traitVi)}</small>
-          </div>
-          <div class="shop-act">
-            <button class="${current ? 'current' : 'primary'}" data-action="shopdeploy:${slot}:${index}">${current ? tr('Active', 'Đang chọn') : tr('Deploy', 'Ra sân')}</button>
-          </div>
-        </article>`
-      })
-      .join('')
+  } else if (tab === 2) {
+    const giftClaimed = data.owned.includes('bundle:welcome')
+    const bundleCard = `<article class="shop-card active-card">
+      <div class="shop-icon">${svg('gift')}</div>
+      <div class="shop-meta">
+        <strong>${tr('Sanctuary Welcome Chest', 'Rương Khởi Hành Hải Vân')}</strong>
+        <small>${giftClaimed ? tr('Already claimed', 'Đã nhận quà') : '+120 ◈ · +2 ✧'}</small>
+      </div>
+      <div class="shop-act">
+        <button class="${giftClaimed ? 'shop-owned' : 'primary'}" data-action="shopbuy:welcome" ${giftClaimed ? 'disabled' : ''}>${giftClaimed ? tr('Claimed', 'Đã nhận') : tr('Free', 'Miễn phí')}</button>
+      </div>
+    </article>`
     const styleCards = styles
       .map((s) => {
         const owned = data.owned.includes(s.id)
@@ -197,7 +227,47 @@ export function shopPanel(g: Game) {
         </article>`
       })
       .join('')
-    listHtml = heroCards + styleCards
+    const heroCards = allCharacters()
+      .map(({ slot, index, entry, stars }) => {
+        const current = g.active === slot && memberAt(slot).name === entry.name
+        const roleLabel = slot ? tr('Bow', 'Cung') : tr('Melee', 'Cận chiến')
+        return `<article class="shop-card${current ? ' active-card' : ''}">
+          <div class="shop-icon">${svg(slot ? 'bow' : 'sword')}</div>
+          <div class="shop-meta">
+            <strong>${entry.name} <span class="star-tag">${stars}★</span></strong>
+            <small>${roleLabel} · ${tr(entry.traitEn, entry.traitVi)}</small>
+          </div>
+          <div class="shop-act">
+            <button class="${current ? 'current' : 'primary'}" data-action="shopdeploy:${slot}:${index}">${current ? tr('Active', 'Đang chọn') : tr('Deploy', 'Ra sân')}</button>
+          </div>
+        </article>`
+      })
+      .join('')
+    listHtml = bundleCard + styleCards + heroCards
+  } else {
+    const pulls = data.lastPulls.length
+      ? `<div class="wish-results">${data.lastPulls
+          .map(
+            (p) => `<div class="wish-chip r${p.rarity}">
+              <small>${'★'.repeat(p.rarity)}</small>
+              <strong>${tr(p.nameEn, p.nameVi)}</strong>
+              <span>${tr(p.rewardEn, p.rewardVi)}</span>
+            </div>`,
+          )
+          .join('')}</div>`
+      : `<p class="wish-empty">${tr('Draw Astral Wishes to earn Shards, XP Tomes & featured 5★ echoes.', 'Thực hiện Triệu hồi Tinh Tú để nhận Mảnh, Sách XP và Dư Ảnh 5★.')}</p>`
+    listHtml = `<div class="wish-banner">
+      ${bannerCrest}
+      <div class="wish-title">
+        <span class="star-pill">5★ RATE UP</span>
+        <strong>${tr('Celestial Tide · Roxie & Lyra', 'Tinh Triều Hải Vân · Roxie & Lyra')}</strong>
+        <small>${tr('Pity counter', 'Bảo hiểm 5★')}: ${data.pity} / 10</small>
+      </div>
+      <div class="wish-actions">
+        <button data-action="shopwish:1" ${save.coins >= 30 ? '' : 'disabled'}>${tr('Wish ×1', 'Quay ×1')} · ◈ 30</button>
+        <button class="primary" data-action="shopwish:10" ${save.coins >= 270 ? '' : 'disabled'}>${tr('Wish ×10', 'Quay ×10')} · ◈ 270</button>
+      </div>
+    </div>${pulls}`
   }
 
   return `<div class="shop-shell">
@@ -205,14 +275,60 @@ export function shopPanel(g: Game) {
       <span>${tr('Balance', 'Tài sản')}</span>
       <strong>◈ ${save.coins} &nbsp; ✧ ${save.shards}</strong>
     </div>
-    <div class="tabs">${tabBar}</div>
+    <div class="tabs shop-tabs">${tabBar}</div>
     <div class="shop-list">${listHtml}</div>
   </div>`
 }
 
+function rollWish(data: ShopStore): PullResult {
+  data.pity += 1
+  const r = Math.random()
+  if (data.pity >= 10 || r < 0.08) {
+    data.pity = 0
+    const isRoxie = Math.random() < 0.5
+    save.shards += 2
+    save.xp += 120
+    return {
+      rarity: 5,
+      nameVi: isRoxie ? 'Dư Ảnh Roxie' : 'Dư Ảnh Lyra',
+      nameEn: isRoxie ? 'Roxie Echo' : 'Lyra Echo',
+      rewardVi: '+2 ✧ · +120 XP',
+      rewardEn: '+2 ✧ · +120 XP',
+    }
+  }
+  if (r < 0.34) {
+    save.shards += 1
+    save.xp += 60
+    return { rarity: 4, nameVi: 'Tinh Mảnh Cổ', nameEn: 'Astral Shard', rewardVi: '+1 ✧ · +60 XP', rewardEn: '+1 ✧ · +60 XP' }
+  }
+  save.xp += 45
+  save.coins += 10
+  return { rarity: 3, nameVi: 'Cuộn Sao Nhỏ', nameEn: 'Star Scroll', rewardVi: '+45 XP · +10 ◈', rewardEn: '+45 XP · +10 ◈' }
+}
+
 export function handleShop(g: Game, id: string): boolean {
-  if (/^shoptab[012]$/.test(id)) {
+  if (/^shoptab[0123]$/.test(id)) {
     g.tab = +id.slice(-1)
+    g.paint()
+    return true
+  }
+  if (id === 'shopwish:1' || id === 'shopwish:10') {
+    const count = id.endsWith('10') ? 10 : 1
+    const cost = count === 10 ? 270 : 30
+    if (save.coins < cost) {
+      g.note(tr('Not enough coins', 'Chưa đủ xu'))
+      return true
+    }
+    save.coins -= cost
+    const data = readShop()
+    const results: PullResult[] = []
+    for (let i = 0; i < count; i++) results.push(rollWish(data))
+    data.lastPulls = results
+    saveShop(data)
+    recordWishCount(count)
+    store()
+    const best = Math.max(...results.map((x) => x.rarity))
+    g.note(tr(`Wished ×${count} · Best ${best}★`, `Đã triệu hồi ×${count} · Cao nhất ${best}★`))
     g.paint()
     return true
   }
@@ -232,16 +348,37 @@ export function handleShop(g: Game, id: string): boolean {
     if (!data.owned.includes(styleId)) return true
     data.equippedStyle = data.equippedStyle === styleId ? '' : styleId
     saveShop(data)
-    g.note(
-      data.equippedStyle
-        ? tr('Style equipped', 'Đã trang bị danh hiệu')
-        : tr('Style removed', 'Đã gỡ danh hiệu'),
-    )
+    g.note(data.equippedStyle ? tr('Style equipped', 'Đã trang bị danh hiệu') : tr('Style removed', 'Đã gỡ danh hiệu'))
     g.paint()
     return true
   }
   if (!id.startsWith('shopbuy:')) return false
   const item = id.slice(8)
+  if (item === 'welcome') {
+    const data = readShop()
+    if (data.owned.includes('bundle:welcome')) return true
+    data.owned.push('bundle:welcome')
+    save.coins += 120
+    save.shards += 2
+    saveShop(data)
+    store()
+    g.note('+120 ◈ · +2 ✧')
+    g.paint()
+    return true
+  }
+  if (item === 'crystal') {
+    if (save.coins < 90) {
+      g.note(tr('Not enough coins', 'Chưa đủ xu'))
+      return true
+    }
+    save.coins -= 90
+    save.shards += 1
+    save.xp += 120
+    store()
+    g.note('+1 ✧ · +120 XP')
+    g.paint()
+    return true
+  }
   if (item.startsWith('relic:')) {
     const relicId = item.slice(6)
     const relic = relics.find((r) => r.id === relicId)

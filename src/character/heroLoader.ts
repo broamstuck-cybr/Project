@@ -127,8 +127,32 @@ function heroDetail(type: Surface, pairedIris: boolean, range?: readonly [number
     diffuseColor.rgb *= 1. + heroGrain * ${type === 'skin' ? '.006' : '.058'};`
 }
 
+const skinLightNpr = /* glsl */`
+  ${skinLight}
+  #if NUM_DIR_LIGHTS > 0
+    float celNdotL = dot(normal, heroLight);
+    vec3 peachTint = mix(vec3(.96, .74, .69), vec3(1.03, .99, .97), smoothstep(-.16, .34, celNdotL));
+    reflectedLight.directDiffuse *= peachTint;
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.98, .79, .73) * (.075 + .05 * (1. - smoothstep(-.1, .45, celNdotL)));
+    reflectedLight.indirectSpecular += heroSunRaw * pow(heroEdge, 3.2) * .095;
+  #endif`
+
+const hairLightNpr = /* glsl */`
+  ${hairLight}
+  #if NUM_DIR_LIGHTS > 0
+    float ringBand = pow(max(0., 1. - abs(dot(hairT, hairH) - .18) * 3.1), 18.);
+    float crownRim = pow(heroEdge, 2.8) * smoothstep(-.2, .5, dot(normal, heroLight) + .35);
+    reflectedLight.directSpecular += heroSun * vec3(.96, .95, 1.04) * ringBand * .22;
+    reflectedLight.indirectSpecular += (diffuseColor.rgb * .35 + vec3(.28, .36, .52)) * crownRim * .18;
+  #endif`
+
+const eyeLightNpr = /* glsl */`
+  ${eyeLight}
+  // WHY: Keep anime irises vivid in shaded angles, inspired by StarRailNPRShader _EyeAlwaysLit (MIT).
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * .16;`
+
 const celestial = {
-  skin:.48, eye:.24, hair:.22, satin:.32, cloth:.28, brass:.24, emitter:.08, leather:.48
+  skin:.46, eye:.20, hair:.24, satin:.30, cloth:.28, brass:.22, emitter:.08, leather:.44
 } as const
 export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect, sapphire=false) {
   const type = heroSurface(m)
@@ -176,11 +200,15 @@ export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect, sa
       s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>\n${remap}\n${detailed ? heroDetail(type, pairedIris, range) : ''}`)
       if (!detailed) return
-      const light = type === 'skin' ? skinLight : type === 'hair' ? hairLight : type === 'eye' ? eyeLight : /* glsl */`
-        float clothSheen = pow(1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.), ${type === 'cloth' ? '3.' : '4.5'});
+      const light = type === 'skin' ? (sapphire ? skinLightNpr : skinLight)
+        : type === 'hair' ? (sapphire ? hairLightNpr : hairLight)
+        : type === 'eye' ? (sapphire ? eyeLightNpr : eyeLight) : /* glsl */`
+        float clothEdge = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
+        float clothSheen = pow(clothEdge, ${type === 'cloth' ? '3.' : '4.5'});
         vec3 fiberLight = .17 * diffuseColor.rgb + .41 * reflectedLight.indirectDiffuse;
         reflectedLight.indirectSpecular += fiberLight * clothSheen * (1. + .2 * heroGrain) *
-          ${type === 'satin' ? '.64' : type === 'leather' ? '.24' : '.39'};`
+          ${type === 'satin' ? (sapphire ? '.78' : '.64') : type === 'leather' ? '.24' : (sapphire ? '.52' : '.39')};
+        ${sapphire ? `reflectedLight.indirectSpecular += vec3(.92, .86, .74) * pow(clothEdge, 3.6) * ${type === 'satin' ? '.11' : '.07'};` : ''}`
       s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
         `#include <lights_fragment_end>\n{\n${light}\n}`)
     }

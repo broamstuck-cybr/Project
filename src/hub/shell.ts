@@ -4,9 +4,12 @@ import { defaults, moveFor, save, settings, store, level } from './state.ts'
 import { roster } from './cast.ts'
 import { canEnter, chapters, warningTime } from './campaign.ts'
 import schema from '../data/settings_schema.json'
+import rosterData from '../data/roster.json'
 import { allCharacters, companions, chosen, chooseCompanion, memberAt, selectCharacter, usesSpear } from './company.ts'
 import { equipmentPanel, handleEquipment } from './equipment-panel.ts'
 import { equippedBadgeTitle, handleShop, shopPanel } from './shop.ts'
+import { computeHeroStats, constellationWheelSvg, dossiers, unlockNextConstellation } from './lore.ts'
+import { commissionBoardHtml, handleQuest } from './quests.ts'
 import './shell.css'
 const shapes: Record<string, string> = {
   heroes: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 7a4 4 0 1 0 0.01 0 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
@@ -62,8 +65,8 @@ const compass = `<svg viewBox="0 0 120 120" class="compass" fill="none" stroke="
 <path fill="currentColor" fill-opacity=".85" d="M60 22 63 54 60 60 57 54Z"/></svg>`
 const silverwork = ''
 const engraving = (id: string) => icon(id)
-const corner = ''
-const seal = ''
+const corner = `<i class="filigree tl" aria-hidden="true"></i><i class="filigree tr" aria-hidden="true"></i><i class="filigree bl" aria-hidden="true"></i><i class="filigree br" aria-hidden="true"></i>`
+const seal = `<div class="crest-seal" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="26" stroke="#b8893c" stroke-width="1.2" stroke-dasharray="2 4"/><circle cx="32" cy="32" r="18" fill="rgba(46,102,184,0.08)" stroke="#b8893c" stroke-width="1.1"/><path d="M32 7 L36 28 L57 32 L36 36 L32 57 L28 36 L7 32 L28 28 Z" fill="#c9973e" stroke="#8b6221" stroke-width="1"/></svg></div>`
 
 const names: Record<string, string[]> = {
   play: ['Enter Sanctuary', 'Vào thánh địa'],
@@ -74,7 +77,7 @@ const names: Record<string, string[]> = {
   campaign: ['Campaign', 'Chiến dịch'],
   inventory: ['Inventory', 'Túi đồ'],
   shop: ['Shop', 'Cửa hàng'],
-  events: ['Observatory', 'Thiên văn'],
+  events: ['Commissions', 'Ủy thác'],
   forge: ['Forge & Shop', 'Rèn & mua'],
   photo: ['Photo', 'Chụp ảnh'],
   system: ['System', 'Hệ thống'],
@@ -217,39 +220,66 @@ const roleIcon = (index: number) => icon(index ? 'bow':'sword')
 function biography(g: Game) {
   const hero = roster[g.active]!
   const member = companions[g.active]![chosen[g.active]!]!
-  const tabs = ['Overview', 'Weapon', 'Skills', 'Team', 'Story']
-  const translated = ['Tổng quan', 'Vũ khí', 'Kỹ năng', 'Đội hình', 'Tiểu sử']
+  const dossier = dossiers[member.name]
+  const stats = computeHeroStats(g.active, member.name)
+  const tabs = ['Overview', 'Weapon', 'Talents', 'Constellation', 'Lore']
+  const translated = ['Tổng quan', 'Vũ khí', 'Thiên phú', 'Tinh hồn', 'Cốt truyện']
   const w = weaponName(g.active)
   const basic = moveFor(g.active, 0)
+  const nextConst = dossier.constellations[stats.constCount]
+  const constBtn = nextConst
+    ? `<button class="primary const-btn" data-action="unlockconst" ${save.shards >= nextConst.cost ? '' : 'disabled'}>${tr('Unlock ', 'Mở khóa ')}C${stats.constCount + 1} · ✧ ${nextConst.cost}</button>`
+    : `<span class="const-max">${tr('Max Constellation C6', 'Đã khai mở tối đa C6')}</span>`
   const details = [
-    row(tr('Level','Cấp'), level()) + row('XP', save.xp) +
-      row(tr('Basic attack','Đánh thường'), basic.damage) +
-      row(tr('Reach','Tầm đánh'), basic.reach.toFixed(1) + ' m'),
-    row(w,'+' + save.upgrades[g.active]) +
-      row(tr('Attack','Tấn công'), basic.damage) +
-      row(tr('Growth','Tăng trưởng'), hero.basic.growth * 10) + list(['inventory']),
+    `<div class="stat-grid">
+      <div class="stat-cell"><small>HP</small><strong>${stats.hp.toLocaleString()}</strong></div>
+      <div class="stat-cell"><small>${tr('ATK', 'Tấn công')}</small><strong>${stats.atk}</strong></div>
+      <div class="stat-cell"><small>${tr('DEF', 'Phòng ngự')}</small><strong>${stats.def}</strong></div>
+      <div class="stat-cell"><small>${tr('CRIT Rate', 'Tỷ lệ BK')}</small><strong>${stats.critRate}%</strong></div>
+      <div class="stat-cell"><small>${tr('CRIT DMG', 'ST BK')}</small><strong>${stats.critDmg}%</strong></div>
+      <div class="stat-cell"><small>${tr('Energy', 'Nạp NL')}</small><strong>${stats.energy}%</strong></div>
+    </div>
+    ${row(tr('Level', 'Cấp độ'), `${level()} · ${save.xp} XP`)}
+    ${row(tr('Basic attack', 'Đánh thường'), `${basic.damage} · ${basic.reach.toFixed(1)} m`)}
+    ${row(tr('Relic', 'Báu vật'), stats.relicLabel)}`,
+    row(w, '+' + save.upgrades[g.active]) +
+      row(tr('Basic damage', 'Sát thương thường'), basic.damage) +
+      row(tr('Attack reach', 'Tầm đánh'), basic.reach.toFixed(1) + ' m') +
+      row(tr('Growth / rank', 'Tăng mỗi cấp'), hero.basic.growth * 10) +
+      `<div class="inline-links">${list(['inventory', 'shop'])}</div>`,
     hero.skills.map((_, i) => {
       const move = moveFor(g.active, i + 1)
       return row(skillName(g.active,i+1) + ' · ' + 'QXER'[i], move.damage + ' ATK · ' + move.reach.toFixed(1) + ' m · ' + Number(move.cd.toFixed(2)) + ' s')
-    }).join(''),
-    companions.map((group,i) => row(roleName(i),group[chosen[i]!]!.name)).join(''),
-    tr(member.en,member.vi)
+    }).join('') +
+      `<div class="passive-box"><strong>${tr(dossier.passive.nameEn, dossier.passive.nameVi)}</strong><small>${tr(dossier.passive.descEn, dossier.passive.descVi)}</small></div>`,
+    `<div class="const-panel">
+      ${constellationWheelSvg(member.name, stats.constCount)}
+      <div class="const-info">
+        <strong>${tr('Constellation', 'Cung mệnh')} C${stats.constCount} / 6</strong>
+        <small>${nextConst ? tr(nextConst.nameEn, nextConst.nameVi) + ' — ' + tr(nextConst.descEn, nextConst.descVi) : tr('All six stars awakened.', 'Đã thắp sáng đủ 6 ngôi sao.')}</small>
+        ${constBtn}
+      </div>
+    </div>` +
+      companions.map((group,i) => row(roleName(i), group[chosen[i]!]!.name)).join(''),
+    `<blockquote class="hero-quote">${tr(dossier.quoteEn, dossier.quoteVi)}</blockquote>
+    <div class="lore-chapters">${(vi() ? dossier.storiesVi : dossier.storiesEn).map((p, i) => `<p><b>${['I', 'II', 'III'][i]}</b> ${p}</p>`).join('')}</div>`,
   ]
   const roles = [1,0].map(i=>btn('hero'+i,roleIcon(i)+roleName(i),g.active===i?'current':'')).join('')
-  const members = companions[g.active]!.map((person,i) => btn('member'+i,icon('star')+person.name,i===chosen[g.active]?'current':'')).join('')
   const quickAll = g.wave < 0
     ? `<div class="roster-grid">${allCharacters().map(({ slot, index, entry, stars }) => {
         const selected = g.active === slot && chosen[slot] === index
+        const el = dossiers[entry.name]
         return `<button data-action="pickchar:${slot}:${index}" class="${selected ? 'current' : ''}">
-          ${roleIcon(slot)}<span>${entry.name}</span><b>${stars}★</b></button>`
+          <i class="el-dot" style="background:${el.color}"></i><span>${entry.name}</span><b>${stars}★</b></button>`
       }).join('')}</div>`
     : ''
   const styleRibbon = equippedBadgeTitle()
   return `${quickAll}<div class="switch">${roles}</div>
-    ${g.wave < 0 ? `<div class="switch members">${members}</div>` : ''}
-    <div class="hero-name"><h1>${member.name}</h1><small>${w}${styleRibbon ? ' · ' + styleRibbon : ''}</small></div>
-    <p class="trait">${tr(member.traitEn,member.traitVi)}</p>
-    <div class="tabs">${(vi()?translated:tabs).map((s,i)=>btn('tab'+i,icon(['heroes',g.active?'bow':'sword','events','outfit','story'][i]!)+s,g.tab===i?'current':'')).join('')}</div>
+    <div class="hero-name">
+      <div class="hero-title-row"><h1>${member.name}</h1><span class="el-badge" style="--el:${dossier.color}">${tr(dossier.elementEn, dossier.elementVi)}</span><span class="rarity-stars">${'★'.repeat(dossier.rarity)}</span></div>
+      <small>${w}${styleRibbon ? ' · ' + styleRibbon : ''} · ${tr(dossier.affiliationEn, dossier.affiliationVi)}</small>
+    </div>
+    <div class="tabs">${(vi()?translated:tabs).map((s,i)=>btn('tab'+i,icon(['heroes',g.active?'bow':'sword','events','star','story'][i]!)+s,g.tab===i?'current':'')).join('')}</div>
     <article>${details[g.tab]}</article>
     <div class="switch lens">${[tr('Full','Toàn thân'),tr('Upper','Thân trên'),tr('Face','Khuôn mặt')].map((s,i)=>btn('zoom'+i,icon(['full','upper','face'][i]!)+s)).join('')}${btn('pose',roleIcon(g.active)+(g.pose ? tr('Idle','Nghỉ') : tr('Weapon','Vũ khí')))}</div>
     <div class="roster-actions">${btn('play', icon('play') + tr('Deploy', 'Ra sân ngay'), 'primary')}${btn('shop', icon('shop') + name('shop'))}</div>`
@@ -346,8 +376,14 @@ function body(g: Game) {
   const action = (id: string, s: string) => btn(id, s, 'primary')
   const who = roster[g.active]!
   switch (g.mode) {
-    case 'system':
-      return `<div class="profile">${compass}<div><h1>Traveler</h1><small>${tr('Lv.','Cấp')} ${level()} · ${save.xp} XP</small></div></div>${rule}<div class="grid">${list(['heroes', 'inventory', 'shop', 'campaign', 'map', 'time', 'photo', 'events', 'settings', 'title'])}</div>${currency}`
+    case 'system': {
+      const styleRibbon = equippedBadgeTitle()
+      const curLv = level()
+      const prevXp = curLv > 1 ? (rosterData.progression[curLv - 2] ?? 0) : 0
+      const nextXp = rosterData.progression[curLv - 1] ?? (prevXp + 1000)
+      const xpPct = Math.max(0, Math.min(100, Math.round(((save.xp - prevXp) / Math.max(1, nextXp - prevXp)) * 100)))
+      return `<div class="profile">${compass}<div class="profile-meta"><h1>Traveler</h1><small>${tr('AR / Lv.','Cấp')} ${level()} · ${save.xp} XP${styleRibbon ? ' · ' + styleRibbon : ''}</small><div class="xp-bar"><span style="width:${xpPct}%"></span></div></div></div>${rule}<div class="grid">${list(['heroes', 'inventory', 'shop', 'campaign', 'map', 'time', 'photo', 'events', 'settings', 'title'])}</div>${currency}`
+    }
     case 'shop':
       return shopPanel(g)
     case 'settings':
@@ -363,13 +399,9 @@ function body(g: Game) {
     case 'events': {
       const visit=visitAt(g.hour), i=zones.findIndex(z=>z.id===visit.place)
       return (
-        row(tr('Tide journal','Nhật ký thủy triều'),stamps.size+' / 4')+
-        row(vi()?visit.vi:visit.en,visit.start+'h – '+visit.end+'h')+
-        btn('zone'+i,(stamps.has(visit.id)?'✓  ':tr('Travel to ','Đến '))+zone(i))+
-
-        row(tr('Places visited', 'Địa điểm đã đến'), save.found.length + ' / 7') +
-        row(tr('Victories', 'Chiến thắng'), save.clears) +
-        list(['map', 'campaign'])
+        `<div class="tide-strip"><div><strong>${tr('Tide journal','Nhật ký thủy triều')} (${stamps.size}/4)</strong><small>${vi()?visit.vi:visit.en} · ${visit.start}h–${visit.end}h</small></div>${btn('zone'+i,(stamps.has(visit.id)?'✓ ':tr('Go ','Đến '))+zone(i))}</div>` +
+        commissionBoardHtml() +
+        `<div class="inline-links">${list(['map', 'campaign', 'shop'])}</div>`
       )
     }
     case 'inventory':
@@ -469,10 +501,11 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     if (m === 'title') {
       const strip = allCharacters().map(({ slot, index, entry, stars }) => {
         const current = g.active === slot && chosen[slot] === index
+        const el = dossiers[entry.name]
         return `<button data-action="pickchar:${slot}:${index}" class="${current ? 'current' : ''}">
-          ${roleIcon(slot)}<span>${entry.name}</span>${stars === 5 ? '<b>5★</b>' : ''}</button>`
+          <i class="el-dot" style="background:${el.color}"></i><span>${entry.name}</span>${stars === 5 ? '<b>5★</b>' : ''}</button>`
       }).join('')
-      ui.innerHTML = `<section class="title">${seal}<small>${tr('COASTAL', 'THÁNH ĐỊA')}</small><h1>${tr('Sanctuary', 'Hải Vân')}</h1>${rule}<div class="title-roster-label">${tr('Choose hero', 'Chọn nhân vật')}</div><div class="title-roster">${strip}</div>${btn('play', engraving('system') + name('play'), 'primary')}${list(['heroes', 'time', 'settings'])}</section>`
+      ui.innerHTML = `<section class="title">${corner}${seal}<small>${tr('COASTAL', 'THÁNH ĐỊA')}</small><h1>${tr('Sanctuary', 'Hải Vân')}</h1>${rule}<div class="title-roster-label">${tr('Choose hero', 'Chọn nhân vật')}</div><div class="title-roster">${strip}</div>${btn('play', engraving('system') + name('play'), 'primary')}${list(['heroes', 'time', 'settings'])}</section>`
       return
     }
     if (m === 'sit') {
@@ -486,7 +519,7 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       ui.innerHTML = hud + skills(g)
       return
     }
-    ui.innerHTML = `<section class="glass ${m}">${corner}${corner}${exit}<header>${engraving(m)}${name(m)}</header>${body(g)}</section>`
+    ui.innerHTML = `<section class="glass ${m}">${corner}${exit}<header>${engraving(m)}${name(m)}</header>${body(g)}</section>`
   }
   const paint = () => {
     const focused = document.activeElement as HTMLElement | null
@@ -510,6 +543,11 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     sound()
     if (handleEquipment(g,id)) return
     if (handleShop(g,id)) return
+    if (handleQuest(g,id)) return
+    if (id === 'unlockconst') {
+      unlockNextConstellation(g, memberAt(g.active).name)
+      return
+    }
     if (id.startsWith('pickchar:')) {
       const [, slotStr, idxStr] = id.split(':')
       selectCharacter(g, Number(slotStr), Number(idxStr), false)

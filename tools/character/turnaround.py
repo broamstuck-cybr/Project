@@ -14,7 +14,12 @@ for obj in list(scene.objects):
         copy = bpy.data.objects.new("View", data)
         scene.collection.objects.link(copy)
         scale = 3.18 if i == 3 else 1
-        data.transform(Matrix.Translation(((i-1.5)*0.86,0,0.9)) @ Matrix.Scale(scale,4)
+        center = (i-1.5)*0.86
+        if not jade and i < 3:
+            # Keep the wide bell silhouettes inside their own panels.
+            center = -1.33 + .875*i
+            scale = .81
+        data.transform(Matrix.Translation((center,0,0.9)) @ Matrix.Scale(scale,4)
                        @ Matrix.Rotation(angle,4,"Z") @ Matrix.Translation((0,0,-1.56 if i==3 else -0.9))
                        @ obj.matrix_world)
         if i == 3:
@@ -39,15 +44,15 @@ for loc, energy, color in [((-2,-4,4),390,(1,0.91,0.8)),((3,-3,2),250,(0.8,0.92,
 bpy.ops.object.camera_add(location=(0,-6,0.9),rotation=(pi/2,0,0))
 cam = scene.camera = bpy.context.object
 cam.data.type = "ORTHO"
-cam.data.ortho_scale = 3.44
+cam.data.ortho_scale = 3.44 if jade else 3.54
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 4
 scene.cycles.use_denoising = True
 scene.cycles.max_bounces = 3
-scene.render.resolution_x = 1024
-scene.render.resolution_y = 576
+scene.render.resolution_x = 1280 if not jade else 1024
+scene.render.resolution_y = 720 if not jade else 576
 scene.render.resolution_percentage = 100
-shots = root / ".cache/astra-v2"
+shots = root / (".cache/astra-v2" if jade else ".cache/astra-v3")
 shots.mkdir(parents=True,exist_ok=True)
-scene.render.filepath = str(shots / (("lyra" if jade else "roxie-v2")+"-turnaround.png"))
+scene.render.filepath = str(shots / (("lyra" if jade else "roxie-aaa")+"-turnaround.png"))
 bpy.ops.render.render(write_still=True)

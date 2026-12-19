@@ -47,21 +47,21 @@
   gap: 8px;
 }
 .relic-roles button, .relic-ops button {
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--silver);
+  background: rgba(24, 39, 53, 0.04);
+  color: var(--fg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .relic-roles button { text-align: start; justify-content: flex-start; line-height: 1.35 }
 .relic-roles button[aria-pressed="true"] {
-  background: rgba(230, 190, 130, 0.14);
+  background: linear-gradient(135deg, rgba(231, 197, 120, 0.28), rgba(29, 111, 121, 0.09));
   border-color: var(--gold);
-  color: var(--light);
+  color: var(--fg);
 }
 .relics button b {
   display: block;
-  color: var(--mist);
-  font: 400 .85em/1.5 system-ui, sans-serif;
+  color: var(--gold-deep);
+  font: 500 .85em/1.5 system-ui, sans-serif;
 }
 .relic-roles button:hover, .relic-ops button:enabled:hover { box-shadow: inset 0 -2px var(--gold) }
 .relic-grid {
@@ -74,16 +74,16 @@
   isolation: isolate;
   aspect-ratio: 1;
   padding: 10%;
-  background: radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--tint) 32%,transparent),transparent 80%), #0e191c80;
-  border: 1px solid color-mix(in srgb,var(--tint) 58%,transparent);
-  border-radius: 5px;
-  box-shadow: inset 0 1px 2px #ffffff24, inset 0 -2px #0004;
+  background: radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--tint) 38%,#fffdf7),rgba(249,244,234,0.9) 82%);
+  border: 1.5px solid color-mix(in srgb,var(--tint) 65%,var(--gold));
+  border-radius: 8px;
+  box-shadow: inset 0 1px 3px rgba(255,255,255,0.85), 0 3px 10px rgba(24,39,53,0.1);
 }
-.relic-grid button.missing { background: #0003; box-shadow: inset 0 2px 6px #0006; border-color: var(--line) }
-.relic-grid .missing .jewel { opacity: .44; filter: saturate(.65) }
+.relic-grid button.missing { background: rgba(24,39,53,0.06); box-shadow: inset 0 2px 5px rgba(24,39,53,0.08); border-color: var(--line) }
+.relic-grid .missing .jewel { opacity: .44; filter: saturate(.45) }
 .relic-grid button[aria-pressed="true"] {
-  border-color: var(--light);
-  box-shadow: inset 0 -3px var(--tint), 0 0 10px color-mix(in srgb,var(--tint) 28%,transparent);
+  border-color: var(--gold-deep);
+  box-shadow: inset 0 -3px var(--tint), 0 0 12px color-mix(in srgb,var(--tint) 32%,transparent);
 }
 .relic-grid button::before {
   content: '';
@@ -112,12 +112,12 @@
   place-items: center;
   width: 1.6em;
   height: 1.6em;
-  background: var(--dark);
+  background: #182735;
   border-radius: 6px 0 0;
-  color: var(--light);
+  color: #f7e6bf;
   font-size: .76em;
 }
-.relic-grid span svg:not(.jewel) { width: 1.15em; height: 1.15em; color: var(--silver) }
+.relic-grid span svg:not(.jewel) { width: 1.15em; height: 1.15em; color: #f7e6bf }
 .relic-focus {
   display: grid;
   grid-template-columns: 29% 1fr;
@@ -125,7 +125,7 @@
   gap: 1.22em;
   padding: 1.16em .14em;
   min-height: 9.6em;
-  background: radial-gradient(ellipse at 10% 50%, color-mix(in srgb, var(--tint) 13%, transparent), transparent 72%);
+  background: radial-gradient(ellipse at 10% 50%, color-mix(in srgb, var(--tint) 18%, transparent), transparent 72%);
   border-block: 1px solid var(--line);
 }
 .relic-dial {
@@ -134,35 +134,35 @@
   aspect-ratio: 1;
   border-radius: 50%;
   padding: 12%;
-  border: 1px solid var(--gold);
-  outline: 1px dashed color-mix(in srgb, var(--tint) 70%, transparent);
+  border: 1.5px solid var(--gold);
+  outline: 1px dashed color-mix(in srgb, var(--tint) 75%, var(--gold));
   outline-offset: -6px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--tint) 32%, transparent), transparent 68%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tint) 34%, #fffaf0), rgba(249,244,234,0.6) 68%);
 }
 .relic-focus h2 {
   font-size: 1.42em;
   line-height: 1.2;
-  font-weight: 500;
-  color: var(--light);
+  font-weight: 600;
+  color: var(--fg);
   margin: .15em 0 .35em;
 }
-.relic-focus small { color: var(--tint); text-transform: uppercase; letter-spacing: .1em }
-.relic-focus p { margin: .16em 0; color: var(--light); line-height: 1.4 }
-.relic-focus p + p { font-size: .92em; color: var(--silver) }
+.relic-focus small { color: var(--jade); text-transform: uppercase; letter-spacing: .1em }
+.relic-focus p { margin: .16em 0; color: var(--fg); line-height: 1.4 }
+.relic-focus p + p { font-size: .92em; color: var(--fg-muted) }
 .relic-ops { margin-top: 1.1em; align-items: stretch }
 .relic-ops button { flex: 1; min-height: 3.8em }
 .relic-ops .relic-gold {
-  color: var(--dark);
-  background: #efe2c6;
-  border: 1px solid #f5e9d0;
-  border-radius: 8px;
+  color: #182735;
+  background: linear-gradient(135deg, #f7e3a8 0%, #dfc075 100%);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
   text-shadow: none;
-  font-weight: 600;
+  font-weight: 700;
 }
-.relic-ops .relic-gold:enabled:hover { background: var(--light) }
-.relic-ops button:disabled { opacity: .72 }
-.relic-ops button:disabled b { color: #ffbb94 }
-.relic-ops p { margin: 0 auto; color: var(--silver) }
+.relic-ops .relic-gold:enabled:hover { background: #fff0c6 }
+.relic-ops button:disabled { opacity: .62 }
+.relic-ops button:disabled b { color: #9c4a32 }
+.relic-ops p { margin: 0 auto; color: var(--fg-muted) }
 @media (max-width: 440px) {
   .relic-grid { gap: 6px }
   .relic-focus { gap: 1em }

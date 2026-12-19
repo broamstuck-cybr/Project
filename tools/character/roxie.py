@@ -24,10 +24,158 @@ for obj in list(scene.objects):
     if obj.type == "MESH" and obj not in (face, body, hair):
         bpy.data.objects.remove(obj, do_unlink=True)
 face.data.shape_keys.key_blocks["target_1"].name = "Blink"
+import numpy as np
+from math import atan2
+
+# Paint in display RGB, with v=0 at the lower hem. Pack the encoded bytes
+# before deleting the temporary file so glTF can reuse the JPEG stream.
+v, u = np.mgrid[0:1024, 0:1024].astype("f") / 1023
+
+
+def paint(name, rgb, data=False):
+    img = bpy.data.images.new(name, 1024, 1024, alpha=False)
+    img.colorspace_settings.name = "Non-Color" if data else "sRGB"
+    rgba = np.ones((1024, 1024, 4), dtype="f")
+    rgba[:, :, :3] = np.clip(rgb / 255, 0, 1)
+    img.pixels.foreach_set(rgba.ravel())
+    with TemporaryDirectory() as folder:
+        img.filepath_raw = str(Path(folder) / (name + ".jpg"))
+        img.file_format = "JPEG"
+        img.save(quality=70 if data or name == "Indigo grain" else 86)
+        img.pack()
+    return img
+
+
+def mix(base, tint, mask):
+    return base + np.clip(mask, 0, 1)[..., None] * (np.array(tint) - base)
+
+
+def ramp(t, *colors):
+    return np.stack([np.interp(t, np.linspace(0, 1, len(colors)), c)
+                     for c in zip(*colors)], axis=-1).astype("f")
+
+
+def glow(x, y, rx, ry):
+    return np.exp(-((x/rx)**2 + (y/ry)**2))
+
+
+def star(x, y, size):
+    return np.clip((size - (np.sqrt(abs(x)*1.55) + np.sqrt(abs(y)))**2)*550, 0, 1)
+
+
+def texture(m, img):
+    tree = m.node_tree
+    node = tree.nodes.new("ShaderNodeTexImage")
+    node.image = img
+    p = tree.nodes.get("Principled BSDF").inputs
+    tree.links.new(node.outputs["Color"], p["Base Color"])
+    return node, p
+
+
+def portrait(m):
+    p = m.node_tree.nodes.get("Principled BSDF").inputs
+    if "Iris" in m.name:
+        x = (u % .5 - .25) / .151
+        y = (v - .505) / .318
+        r = np.hypot(x, y)
+        a = np.arctan2(y, x)
+        rgb = ramp(v, (255,197,64), (255,225,110), (198,96,19), (75,30,34), (40,20,39))
+        rgb += ((9*np.sin(39*a+3*r)+6*np.sin(73*a))*np.exp(-((r-.65)/.21)**2))[...,None]
+        rgb = mix(rgb, (255,214,92), .68*np.exp(-((r-.52)/.045)**2))
+        rgb = mix(rgb, (55,23,38), np.maximum((r-.79)*7, (.48-np.hypot(x*1.23,y-.09))*16))
+        rgb = mix(rgb, (255,236,155), star(x,y-.03,.33)+.75*star(x-.43,y+.47,.18))
+        for dx,dy,radius in [(-.38,.39,.155),(-.13,.55,.062)]:
+            rgb = mix(rgb, (255,255,249), (radius-np.hypot(x-dx,y-dy))*60)
+        node,p = texture(m, paint("Honey", rgb))
+        m.node_tree.links.new(node.outputs[0], p["Emission Color"])
+        p["Emission Strength"].default_value = .18
+    elif "Face_00_SKIN" in m.name:
+        img = p["Base Color"].links[0].from_node.image
+        img.scale(1024,1024)
+        pixels = np.empty((1024,1024,4),dtype="f")
+        img.pixels.foreach_get(pixels.ravel())
+        rgb = pixels[:,:,:3]*255
+        x = abs(u-.5)
+        rgb = mix(rgb, (255,120,133), .36*glow(x-.151,v-.353,.071,.034))
+        rgb = mix(rgb, (215,74,98), .62*glow(x,v-.251-.004*(x/.04)**2,.043,.012))
+        rgb = mix(rgb, (156,74,89), .19*glow(x-.13,v-.535,.085,.03))
+        texture(m, paint("Rose porcelain",rgb))
+        for link in list(p["Normal"].links):
+            m.node_tree.links.remove(link)
+    elif any(k in m.name for k in ("Eyeline", "Eyelash", "Brow")):
+        node = p["Base Color"].links[0].from_node
+        if node.type == "TEX_IMAGE":
+            img = node.image
+            pixels = np.empty((img.size[1],img.size[0],4),dtype="f")
+            img.pixels.foreach_get(pixels.ravel())
+            pixels[:,:,:3] *= (.67,.55,.73)
+            img.pixels.foreach_set(pixels.ravel())
+            img.pack()
+
+
+def couture():
+    waves = np.sin(tau*(u*4+.12*np.sin(7*v)))
+    weave = np.cos(tau*12*u) + np.cos(tau*16*v)
+    damask = np.exp(-((abs(weave)-.25)/.115)**2)
+    thread = np.sin(tau*192*u)*np.sin(tau*208*v)
+    scallop = .061+.032*np.cos(tau*6*u)
+    lace = np.exp(-((v-scallop)/.0035)**2)
+    lace += np.exp(-((v-scallop-.011)/.002)**2)
+    lace += (np.cos(tau*96*u)>.1)*np.exp(-((v-.017)/.004)**2)
+    border = np.exp(-((v-.008)/.005)**2)+np.exp(-((v-.984)/.005)**2)
+    sky = np.zeros_like(v)
+    for i in range(6):
+        x = u-(i+.5)/6
+        y = v-.15-.055*(i%2)
+        sky += star(x,y,.05)+.36*glow(x,y,.024,.034)
+        sky += star(x-.058,y-.072,.018)
+        sky += np.exp(-((y-1.24*x)/.0018)**2)*((x>0)&(x<.058))
+        if i%2:
+            sky += (np.hypot(x,y-.134)<.031)&(np.hypot(x-.011,y-.142)>.027)
+    gilt = ramp(.5+.5*np.sin(47*u+12*v), (186,109,42),(255,212,126),(255,250,204))
+    for m, stops in [
+        (blue, [(19,64,145),(30,75,157),(14,35,91),(9,13,46)]),
+        (trim, [(55,154,211),(29,99,188),(29,55,126),(14,21,67)]),
+        (silk, [(47,103,194),(65,188,220),(148,240,232),(255,237,211)]),
+        (mist, [(106,187,225),(175,239,243),(250,248,238),(255,229,196)])]:
+        satin = m in (blue,trim)
+        rgb = ramp(v,*stops)
+        rgb += (waves*7+waves**8*10+thread*2+damask*(13 if satin else 4))[...,None]
+        ornament = sky+border+lace
+        if satin:
+            vine = abs((u*4)%1-.5)-.34*np.sin(pi*v)**2
+            ornament += .78*np.exp(-(vine/.012)**2)+star(u-.5,v-.57,.095)
+        texture(m,paint(m.name,mix(rgb,gilt,ornament)))
+    rough = np.clip(103+damask*29+thread*2-42*(border+lace+sky),48,155)
+    orm = paint("Silk weave",np.stack([np.full_like(v,255),rough,np.zeros_like(v)],-1),True)
+    for m in (blue,trim):
+        tree = m.node_tree
+        tex = tree.nodes.new("ShaderNodeTexImage")
+        tex.image = orm
+        split = tree.nodes.new("ShaderNodeSeparateColor")
+        tree.links.new(tex.outputs[0],split.inputs[0])
+        tree.links.new(split.outputs[1],tree.nodes["Principled BSDF"].inputs["Roughness"])
+    strand = u+.003*np.sin(8*v+18*u)
+    streak = sum(a*np.sin(tau*f*strand) for a,f in [(6,9),(7,27),(4,87),(3,156)])
+    rgb = ramp(v,(180,172,220),(221,215,242),(255,244,232),(235,229,245),(157,148,185))
+    rgb += (streak+22*np.exp(-((v-.69-.024*waves)/.055)**2))[...,None]
+    texture(pearl,paint("Pearl strands",rgb))
+    texture(ash,paint("Violet strands",rgb*(.77,.77,.88)))
+    texture(skin,paint("Porcelain",ramp(v,(255,206,184),(255,216,196),(255,205,188))))
+    texture(gold,paint("Chased gold",ramp(.5+.5*np.cos(tau*u+waves*.3),
+            (188,107,44),(250,189,88),(255,240,185))))
+    texture(sole,paint("Indigo grain",ramp(v,(27,20,56),(66,45,88),(30,24,60))+thread[...,None]*1.5))
+    node,p = texture(gem,paint("Glacial sapphire",ramp(v,(114,255,255),(12,169,255),
+                      (23,57,191),(135,244,255))+waves[...,None]*16))
+    gem.node_tree.links.new(node.outputs[0],p["Emission Color"])
+    p["Emission Strength"].default_value = .65
+
+
 for m in face.data.materials:
     m["sanctuarySurface"] = "eye" if "Eye" in m.name else "skin"
-    if "Iris" in m.name:
-        import numpy as np
+    if not jade:
+        portrait(m)
+    elif "Iris" in m.name:
 
         img = next(
             n.image
@@ -83,6 +231,9 @@ if jade:
     pearl = mat("Silver", "hair", (0.85, 0.95, 0.92))
     ash = mat("Sage", "hair", (0.39, 0.648, 0.566))
     sole = mat("Jade sandals", "leather", (0.012, 0.072, 0.058))
+else:
+    gem = mat("Tideheart","emitter",(.1,.5,1),.17,.18)
+    couture()
 for i in range(len(hair.data.materials)):
     hair.data.materials[i] = pearl
 bm = bmesh.new()
@@ -153,6 +304,14 @@ for f in bm.faces:
         f.material_index = 3 if z < 1.155 or z > 1.255 else 2 if z < 1.169 else 1
     else:
         f.material_index = 0
+    if not jade and f.material_index in (1,2,3):
+        uv = bm.loops.layers.uv.active
+        for corner in f.loops:
+            px,py,pz = corner.vert.co
+            a = atan2(px,py)/tau
+            if y<0 and x*px<0:
+                a += 1 if x>0 else -1
+            corner[uv].uv = (.5+2*a,(pz-1.145)/.121 if z>1 else (pz-.802)/.182)
     f.smooth = True
 for v in bm.verts:
     x, y, z = v.co
@@ -169,6 +328,27 @@ bm.free()
 if body.data.has_custom_normals:
     body.data.attributes.remove(body.data.attributes["custom_normal"])
 body.data.update()
+if not jade:
+    # Average coincident normals without welding across the Blink morph boundary.
+    groups = {}
+    for obj in (face,body):
+        for vertex in obj.data.vertices:
+            if 1.28 < vertex.co.z < 1.55:
+                key = tuple(round(c,4) for c in vertex.co)
+                groups.setdefault(key,[]).append((obj,vertex.index))
+    for obj in (face,body):
+        normals = [n.vector.copy() for n in obj.data.corner_normals]
+        shared = {}
+        for group in groups.values():
+            if len(group)>1:
+                normal = sum((o.data.vertices[i].normal for o,i in group),V()).normalized()
+                for owner,i in group:
+                    if owner == obj:
+                        shared[i] = normal
+        for loop in obj.data.loops:
+            if loop.vertex_index in shared:
+                normals[loop.index] = shared[loop.vertex_index]
+        obj.data.normals_split_custom_set(normals)
 head = "J_Bip_C_Head"
 hips = "J_Bip_C_Hips"
 chest = "J_Bip_C_UpperChest"
@@ -230,6 +410,7 @@ faces = []
 materials = []
 indices = []
 weights = []
+uvs = []
 
 
 def surface(rows, m, bone, loop=True):
@@ -246,6 +427,11 @@ def surface(rows, m, bone, loop=True):
                 b = k + (j + 1) % n
                 faces.append((a - n, b - n, b, a))
                 indices.append(materials.index(m))
+                count = n if loop else n-1
+                top = 1-(i-1)/(len(rows)-1)
+                bottom = 1-i/(len(rows)-1)
+                uvs.extend([(j/count,top),((j+1)/count,top),
+                            ((j+1)/count,bottom),(j/count,bottom)])
 
 
 def cable(path, r, bone, m=gold, n=4):
@@ -280,7 +466,77 @@ def steps(n):
     return [i / n for i in range(n + 1)]
 
 
+def pendant(x, y, z, r, bone):
+    for k, material in [(1,gold),(.61,gem)]:
+        rows = []
+        for depth, width in [(-.16,.04),(0,1),(.32,.56),(.49,.025)]:
+            rows.append([(x+r*k*width*cos(j*pi/4)*(1 if j%2==0 else .43),
+                          y+r*(depth+.32*(material==gem)),
+                          z-r*k*width*sin(j*pi/4)*(1.42 if j%2==0 else .53))
+                         for j in range(8)])
+        surface(rows,material,bone)
+
+
+def regalia(s, side):
+    # Split laurel, suspended stars and slender drop earrings.
+    cable([(s*.117*sin(1.45*t),.122*cos(1.45*t),1.548+.059*sin(3*t))
+           for t in steps(24)],.0018,head)
+    for i in range(5):
+        t0 = .18+i*.119
+        rows = []
+        for t in steps(7):
+            a = 1.45*(t0+.19*t)
+            w = .007*sin(pi*t)+.0002
+            rows.append([(s*(.12+w*cos(j*pi/2))*sin(a),(.124+w*cos(j*pi/2))*cos(a),
+                          1.548+.059*sin(3*t0)+.032*t+.005*sin(pi*t)+w*sin(j*pi/2))
+                         for j in range(4)])
+        surface(rows,gold,head)
+    for x,y,z,r in [(.061,.104,1.558,.008),(.126,.066,1.418,.012)]:
+        cable([(s*(x-.006*(1-t)),y,z+.039*(1-t)) for t in steps(6)],.0014,head)
+        pendant(s*x,y,z,r,head)
+    # Curved double sash over the petal roots.
+    rows = []
+    for t in steps(4):
+        rows.append([(s*(.16+.006*t)*sin(pi*a),.009+(.115+.006*t)*cos(pi*a),
+                      .915+.043*t+.055*sin(pi*a)+.012*sin(2*pi*a))
+                     for a in steps(28)])
+    surface(rows,trim,hips,False)
+    for row in (rows[0],rows[-1]):
+        cable(row,.0026,hips)
+    for i in range(3):
+        a = .32+i*.23
+        x,y = s*.18*sin(a),.01+.141*cos(a)
+        z = .875+.021*i
+        cable([(s*(.16+.02*t)*sin(a),.009+(.118+.022*t)*cos(a),
+                (.936+.054*sin(a))*(1-t)+z*t) for t in steps(8)],.0017,hips)
+        pendant(x,y,z,.012-i*.001,hips)
+    for j in range(2):
+        cable([(s*(.011+.078*t),.141-.047*t**2,
+                1.207+.042*t+.014*sin(t*tau+j*pi)) for t in steps(22)],.0018,chest)
+    foot = "J_Bip_"+side+"_Foot"
+    for i in range(3):
+        surface([[(s*(.081+.014*t+.006*sin(pi*t)*cos(j*pi/3)),
+                   -.036-(.045+.009*i)*t+.009*sin(pi*t)*sin(j*pi/3),
+                   .147+(.082-.024*i)*t+.012*sin(pi*t))
+                  for j in range(6)] for t in steps(8)],gold if i!=1 else trim,foot)
+    pendant(s*.069,.011,.155,.012,foot)
+    # Tapered heel ferrule.
+    surface([[(s*.047+r*cos(j*pi/4),-.059+r*sin(j*pi/4),h)
+              for j in range(8)] for h,r in [(.002,.009),(.012,.009),(.068,.023)]],gold,foot)
+
+
 for s, side in [(1, "R"), (-1, "L")]:
+    if not jade:
+        regalia(s,side)
+        for i in range(3):
+            rows = []
+            for t in steps(19):
+                x = s*(.014+.018*i+(.028+.013*i)*t+.011*sin(pi*t))
+                y = .079+.035*sin(2.43*t)-.009*i
+                z = 1.615-(.105+.029*i)*t
+                w = .00015+(.015-.002*i)*(1-t**2)**1.35
+                rows.append([(x+w*cos(j*pi/3),y-.48*w*sin(j*pi/3),z) for j in range(6)])
+            surface(rows,pearl,head)
     locks, tails = names(side)
     braid = lambda t: chain_weights(locks, t)
     drape = lambda t: chain_weights(tails, t)
@@ -291,7 +547,7 @@ for s, side in [(1, "R"), (-1, "L")]:
             x = s * (0.092 + 0.016 * i + 0.026 * sin(6 * t) + 0.019 * t)
             y = 0.037 + 0.078 * t - 0.011 * i
             z = 1.537 - t * (0.257 - 0.044 * i)
-            w = 0.014 * (1 - t**3) + 0.0004
+            w = 0.014 * (1 - t**2.6)**1.24 + 0.0002
             rows.append(
                 [
                     (x + w * cos(j * tau / 7), y + w * 0.61 * sin(j * tau / 7), z)
@@ -312,7 +568,7 @@ for s, side in [(1, "R"), (-1, "L")]:
             )
             y = -0.081 - 0.047 * sin(t * pi * 0.88) - 0.04 * t + 0.019 * sin(a + 9 * t)
             z = 1.525 - length * t
-            w = (0.036 if i < 8 else 0.019) * (0.025 + (1 - t**3) ** 0.82)
+            w = (0.036 if i < 8 else 0.019) * (0.007 + (1 - t**2.7) ** 1.17)
             rows.append(
                 [
                     (
@@ -511,18 +767,22 @@ for s, side in [(1, "R"), (-1, "L")]:
         chest,
     )
 for z,y,r,bone in [(1.535,0.12,0.011,head),(1.204,0.151,0.021,chest),(0.953,0.122,0.024,hips)]:
-    for size,material,offset in [(r,gold,0),(0.72*r,blue if jade else trim,0.006)]:
+    for size,material,offset in [(r,gold,0),(0.72*r,blue if jade else gem,0.006)]:
         surface([[(size*cos(tau*j/6)*w,y+offset+0.38*size*sin(tau*j/6)*w,z+size*h)
                   for j in range(6)] for h,w in [(-1.55,0.01),(0,1),(1.25,0.01)]],material,bone)
+if not jade:
+    pendant(0,.164,1.204,.016,chest)
+    pendant(0,.136,.953,.018,hips)
 mesh = bpy.data.meshes.new(hero + " Regalia")
 mesh.from_pydata(verts, [], faces)
+mesh.uv_layers.new(name="Tailoring").data.foreach_set("uv",np.asarray(uvs,dtype="f").ravel())
 o = bpy.data.objects.new(hero + " Regalia", mesh)
 scene.collection.objects.link(o)
 for m in materials:
     mesh.materials.append(m)
 for p, i in zip(mesh.polygons, indices):
     p.material_index = i
-    p.use_smooth = True
+    p.use_smooth = jade or materials[i] != gem
 for i, w in enumerate(weights):
     for name, value in w.items():
         if value > 0:
@@ -545,9 +805,20 @@ out.parent.mkdir(exist_ok=True)
 bpy.ops.export_scene.gltf(
     filepath=str(out),
     export_extras=True,
+    export_jpeg_quality=91,
     export_animations=False,
     export_yup=True,
     export_morph_normal=False,
 )
+import json
+with out.open("rb") as stream:
+    stream.seek(12)
+    length = int.from_bytes(stream.read(4),"little")
+    stream.read(4)
+    gltf = json.loads(stream.read(length))
+tris = sum(gltf["accessors"][p["indices"]]["count"]//3
+           for model in gltf["meshes"] for p in model["primitives"])
+print(hero, tris, "tris", len(rig.data.bones), "bones", len(gltf["images"]),
+      "images", len(gltf["textures"]), "textures", out.stat().st_size, "bytes", flush=True)
 if "--turnaround" in sys.argv:
     exec(Path(__file__).with_name("turnaround.py").read_text())
