@@ -2,6 +2,7 @@ import { allCharacters, memberAt, selectCharacter } from './company.ts'
 import { collected, relics } from './equipment.ts'
 import type { Game } from './game.ts'
 import { recordWishCount } from './quests.ts'
+import { itemArtSvg } from './itemArt.ts'
 import { save, settings, store } from './state.ts'
 
 const SHOP_KEY = 'sanctuary.shop'
@@ -78,6 +79,12 @@ export function equippedBadgeTitle() {
 
 const shopIcons = {
   relic: 'M12 3l3 6 6 1-4.5 4.2 1 6.3L12 17.5 6.5 20.5l1-6.3L3 10l6-1z',
+  pearl: 'M12 3c4 0 8 3 8 8 0 6-8 10-8 10s-8-4-8-10c0-5 4-8 8-8z M12 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  ember: 'M12 2c2 5 7 6 6 12a6 6 0 1 1-12 0c0-4 2-6 4-8 0 3 2 2 2-4z',
+  star: 'M12 2l2.6 6.8L22 9.4l-5.5 4.5 1.9 7.1L12 17l-6.4 4 1.9-7.1L2 9.4l7.4-.6z',
+  leaf: 'M19 4C9 4 5 10 5 18c6 0 14-3 14-14z M5 19L15 9',
+  lens: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  sand: 'M6 3h12 M6 21h12 M7 3c0 5 5 6 5 9s-5 4-5 9 M17 3c0 5-5 6-5 9s5 4 5 9',
   stone: 'M12 2l7 6-3 12H8L5 8l7-6z M12 2v18',
   tome: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z M8 7h8 M8 11h6',
   shard: 'M12 2l4.5 7.5L22 12l-5.5 2.5L12 22l-4.5-7.5L2 12l5.5-2.5z',
@@ -88,7 +95,7 @@ const shopIcons = {
 } as const
 
 const svg = (k: keyof typeof shopIcons) =>
-  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${shopIcons[k]}"/></svg>`
+  `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${shopIcons[k]}"/></svg>`
 
 const bannerCrest = `<svg viewBox="0 0 180 70" class="wish-crest" aria-hidden="true">
   <defs>
@@ -110,9 +117,9 @@ export function shopPanel(g: Game) {
   const tab = Math.max(0, Math.min(3, g.tab || 0))
   const tabs = [
     tr('Relics', 'Báu vật'),
-    tr('Upgrades', 'Đá & Vũ khí'),
-    tr('Bundles', 'Gói & Trang phục'),
-    tr('Astral Wish', 'Triệu hồi'),
+    tr('Items', 'Vật phẩm'),
+    tr('Bundles', 'Trang phục'),
+    tr('Wish', 'Triệu hồi'),
   ]
   const tabBar = tabs
     .map((label, i) => `<button data-action="shoptab${i}" class="${tab === i ? 'current' : ''}">${label}</button>`)
@@ -122,88 +129,69 @@ export function shopPanel(g: Game) {
   let listHtml = ''
 
   if (tab === 0) {
-    listHtml = relics
-      .map((r) => {
+    listHtml = `<div class="shop-grid">${relics
+      .map((r, idx) => {
         const owned = collected(save, r)
+        const rarity = 'zone' in r ? 4 : 5
         const price = 'zone' in r ? 75 : 110
         const afford = save.coins >= price
         const actionBtn = owned
           ? `<button class="shop-owned" data-action="inventory">${tr('Equip', 'Trang bị')}</button>`
           : `<button class="primary" data-action="shopbuy:relic:${r.id}" ${afford ? '' : 'disabled'}>◈ ${price}</button>`
-        return `<article class="shop-card">
-          <div class="shop-icon">${svg('relic')}</div>
-          <div class="shop-meta">
-            <strong>${tr(r.en, r.vi)}</strong>
-            <small>${owned ? tr('Unlocked', 'Đã mở khóa') : tr('Sanctuary relic', 'Báu vật thánh địa')}</small>
-          </div>
-          <div class="shop-act">${actionBtn}</div>
+        return `<article class="item-tile r${rarity}">
+          <div class="tile-art">${itemArtSvg(r.id, 'sh-r' + idx)}<i>${'★'.repeat(rarity)}</i></div>
+          <strong class="tile-name">${tr(r.en, r.vi)}</strong>
+          <div class="tile-act">${actionBtn}</div>
         </article>`
       })
-      .join('')
+      .join('')}</div>`
   } else if (tab === 1) {
     const rank = save.upgrades[g.active] ?? 0
     const maxed = rank >= 10
-    listHtml = `
-      <article class="shop-card">
-        <div class="shop-icon">${svg('stone')}</div>
-        <div class="shop-meta">
-          <strong>${tr('Tempering Stone', 'Đá Tôi Vũ Khí')}</strong>
-          <small>${tr('Active weapon', 'Vũ khí đang dùng')} · +${rank} → +${Math.min(10, rank + 1)}</small>
-        </div>
-        <div class="shop-act">
+    listHtml = `<div class="shop-grid">
+      <article class="item-tile r4">
+        <div class="tile-art">${itemArtSvg('stone', 'sh-st')}<i>★★★★</i></div>
+        <strong class="tile-name">${tr('Forging Ore', 'Đá rèn')}</strong>
+        <div class="tile-act">
           <button class="primary" data-action="shopbuy:stone" ${!maxed && save.coins >= 45 ? '' : 'disabled'}>${maxed ? tr('Max', 'Tối đa') : '◈ 45'}</button>
         </div>
       </article>
-      <article class="shop-card">
-        <div class="shop-icon">${svg('tome')}</div>
-        <div class="shop-meta">
-          <strong>${tr('Astral XP Tome', 'Sách Kinh Nghiệm')}</strong>
-          <small>+150 XP (${tr('Current', 'Hiện có')}: ${save.xp})</small>
-        </div>
-        <div class="shop-act">
+      <article class="item-tile r3">
+        <div class="tile-art">${itemArtSvg('tome', 'sh-tm')}<i>★★★</i></div>
+        <strong class="tile-name">${tr('XP Tome', 'Sách XP')}</strong>
+        <div class="tile-act">
           <button class="primary" data-action="shopbuy:xp" ${save.coins >= 35 ? '' : 'disabled'}>◈ 35</button>
         </div>
       </article>
-      <article class="shop-card">
-        <div class="shop-icon">${svg('shard')}</div>
-        <div class="shop-meta">
-          <strong>${tr('Star Shard Pack', 'Gói Mảnh Tinh Tú')}</strong>
-          <small>+2 ✧</small>
-        </div>
-        <div class="shop-act">
+      <article class="item-tile r4">
+        <div class="tile-art">${itemArtSvg('shard', 'sh-sp')}<i>★★★★</i></div>
+        <strong class="tile-name">${tr('Star Shards', 'Mảnh sao')}</strong>
+        <div class="tile-act">
           <button class="primary" data-action="shopbuy:shard-pack" ${save.coins >= 60 ? '' : 'disabled'}>◈ 60</button>
         </div>
       </article>
-      <article class="shop-card">
-        <div class="shop-icon">${svg('crown')}</div>
-        <div class="shop-meta">
-          <strong>${tr('Constellation Crystal', 'Tinh Thể Mệnh Cung')}</strong>
-          <small>+1 ✧ · +120 XP</small>
-        </div>
-        <div class="shop-act">
+      <article class="item-tile r5">
+        <div class="tile-art">${itemArtSvg('crown', 'sh-cr')}<i>★★★★★</i></div>
+        <strong class="tile-name">${tr('Star Core', 'Lõi tinh tú')}</strong>
+        <div class="tile-act">
           <button class="primary" data-action="shopbuy:crystal" ${save.coins >= 90 ? '' : 'disabled'}>◈ 90</button>
         </div>
       </article>
-      <article class="shop-card">
-        <div class="shop-icon">${svg('shard')}</div>
-        <div class="shop-meta">
-          <strong>${tr('Shard Exchange', 'Đổi Mảnh Lấy Xu')}</strong>
-          <small>1 ✧ → +25 ◈</small>
-        </div>
-        <div class="shop-act">
+      <article class="item-tile r3">
+        <div class="tile-art">${itemArtSvg('shard', 'sh-tr')}<i>★★★</i></div>
+        <strong class="tile-name">${tr('Coin Trade', 'Đổi xu')}</strong>
+        <div class="tile-act">
           <button data-action="shopbuy:trade" ${save.shards >= 1 ? '' : 'disabled'}>✧ 1</button>
         </div>
-      </article>`
+      </article>
+    </div>`
   } else if (tab === 2) {
     const giftClaimed = data.owned.includes('bundle:welcome')
-    const bundleCard = `<article class="shop-card active-card">
-      <div class="shop-icon">${svg('gift')}</div>
-      <div class="shop-meta">
-        <strong>${tr('Sanctuary Welcome Chest', 'Rương Khởi Hành Hải Vân')}</strong>
-        <small>${giftClaimed ? tr('Already claimed', 'Đã nhận quà') : '+120 ◈ · +2 ✧'}</small>
-      </div>
-      <div class="shop-act">
-        <button class="${giftClaimed ? 'shop-owned' : 'primary'}" data-action="shopbuy:welcome" ${giftClaimed ? 'disabled' : ''}>${giftClaimed ? tr('Claimed', 'Đã nhận') : tr('Free', 'Miễn phí')}</button>
+    const bundleCard = `<article class="item-tile r5${giftClaimed ? '' : ' active-card'}">
+      <div class="tile-art">${itemArtSvg('gift', 'sh-gf')}<i>★★★★★</i></div>
+      <strong class="tile-name">${tr('Starter Chest', 'Rương tân thủ')}</strong>
+      <div class="tile-act">
+        <button class="${giftClaimed ? 'shop-owned' : 'primary'}" data-action="shopbuy:welcome" ${giftClaimed ? 'disabled' : ''}>${giftClaimed ? tr('Claimed', 'Đã nhận') : tr('Free', 'Nhận')}</button>
       </div>
     </article>`
     const styleCards = styles
@@ -215,35 +203,28 @@ export function shopPanel(g: Game) {
         const button = equipped
           ? `<button class="current" data-action="shopequip:${s.id}">${tr('Active', 'Đang dùng')}</button>`
           : owned
-            ? `<button data-action="shopequip:${s.id}">${tr('Equip', 'Trang bị')}</button>`
+            ? `<button data-action="shopequip:${s.id}">${tr('Equip', 'Dùng')}</button>`
             : `<button class="primary" data-action="shopbuy:style:${s.id}" ${afford ? '' : 'disabled'}>${priceLabel}</button>`
-        return `<article class="shop-card">
-          <div class="shop-icon">${svg('crown')}</div>
-          <div class="shop-meta">
-            <strong>${tr(s.en, s.vi)}</strong>
-            <small>${tr(s.descEn, s.descVi)}</small>
-          </div>
-          <div class="shop-act">${button}</div>
+        return `<article class="item-tile r4">
+          <div class="tile-art">${itemArtSvg(s.id, 'sh-sy-' + s.id)}<i>★★★★</i></div>
+          <strong class="tile-name">${tr(s.en, s.vi)}</strong>
+          <div class="tile-act">${button}</div>
         </article>`
       })
       .join('')
     const heroCards = allCharacters()
       .map(({ slot, index, entry, stars }) => {
         const current = g.active === slot && memberAt(slot).name === entry.name
-        const roleLabel = slot ? tr('Bow', 'Cung') : tr('Melee', 'Cận chiến')
-        return `<article class="shop-card${current ? ' active-card' : ''}">
-          <div class="shop-icon">${svg(slot ? 'bow' : 'sword')}</div>
-          <div class="shop-meta">
-            <strong>${entry.name} <span class="star-tag">${stars}★</span></strong>
-            <small>${roleLabel} · ${tr(entry.traitEn, entry.traitVi)}</small>
-          </div>
-          <div class="shop-act">
-            <button class="${current ? 'current' : 'primary'}" data-action="shopdeploy:${slot}:${index}">${current ? tr('Active', 'Đang chọn') : tr('Deploy', 'Ra sân')}</button>
+        return `<article class="item-tile r${stars}${current ? ' active-card' : ''}">
+          <div class="tile-art">${svg(slot ? 'bow' : 'sword')}<i>${'★'.repeat(stars)}</i></div>
+          <strong class="tile-name">${entry.name}</strong>
+          <div class="tile-act">
+            <button class="${current ? 'current' : 'primary'}" data-action="shopdeploy:${slot}:${index}">${current ? tr('Active', 'Đang chọn') : tr('Deploy', 'Chọn')}</button>
           </div>
         </article>`
       })
       .join('')
-    listHtml = bundleCard + styleCards + heroCards
+    listHtml = `<div class="shop-grid">${bundleCard + styleCards + heroCards}</div>`
   } else {
     const pulls = data.lastPulls.length
       ? `<div class="wish-results">${data.lastPulls
@@ -255,17 +236,16 @@ export function shopPanel(g: Game) {
             </div>`,
           )
           .join('')}</div>`
-      : `<p class="wish-empty">${tr('Draw Astral Wishes to earn Shards, XP Tomes & featured 5★ echoes.', 'Thực hiện Triệu hồi Tinh Tú để nhận Mảnh, Sách XP và Dư Ảnh 5★.')}</p>`
+      : `<p class="wish-empty">${tr('Spend coins for Shards, Tomes & 5★ Echoes.', 'Quay nhận Mảnh, Sách XP và Dư Ảnh.')}</p>`
     listHtml = `<div class="wish-banner">
       ${bannerCrest}
       <div class="wish-title">
-        <span class="star-pill">5★ RATE UP</span>
-        <strong>${tr('Celestial Tide · Roxie & Lyra', 'Tinh Triều Hải Vân · Roxie & Lyra')}</strong>
-        <small>${tr('Pity counter', 'Bảo hiểm 5★')}: ${data.pity} / 10</small>
+        <strong>${tr('Celestial Tide', 'Tinh Triều')}</strong>
+        <small>${tr('Pity', 'Bảo hiểm')}: ${data.pity} / 10</small>
       </div>
       <div class="wish-actions">
-        <button data-action="shopwish:1" ${save.coins >= 30 ? '' : 'disabled'}>${tr('Wish ×1', 'Quay ×1')} · ◈ 30</button>
-        <button class="primary" data-action="shopwish:10" ${save.coins >= 270 ? '' : 'disabled'}>${tr('Wish ×10', 'Quay ×10')} · ◈ 270</button>
+        <button data-action="shopwish:1" ${save.coins >= 30 ? '' : 'disabled'}>×1 · ◈ 30</button>
+        <button class="primary" data-action="shopwish:10" ${save.coins >= 270 ? '' : 'disabled'}>×10 · ◈ 270</button>
       </div>
     </div>${pulls}`
   }

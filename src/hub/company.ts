@@ -24,12 +24,12 @@ function readCrew(){
   return [0,0]
 }
 const roxieEntry: Entry = {
-  name:'Roxie',traitVi:'5★ · Nữ thần tinh tú',traitEn:'5★ · Sapphire Celestial Goddess',
+  name:'Roxie',traitVi:'Thương',traitEn:'Polearm',
   vi:'Trên đài quan sát, Roxie dùng vòng thiên văn để tìm đường về giữa đêm mất sao.',
   en:'On the observatory steps, Roxie reads her astrolabe to find a way home through a starless night.'
 }
 const lyraEntry: Entry = {
-  name:'Lyra',traitVi:'5★ · Vũ điệu Nguyệt Ảnh (Cung)',traitEn:'5★ · Moonveil Archer',
+  name:'Lyra',traitVi:'Cung',traitEn:'Bow',
   vi:'Trong khu vườn sương biển, Lyra bước đi nhẹ như ánh trăng và giương cung vẽ vầng ngọc lục bảo.',
   en:'Along the misted garden walk, Lyra glides like moonlight and draws an emerald arc.'
 }
@@ -83,7 +83,6 @@ export async function selectCharacter(game: Game, slot: number, index: number, s
   }
   const person = companions[slot]![index]!
   const vi = document.documentElement.lang === 'vi'
-  game.note((vi ? 'Đang gọi ' : 'Calling ') + person.name + '…')
   try {
     const activate = await game.actors[slot]!.prepare(person.name)
     if (ticket !== request || game.wave >= 0) return
@@ -96,7 +95,6 @@ export async function selectCharacter(game: Game, slot: number, index: number, s
   chosen[slot] = index
   data.heroes[slot]!.displayName = person.name
   game.bow.clear()
-  game.note(person.name + ' · ' + (vi ? person.traitVi : person.traitEn))
   game.paint()
   if (atelier) return
   try { localStorage.setItem(key, JSON.stringify(chosen)) }

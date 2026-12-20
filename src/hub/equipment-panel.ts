@@ -3,6 +3,7 @@ import { collected, equip, forgePrice, rankOf, reforge, relics, type Relic } fro
 import type { Game } from './game.ts'
 import { zones } from './landmarkLayout.ts'
 import { save, settings, store } from './state.ts'
+import { itemArtSvg, relicTints } from './itemArt.ts'
 import './equipment.css'
 
 const tr = (en: string, vi: string) => settings.Language === 'Tiếng Việt' ? vi : en
@@ -20,42 +21,7 @@ const paths = {
 const svg = (symbol: keyof typeof paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[symbol]}"/></svg>`
 
-const jewels = {
-  pearl: ['#8edbd5', `<path d="M9 23Q8 40 32 56Q56 40 55 23L32 9Z" fill="url(#enamel)"/>
-    <path d="M9 23l11 6 12 27 12-27 11-6M20 29l12-20 12 20" fill="none"/>
-    <circle cx="32" cy="30" r="13" fill="url(#pearl)"/><circle cx="28" cy="25" r="3" fill="#fff"/>`],
-  ember: ['#ffa36b', `<path d="M32 4C37 18 54 21 49 40Q45 54 31 55Q11 50 14 35Q15 30 22 22L24 33Q36 23 32 4Z" fill="url(#enamel)"/>
-    <path d="M31 53Q17 46 34 28Q36 38 41 39Q42 48 31 53Z" fill="#ffdf92"/>
-    <path d="M9 37Q10 54 32 59Q54 54 55 37M32 39L28 46 32 52 36 46Z"/>`],
-  star: ['#ffda82', `<circle cx="32" cy="32" r="21" fill="#182936"/><circle cx="32" cy="32" r="17" fill="none" stroke-dasharray="2 3"/>
-    <path d="M32 3L37 25 52 13 40 28 61 32 40 36 51 51 36 40 32 61 28 40 13 51 24 36 3 32 24 28 13 13 27 25Z" fill="url(#enamel)"/>
-    <path d="M32 5V59M5 32H59"/><path d="M32 23L39 32 32 41 25 32Z" fill="#fff2b8"/>`],
-  leaf: ['#abd59a', `<path d="M51 5C49 31 55 54 20 49C7 33 14 17 51 5Z" fill="url(#enamel)"/>
-    <path d="M11 57L49 8M20 47L17 30M28 36L25 21M37 26L37 15M25 41L43 38M34 30L46 27"/>
-    <path d="M14 17l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffe3a4"/>`],
-  lens: ['#95c7ff', `<path d="M31 6a24 24 0 1 0 25 33Q26 44 31 6Z" fill="url(#enamel)"/>
-    <circle cx="34" cy="29" r="15" fill="url(#pearl)"/><ellipse cx="34" cy="29" rx="8" ry="15" fill="none"/>
-    <path d="M14 29H55M43 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffedc9"/>`],
-  sand: ['#efb8a5', `<path d="M14 10H50V14H14ZM14 50H50V54H14Z" fill="#dba960"/>
-    <path d="M18 14Q20 26 30 32Q19 39 18 50H46Q44 39 34 32Q45 25 46 14Z" fill="url(#enamel)"/>
-    <path d="M15 16V48M49 16V48M23 22h18L32 31ZM21 49l11-7 11 7Z" fill="#ffe6b3"/>
-    <path d="M32 33v8" stroke-dasharray="2 2"/>`],
-} as const
-
-function jewel(relic: Relic, prefix: string) {
-  const [tint, art] = jewels[relic.id]
-  return `<svg class="jewel" viewBox="0 0 64 64" fill="none" stroke="#f6d6a0" stroke-width="1.4"
-      stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-    <defs>
-      <linearGradient id="${prefix}-enamel" x2="85%" y2="100%">
-        <stop stop-color="#ffedc5"/><stop offset=".4" stop-color="${tint}"/><stop offset=".49" stop-color="${tint}"/>
-        <stop offset=".52" stop-color="${tint}" stop-opacity=".6"/><stop offset="1" stop-color="#152730"/>
-      </linearGradient>
-      <radialGradient id="${prefix}-pearl" cx=".32" cy=".26" r=".78">
-        <stop stop-color="#fff"/><stop offset=".52" stop-color="${tint}"/><stop offset="1" stop-color="#295766"/>
-      </radialGradient>
-    </defs>${art.replaceAll('url(#','url(#'+prefix+'-')}</svg>`
-}
+const jewel = (relic: Relic, prefix: string) => itemArtSvg(relic.id, prefix, 'jewel')
 
 function effect(item: Relic, rank: number) {
   const v = item.values[rank-1]
@@ -111,7 +77,7 @@ export function equipmentPanel(g: Game) {
     const badge = !found ? svg('lock') : worn >= 0 ? svg(worn ? 'bow' : 'sword') : numerals[rankOf(save.gear,r)-1]
     const status = !found ? tr('Not found', 'Chưa có') : worn >= 0 ? roleName(worn) : tr('Owned','Đã có')
     return `<button data-action="gear${i}" aria-label="${name(r)} · ${status}" title="${name(r)} · ${status}"
-      aria-pressed="${r === item}" class="${found ? '' : 'missing'}" style="--tint:${jewels[r.id][0]}">
+      aria-pressed="${r === item}" class="${found ? '' : 'missing'}" style="--tint:${relicTints[r.id]}">
       ${jewel(r,'slot'+i)}<span>${badge}</span></button>`
   }).join('')
   const next = rank < 3 ? effect(item, rank+1) : tr('Fully refined','Đã rèn tối đa')
@@ -123,7 +89,7 @@ export function equipmentPanel(g: Game) {
       ${g.wave < 0 ? `<button data-action="map" aria-label="${tr('Map','Bản đồ')}" title="${tr('Map','Bản đồ')}">${svg('map')}</button>` : ''}</div>
     <div class="relic-roles" role="group" aria-label="${tr('Weapon', 'Vũ khí')}">${roles}</div>
     <div class="relic-grid" role="group" aria-label="${tr('Relics', 'Báu vật')}">${grid}</div>
-    <div class="relic-focus" aria-live="polite" style="--tint:${jewels[item.id][0]}">
+    <div class="relic-focus" aria-live="polite" style="--tint:${relicTints[item.id]}">
       <div class="relic-dial">${jewel(item,'current')}</div>
       <div><small>${owned ? status : tr('Not found','Chưa có')}</small>
         <h2>${name(item)} ${owned ? numerals[rank-1] : ''}</h2>

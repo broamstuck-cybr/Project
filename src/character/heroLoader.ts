@@ -64,7 +64,7 @@ const skinLight = /* glsl */`
     float terminator = 1. - smoothstep(.02, .43, abs(heroNdotL + .045));
     float transmission = smoothstep(.06, .76, -heroNdotL) * pow(heroEdge, 1.65);
     vec3 scatter = mix(vec3(1.,.29,.19), vec3(1.,.69,.48), smoothstep(-.3,.15,heroNdotL));
-    vec3 sssSun = heroSunRaw * mix(.65, 1., heroShadowFactor * smoothstep(-.04, .36, heroNdotL) + (1. - smoothstep(-.04, .36, heroNdotL)));
+    vec3 sssSun = heroSunRaw * mix(.65, 1., heroShadowFactor);
     reflectedLight.indirectDiffuse += diffuseColor.rgb *
       (sssSun * scatter * (.12 * heroWrap + .052 * terminator) + heroSunRaw * vec3(1.,.24,.12) * .19 * transmission);
     reflectedLight.directSpecular += heroSun * (.019 + .004 * heroGrain) * heroFresnel * max(0.,heroNdotL);
@@ -77,8 +77,12 @@ const hairLight = /* glsl */`
     vec3 hairAxis = dFdx(vViewPosition) * dFdy(vUv.x) - dFdy(vViewPosition) * dFdx(vUv.x);
     if (dot(hairAxis,hairAxis) < 1.e-18) hairAxis = hairUp;
     hairAxis *= dot(hairAxis,hairUp) < 0. ? -1. : 1.;
-    vec3 hairT = normalize(hairAxis - normal * dot(hairAxis,normal) + vec3(1.e-10));
-    vec3 hairH = normalize(heroLight + heroView);
+    vec3 hairProjected = hairAxis - normal * dot(hairAxis,normal);
+    vec3 hairFallback = abs(normal.y) < .95 ? vec3(0.,1.,0.) : vec3(1.,0.,0.);
+    if (dot(hairProjected,hairProjected) < 1.e-18)
+      hairProjected = hairFallback - normal * dot(hairFallback,normal);
+    vec3 hairT = normalize(hairProjected);
+    vec3 hairH = normalize(heroLight + heroView + vec3(0.,0.,1.e-6));
     float strandPhase = vUv.x * 1870. + 2.7 * sin(vUv.y * 32.);
     float strandNoise = sin(strandPhase) * (1. - smoothstep(.7,3.,fwidth(strandPhase)));
     float tangentH = dot(hairT,hairH) + .034 * strandNoise;
@@ -94,7 +98,7 @@ const eyeLight = /* glsl */`
   ${heroKey}
   reflectedLight.indirectSpecular += (.055 + reflectedLight.indirectDiffuse * .19) * pow(heroEdge,3.);
   #if NUM_DIR_LIGHTS > 0
-    vec3 eyeH = normalize(heroLight + heroView);
+    vec3 eyeH = normalize(heroLight + heroView + vec3(0.,0.,1.e-6));
     vec3 fillH = normalize(heroView + vec3(-.32,-.23,.92));
     float catchlight = pow(clamp(dot(normal,eyeH),0.,1.), 285.);
     float fill = pow(clamp(dot(normal,fillH),0.,1.), 460.);
@@ -127,29 +131,198 @@ function heroDetail(type: Surface, pairedIris: boolean, range?: readonly [number
     diffuseColor.rgb *= 1. + heroGrain * ${type === 'skin' ? '.006' : '.058'};`
 }
 
+// WHY: Balanced Genshin + Afterlight NPR shaders authored by GPT-6.3 Astra (inspired by StarRailNPRShader & GenshinCelShaderURP math).
 const skinLightNpr = /* glsl */`
-  ${skinLight}
+  ${heroKey}
+  vec3 skinPlane = normalize(heroView + vec3(0.,.19,0.));
+  vec3 skinGeometry = normalize(mix(normal,nonPerturbedNormal,.38));
+  float skinFront = 1. - smoothstep(.38,.92,heroEdge);
+  vec3 skinN = normalize(mix(skinGeometry,skinPlane,.12 + .19 * skinFront));
+  float skinEdge = 1. - clamp(dot(skinGeometry,heroView),0.,1.);
+  float skinAA = clamp(fwidth(skinEdge),.008,.12);
+  float skinRim = smoothstep(.64-skinAA,.78+skinAA,skinEdge);
+  float skinUp = clamp(.5 + .5 * skinGeometry.y,0.,1.);
+  vec3 skinRimColor = vec3(.30,.43,.68) * (.035 + .032 * skinUp);
+
+  reflectedLight.directSpecular *= .64 + .09 * heroGrain;
+  reflectedLight.indirectSpecular *= .74 + .08 * heroGrain + .16 * pow(skinEdge,4.);
+  reflectedLight.indirectDiffuse += diffuseColor.rgb *
+    vec3(1.,.72,.61) * (.023 + .022 * (1. - skinUp));
+
   #if NUM_DIR_LIGHTS > 0
-    float celNdotL = dot(normal, heroLight);
-    vec3 peachTint = mix(vec3(.96, .74, .69), vec3(1.03, .99, .97), smoothstep(-.16, .34, celNdotL));
-    reflectedLight.directDiffuse *= peachTint;
-    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.98, .79, .73) * (.075 + .05 * (1. - smoothstep(-.1, .45, celNdotL)));
-    reflectedLight.indirectSpecular += heroSunRaw * pow(heroEdge, 3.2) * .095;
-  #endif`
+    float skinRawNL = dot(normal,heroLight);
+    float skinNL = dot(skinN,heroLight);
+    float skinRamp = smoothstep(-.23,.43,skinNL);
+    float skinWrapped = clamp((skinNL + .31) / 1.31,0.,1.);
+    float skinSoftNL = mix(skinWrapped,skinRamp * (.48 + .52 * max(skinNL,0.)),.38);
+    float skinCorrection = skinSoftNL - max(skinRawNL,0.);
+
+    vec3 skinKeyDiffuse = diffuseColor.rgb * heroSun * .31830988618;
+    reflectedLight.directDiffuse = max(vec3(0.),
+      reflectedLight.directDiffuse + skinKeyDiffuse * skinCorrection * .72);
+
+    float skinTerminator = 1. - smoothstep(.035,.43,abs(skinNL + .055));
+    float skinTransmission = smoothstep(.08,.78,-skinNL) * pow(skinEdge,1.8);
+    vec3 skinScatter = mix(vec3(1.,.29,.23),vec3(1.,.63,.47),skinRamp);
+    vec3 skinScatterLight = heroSunRaw * mix(.28,1.,heroShadowFactor);
+    float skinShade = 1. - skinRamp * heroShadowFactor;
+
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * (
+      skinScatterLight * skinScatter * (.044 * skinTerminator + .025 * skinShade) +
+      heroSunRaw * vec3(1.,.26,.14) * .095 * skinTransmission +
+      vec3(.98,.68,.60) * (.018 + .043 * skinShade));
+
+    vec3 skinPeach = mix(vec3(.97,.84,.80),vec3(1.,.985,.965),skinRamp);
+    reflectedLight.directDiffuse *= skinPeach;
+
+    float skinKeySide = smoothstep(-.48,.52,dot(skinGeometry,heroLight));
+    vec3 skinKeyTint = heroSunRaw / (1. + max(max(heroSunRaw.r,heroSunRaw.g),heroSunRaw.b));
+    skinRimColor += skinKeyTint * vec3(1.,.91,.84) *
+      (.045 + .11 * skinKeySide) * mix(.36,1.,heroShadowFactor);
+  #endif
+
+  reflectedLight.indirectSpecular += skinRimColor * skinRim;
+
+  vec3 skinTotal = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse +
+    reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+  float skinPeak = max(max(skinTotal.r,skinTotal.g),skinTotal.b);
+  float skinExcess = max(skinPeak - .78,0.);
+  float skinShoulder = .78 + skinExcess / (1. + .72 * skinExcess);
+  float skinGain = min(1.,skinShoulder / max(skinPeak,1.e-5));
+  reflectedLight.directDiffuse *= skinGain;
+  reflectedLight.indirectDiffuse *= skinGain;
+  reflectedLight.directSpecular *= skinGain;
+  reflectedLight.indirectSpecular *= skinGain;`
 
 const hairLightNpr = /* glsl */`
-  ${hairLight}
+  ${heroKey}
+  float hairEdge = pow(heroEdge,3.1);
+  vec3 hairUp = mat3(viewMatrix) * vec3(0.,1.,0.);
+  float hairCrown = smoothstep(-.24,.68,dot(normal,hairUp));
+  vec3 hairDusk = mix(vec3(.25,.34,.56),vec3(.54,.61,.78),hairCrown);
+  reflectedLight.indirectSpecular +=
+    (hairDusk * .052 + diffuseColor.rgb * .085) * hairEdge;
+
   #if NUM_DIR_LIGHTS > 0
-    float ringBand = pow(max(0., 1. - abs(dot(hairT, hairH) - .18) * 3.1), 18.);
-    float crownRim = pow(heroEdge, 2.8) * smoothstep(-.2, .5, dot(normal, heroLight) + .35);
-    reflectedLight.directSpecular += heroSun * vec3(.96, .95, 1.04) * ringBand * .22;
-    reflectedLight.indirectSpecular += (diffuseColor.rgb * .35 + vec3(.28, .36, .52)) * crownRim * .18;
+    vec3 hairAxis = dFdx(vViewPosition) * dFdy(vUv.x) -
+      dFdy(vViewPosition) * dFdx(vUv.x);
+    if (dot(hairAxis,hairAxis) < 1.e-18) hairAxis = hairUp;
+    hairAxis *= dot(hairAxis,hairUp) < 0. ? -1. : 1.;
+    vec3 hairProjected = hairAxis - normal * dot(hairAxis,normal);
+    vec3 hairFallback = abs(normal.y) < .95 ? vec3(0.,1.,0.) : vec3(1.,0.,0.);
+    if (dot(hairProjected,hairProjected) < 1.e-18)
+      hairProjected = hairFallback - normal * dot(hairFallback,normal);
+    vec3 hairT = normalize(hairProjected);
+
+    vec3 hairHalfRaw = heroLight + heroView;
+    float hairHalfLength = length(hairHalfRaw);
+    vec3 hairH = hairHalfRaw / max(hairHalfLength,1.e-5);
+    float hairNL = dot(normal,heroLight);
+    float hairNH = clamp(dot(normal,hairH),0.,1.);
+    float hairFacing = smoothstep(-.18,.46,hairNL) *
+      smoothstep(.035,.22,hairHalfLength);
+
+    float hairPhase = vUv.x * 1870. + 2.7 * sin(vUv.y * 32.);
+    float hairLockPhase = vUv.x * 151. + 1.6 * sin(vUv.y * 17.);
+    float hairStrand = sin(hairPhase) * (1. - smoothstep(.65,2.85,fwidth(hairPhase)));
+    float hairLock = sin(hairLockPhase) * (1. - smoothstep(.8,3.,fwidth(hairLockPhase)));
+    float hairShift = .018 * hairStrand + .026 * hairLock;
+
+    float hairTH = dot(hairT,hairH);
+    float hairPrimaryShift = hairTH - .145 + hairShift;
+    float hairSecondaryShift = hairTH + .245 + hairShift * .62;
+    float hairPrimary = pow(max(0.,1. - hairPrimaryShift * hairPrimaryShift),55.);
+    float hairSecondary = pow(max(0.,1. - hairSecondaryShift * hairSecondaryShift),19.);
+
+    float hairArc = .055 * (1. - hairNH) + .018 * hairLock;
+    float hairRingDist = abs(hairTH - .155 - hairArc + .012 * hairStrand);
+    float hairBandAA = clamp(.75 * fwidth(dot(normal,hairH)) +
+      .022 * fwidth(hairLockPhase),.006,.14);
+    float hairRing = 1. - smoothstep(.031-hairBandAA,.055+hairBandAA,hairRingDist);
+    hairRing *= .043 / max(.043,hairBandAA);
+    hairRing *= smoothstep(.08,.72,hairNH) * (.56 + .44 * hairCrown);
+
+    float hairBreakup = clamp(.94 + .095 * hairStrand + .085 * hairLock,.72,1.12);
+    vec3 hairCoolFiber = mix(vec3(.75,.84,1.),vec3(1.,.96,.92),.38);
+    vec3 hairWarmFiber = mix(vec3(1.,.55,.31),vec3(1.,.77,.52),hairCrown);
+    vec3 hairFiber = hairCoolFiber * (.089 * hairPrimary + .168 * hairRing) +
+      hairWarmFiber * .069 * hairSecondary;
+
+    reflectedLight.directSpecular += heroSun * hairFiber * hairFacing * hairBreakup;
+
+    float hairBack = smoothstep(-.12,.81,-dot(heroView,heroLight));
+    float hairRimAA = clamp(fwidth(heroEdge),.006,.12);
+    float hairRim = smoothstep(.55-hairRimAA,.83+hairRimAA,heroEdge);
+    float hairRimFacing = smoothstep(-.68,.28,hairNL);
+    vec3 hairRimTint = mix(vec3(.66,.77,1.),vec3(1.,.73,.45),hairBack);
+    reflectedLight.indirectSpecular += heroSunRaw * hairRimTint *
+      hairRim * (.28 + .72 * hairCrown) * (.025 + .125 * hairBack) *
+      (.36 + .64 * hairRimFacing) * mix(.32,1.,heroShadowFactor);
   #endif`
 
 const eyeLightNpr = /* glsl */`
-  ${eyeLight}
-  // WHY: Keep anime irises vivid in shaded angles, inspired by StarRailNPRShader _EyeAlwaysLit (MIT).
-  reflectedLight.indirectDiffuse += diffuseColor.rgb * .16;`
+  ${heroKey}
+  float eyeValue = max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b);
+  float eyeLow = min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
+  float eyeChroma = clamp((eyeValue - eyeLow) / max(eyeValue,.035),0.,1.);
+  float eyePupilMask = smoothstep(.014,.14,eyeValue);
+  float eyeIrisMask = eyePupilMask * (.38 + .62 * eyeChroma);
+  float eyeLuma = dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+  vec3 eyeVivid = max(vec3(0.),mix(vec3(eyeLuma),diffuseColor.rgb,1.13));
+
+  float eyeShade = 1.;
+  #if NUM_DIR_LIGHTS > 0
+    eyeShade = 1. - heroShadowFactor * smoothstep(-.18,.68,dot(normal,heroLight));
+  #endif
+
+  float eyeUpper = smoothstep(.04,.58,normal.y);
+  vec3 eyeLidTint = mix(vec3(1.),vec3(.76,.80,.94),eyeUpper * .48);
+  reflectedLight.indirectDiffuse *= eyeLidTint;
+  reflectedLight.indirectDiffuse += eyeVivid * eyeIrisMask *
+    (.095 + .205 * eyeShade) * eyeLidTint;
+
+  float eyeEdge = pow(heroEdge,3.4);
+  reflectedLight.indirectSpecular +=
+    (vec3(.028,.041,.069) + reflectedLight.indirectDiffuse * .12) * eyeEdge;
+
+  vec3 eyeKeyDirection = normalize(vec3(.34,.48,.82));
+  vec3 eyeKeyColor = vec3(.62,.72,.91);
+  #if NUM_DIR_LIGHTS > 0
+    eyeKeyDirection = normalize(mix(eyeKeyDirection,heroLight,.68));
+    eyeKeyColor = vec3(.16,.20,.29) + heroSunRaw * mix(.24,.78,heroShadowFactor);
+  #endif
+
+  vec3 eyeH = normalize(heroView + eyeKeyDirection + vec3(0.,0.,1.e-6));
+  vec3 eyeFillH = normalize(heroView + vec3(-.39,-.32,.86));
+  float eyeKeyDist = 1. - clamp(dot(normal,eyeH),0.,1.);
+  float eyeFillDist = 1. - clamp(dot(normal,eyeFillH),0.,1.);
+  float eyeKeyAA = clamp(.65 * fwidth(eyeKeyDist),.00025,.018);
+  float eyeFillAA = clamp(.65 * fwidth(eyeFillDist),.00018,.012);
+  float eyeCatch = 1. - smoothstep(.0018-eyeKeyAA,.0048+eyeKeyAA,eyeKeyDist);
+  float eyeFill = 1. - smoothstep(.0009-eyeFillAA,.0028+eyeFillAA,eyeFillDist);
+  eyeCatch *= .0048 / max(.0048,eyeKeyAA);
+  eyeFill *= .0028 / max(.0028,eyeFillAA);
+
+  float eyeHalo = pow(max(0.,1. - eyeKeyDist),105.);
+  float eyeFillHalo = pow(max(0.,1. - eyeFillDist),155.);
+  reflectedLight.directSpecular += eyeKeyColor * (.49 * eyeCatch + .055 * eyeHalo);
+  reflectedLight.indirectSpecular += vec3(1.,.68,.42) *
+    (.19 * eyeFill + .036 * eyeFillHalo);`
+
+const metalLightNpr = /* glsl */`
+  ${heroKey}
+  float metalEdge = pow(heroEdge, 2.9);
+  vec3 metalRimTint = mix(vec3(.62, .76, .96), vec3(1., .84, .56), .55);
+  reflectedLight.indirectSpecular += (diffuseColor.rgb * .22 + metalRimTint * .14) * metalEdge;
+  #if NUM_DIR_LIGHTS > 0
+    vec3 metalH = normalize(heroLight + heroView + vec3(0., 0., 1.e-6));
+    float metalNH = clamp(dot(normal, metalH), 0., 1.);
+    float metalLobe = clamp(pow(max(metalNH, .001), 96.) * 1.45, 0., 1.);
+    float metalAA = clamp(fwidth(metalLobe), .025, .32);
+    vec3 metalGlint = mix(diffuseColor.rgb * .8 * metalLobe, vec3(1.48, 1.18, .72),
+      smoothstep(.76 - metalAA, .76 + metalAA, metalLobe));
+    reflectedLight.directSpecular += heroSun * metalGlint * .38;
+  #endif`
 
 const celestial = {
   skin:.46, eye:.20, hair:.24, satin:.30, cloth:.28, brass:.22, emitter:.08, leather:.44
@@ -186,8 +359,9 @@ export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect, sa
   }
   connect(m, -1)
   const textile = type === 'cloth' || type === 'satin' || type === 'leather'
+  const metallic = type === 'brass' || type === 'metal'
   const detailed = textile || type === 'skin' || type === 'hair' || type === 'eye'
-  if ((range && m.roughnessMap) || detailed) {
+  if ((range && m.roughnessMap) || detailed || metallic) {
     const pairedIris = type === 'eye' && /_EyeIris_/i.test(m.name)
     if (detailed) m.defines = { ...m.defines, USE_UV: 1 }
     const original = m.onBeforeCompile
@@ -199,16 +373,21 @@ export function tuneHeroMaterial(m: T.MeshStandardMaterial, connect: Connect, sa
         ? `roughnessFactor = mix(${range[0]}, ${range[1]}, clamp(roughnessFactor, 0., 1.));` : ''
       s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>\n${remap}\n${detailed ? heroDetail(type, pairedIris, range) : ''}`)
+      if (metallic) {
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
+          `#include <lights_fragment_end>\n{\n${metalLightNpr}\n}`)
+        return
+      }
       if (!detailed) return
       const light = type === 'skin' ? (sapphire ? skinLightNpr : skinLight)
         : type === 'hair' ? (sapphire ? hairLightNpr : hairLight)
         : type === 'eye' ? (sapphire ? eyeLightNpr : eyeLight) : /* glsl */`
         float clothEdge = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
-        float clothSheen = pow(clothEdge, ${type === 'cloth' ? '3.' : '4.5'});
-        vec3 fiberLight = .17 * diffuseColor.rgb + .41 * reflectedLight.indirectDiffuse;
-        reflectedLight.indirectSpecular += fiberLight * clothSheen * (1. + .2 * heroGrain) *
-          ${type === 'satin' ? (sapphire ? '.78' : '.64') : type === 'leather' ? '.24' : (sapphire ? '.52' : '.39')};
-        ${sapphire ? `reflectedLight.indirectSpecular += vec3(.92, .86, .74) * pow(clothEdge, 3.6) * ${type === 'satin' ? '.11' : '.07'};` : ''}`
+        float clothSheen = pow(clothEdge, ${type === 'cloth' ? '2.8' : '4.2'});
+        vec3 fiberLight = .20 * diffuseColor.rgb + .44 * reflectedLight.indirectDiffuse;
+        reflectedLight.indirectSpecular += fiberLight * clothSheen * (1. + .22 * heroGrain) *
+          ${type === 'satin' ? (sapphire ? '.86' : '.68') : type === 'leather' ? '.26' : (sapphire ? '.58' : '.42')};
+        ${sapphire ? `reflectedLight.indirectSpecular += vec3(.96, .89, .74) * pow(clothEdge, 3.2) * ${type === 'satin' ? '.14' : '.085'};` : ''}`
       s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
         `#include <lights_fragment_end>\n{\n${light}\n}`)
     }

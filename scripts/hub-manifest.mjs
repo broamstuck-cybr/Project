@@ -25,7 +25,7 @@ export function hubManifest() {
   }
   for(const id of ['plaza','rift','spire','pavilion','garden','forge','cafe','pergola'])
     list.push('districts/'+id+'.json')
-  list.push('lighting/hub/direct.bin','lighting/hub/indirect.bin','lighting/hub/probes.bin','lighting/hub/rooms.bin')
+  list.push('images/loading-sanctuary.webp','lighting/hub/direct.bin','lighting/hub/indirect.bin','lighting/hub/probes.bin','lighting/hub/rooms.bin')
   const files = Object.fromEntries(list.sort().map(name=>[name,digest(readFileSync(join(base,name)))]))
   return {digest: digest(JSON.stringify(files)), files}
 }

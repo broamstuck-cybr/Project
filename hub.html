@@ -7,144 +7,227 @@
     <title>Coastal Sanctuary · Project</title>
     <style>
       :root {
-        --load-bg: #0c1018;
-        --load-scrim: rgba(10, 14, 22, 0.34);
-        --load-fg: #f6f0e6;
-        --load-gold: #e5c68a;
-        --load-muted: #b7c3d1;
-        --load-line: rgba(229, 198, 138, 0.28);
+        --load-bg: #060910;
+        --load-fg: #f3ecde;
+        --load-gold: #dfbe82;
+        --load-gold-hi: #f8e9c4;
+        --load-muted: #c2cad6;
+        --load-cyan: #72d4e8;
       }
-      body {
+      html, body {
         margin: 0;
+        height: 100%;
         background: var(--load-bg);
+        overflow: hidden;
       }
       canvas {
         display: block;
         touch-action: none;
         cursor: grab;
       }
+      canvas:active {
+        cursor: grabbing;
+      }
       #loading {
         position: fixed;
         inset: 0;
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        text-align: center;
-        gap: 14px;
-        font: 15px / 1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-        color: var(--load-fg);
-        background:
-          radial-gradient(ellipse at 50% 42%, rgba(38, 54, 82, 0.72), rgba(10, 14, 22, 0.96) 72%),
-          var(--load-bg);
-        transition: opacity 0.55s ease, background-color 0.6s ease;
-        z-index: 30;
-        pointer-events: none;
+        z-index: 40;
         overflow: hidden;
-      }
-      #loading.live {
-        background:
-          linear-gradient(180deg, rgba(10, 14, 22, 0.28) 0%, rgba(10, 14, 22, 0.14) 48%, rgba(10, 14, 22, 0.72) 100%);
-      }
-      #loading-vignette {
-        position: absolute;
-        inset: 20px;
-        border: 1px solid var(--load-line);
-        border-radius: 16px;
+        color: var(--load-fg);
+        font: 13px / 1.45 'Segoe UI', system-ui, -apple-system, sans-serif;
+        background: var(--load-bg);
+        transition: opacity 0.65s ease;
         pointer-events: none;
       }
-      #loading-card {
-        position: relative;
+      #loading-art {
+        position: absolute;
+        inset: -2%;
+        width: 104%;
+        height: 104%;
+        object-fit: cover;
+        object-position: center 48%;
+        transform: scale(1.03);
+        animation: load-drift 16s ease-out forwards;
+        filter: saturate(1.06) contrast(1.03);
+      }
+      #loading-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(6, 9, 16, 0.34) 0%, rgba(6, 9, 16, 0.04) 24%, rgba(6, 9, 16, 0.02) 56%, rgba(6, 9, 16, 0.62) 82%, rgba(6, 9, 16, 0.94) 100%),
+          linear-gradient(90deg, rgba(6, 9, 16, 0.42) 0%, transparent 28%, transparent 72%, rgba(6, 9, 16, 0.28) 100%);
+      }
+      #loading-crest {
+        position: absolute;
+        top: 28px;
+        left: 34px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 2;
+      }
+      #loading-emblem {
+        width: 34px;
+        height: 34px;
+        color: var(--load-gold);
+        filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.65));
+        animation: astrolabe-spin 28s linear infinite;
+      }
+      #loading-brand {
+        display: grid;
+        gap: 2px;
+      }
+      #loading-brand strong {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--load-gold-hi);
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+      }
+      #loading-brand em {
+        font-style: normal;
+        font-size: 10px;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: rgba(235, 226, 206, 0.78);
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
+      }
+      #loading-bottom {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 34px;
         z-index: 2;
         display: grid;
         justify-items: center;
         gap: 10px;
-        padding: 26px 40px 24px;
-        border-radius: 16px;
-        background: rgba(12, 16, 24, 0.62);
-        border: 1px solid var(--load-line);
-        backdrop-filter: blur(14px);
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+        padding: 0 32px;
       }
-      #loading-emblem {
-        width: 48px;
-        height: 48px;
-        color: var(--load-gold);
-        animation: astrolabe-spin 16s linear infinite;
-      }
-      #loading strong {
-        font-family: Georgia, 'Times New Roman', serif;
-        font-weight: 500;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        font-size: clamp(22px, 3vw, 34px);
+      #loading-note {
+        font-size: 12.5px;
+        letter-spacing: 0.08em;
         color: var(--load-fg);
+        text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
+        max-width: 52ch;
+        text-align: center;
       }
-      #loading span {
-        color: var(--load-muted);
-        font-size: 13px;
-        letter-spacing: 0.06em;
-        max-width: 34em;
+      #loading-sigils {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin: 2px 0;
+      }
+      #loading-sigils svg {
+        width: 14px;
+        height: 14px;
+        color: rgba(223, 190, 130, 0.24);
+        transition: color 0.35s ease, filter 0.35s ease;
+      }
+      #loading-sigils svg.lit {
+        color: var(--load-gold-hi);
+        filter: drop-shadow(0 0 6px rgba(248, 233, 196, 0.7));
+      }
+      #loading-progress {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: min(560px, 78vw);
       }
       #loading-track {
-        width: min(260px, 60vw);
-        height: 3px;
-        margin-top: 4px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.12);
-        overflow: hidden;
+        position: relative;
+        flex: 1;
+        height: 2px;
+        background: rgba(243, 236, 222, 0.22);
       }
+      #loading-track::before,
+      #loading-track::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        background: var(--load-gold);
+        transform: translateY(-50%) rotate(45deg);
+      }
+      #loading-track::before { left: -3px; }
+      #loading-track::after { right: -3px; background: rgba(223, 190, 130, 0.45); }
       #loading-bar {
+        position: relative;
         width: 14%;
         height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #b89454, var(--load-gold), #f7e6bf);
+        background: linear-gradient(90deg, rgba(223, 190, 130, 0.45), var(--load-gold), var(--load-gold-hi));
+        box-shadow: 0 0 10px rgba(248, 233, 196, 0.55);
         transition: width 0.28s ease-out;
       }
-      .load-petal {
+      #loading-bar::after {
+        content: '';
         position: absolute;
-        width: 9px;
-        height: 5px;
-        border-radius: 8px 2px;
-        background: rgba(246, 224, 198, 0.62);
-        opacity: 0;
-        animation: petal-drift var(--dur, 7s) linear infinite;
-        animation-delay: var(--delay, 0s);
+        right: -3px;
+        top: 50%;
+        width: 6px;
+        height: 6px;
+        background: #fff9ea;
+        transform: translateY(-50%) rotate(45deg);
+        box-shadow: 0 0 10px rgba(255, 244, 210, 0.95);
+      }
+      #loading-pct {
+        font-variant-numeric: tabular-nums;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        color: var(--load-gold-hi);
+        min-width: 34px;
+        text-align: right;
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
       }
       @keyframes astrolabe-spin {
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
       }
-      @keyframes petal-drift {
-        0% { transform: translate3d(-8vw, -10vh, 0) rotate(0deg); opacity: 0; }
-        15% { opacity: 0.72; }
-        85% { opacity: 0.55; }
-        100% { transform: translate3d(24vw, 108vh, 0) rotate(260deg); opacity: 0; }
+      @keyframes load-drift {
+        from { transform: scale(1.055) translate3d(-0.6%, 0.4%, 0); }
+        to { transform: scale(1.0) translate3d(0, 0, 0); }
       }
       @media (prefers-reduced-motion: reduce) {
-        #loading-emblem, .load-petal { animation: none; }
+        #loading-emblem, #loading-art { animation: none; transform: none; }
       }
-      canvas:active {
-        cursor: grabbing;
+      @media (max-width: 640px) {
+        #loading-crest { top: 18px; left: 18px; gap: 9px; }
+        #loading-brand strong { font-size: 13px; letter-spacing: 0.16em; }
+        #loading-bottom { bottom: 26px; padding: 0 18px; }
       }
     </style>
   </head>
   <body>
     <div id="loading" role="status">
-      <div id="loading-vignette" aria-hidden="true"></div>
-      <div class="load-petal" style="left:12%;--dur:7.5s;--delay:-1s" aria-hidden="true"></div>
-      <div class="load-petal" style="left:36%;--dur:9s;--delay:-3.5s" aria-hidden="true"></div>
-      <div class="load-petal" style="left:64%;--dur:8s;--delay:-2s" aria-hidden="true"></div>
-      <div class="load-petal" style="left:82%;--dur:10s;--delay:-5s" aria-hidden="true"></div>
-      <div id="loading-card">
-        <svg id="loading-emblem" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-          <circle cx="32" cy="32" r="24" stroke-opacity="0.45"/>
-          <circle cx="32" cy="32" r="16" stroke-dasharray="2 5" stroke-opacity="0.7"/>
-          <path d="M32 4v8M32 52v8M4 32h8M52 32h8" stroke-opacity="0.8"/>
-          <polygon points="32,14 36,28 50,32 36,36 32,50 28,36 14,32 28,28" fill="currentColor" fill-opacity="0.18"/>
+      <img id="loading-art" src="./images/loading-sanctuary.webp" alt="" decoding="async" fetchpriority="high" />
+      <div id="loading-scrim" aria-hidden="true"></div>
+      <div id="loading-crest">
+        <svg id="loading-emblem" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+          <circle cx="32" cy="32" r="24" stroke-opacity="0.5"/>
+          <circle cx="32" cy="32" r="17" stroke-dasharray="2 5" stroke-opacity="0.72"/>
+          <path d="M32 3v9M32 52v9M3 32h9M52 32h9" stroke-opacity="0.88"/>
+          <polygon points="32,12 36.5,27.5 52,32 36.5,36.5 32,52 27.5,36.5 12,32 27.5,27.5" fill="currentColor" fill-opacity="0.22"/>
         </svg>
-        <strong>Coastal Sanctuary</strong>
+        <div id="loading-brand">
+          <strong>Coastal Sanctuary</strong>
+          <em>Hải cảng hoàng hôn</em>
+        </div>
+      </div>
+      <div id="loading-bottom">
         <span id="loading-note">Đang mở cổng Vườn Mùa Đông…</span>
-        <div id="loading-track" aria-hidden="true"><div id="loading-bar"></div></div>
+        <div id="loading-sigils" aria-hidden="true">
+          <svg class="lit" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c4 0 8 4 8 9a8 8 0 0 1-16 0c0-5 4-9 8-9zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c2 5 7 6 6 12a6 6 0 1 1-12 0c0-4 2-6 4-8 0 3 2 2 2-4z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4C9 4 5 10 5 18c6 0 14-3 14-14z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 10-8 10-8-10z"/></svg>
+        </div>
+        <div id="loading-progress" aria-hidden="true">
+          <div id="loading-track"><div id="loading-bar"></div></div>
+          <span id="loading-pct">14%</span>
+        </div>
       </div>
     </div>
     <script>

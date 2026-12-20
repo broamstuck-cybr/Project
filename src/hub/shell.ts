@@ -58,15 +58,18 @@ const shapes: Record<string, string> = {
   sundering: 'M12 2v16 M6 8l6 6 6-6 M4 21h16',
 }
 const icon = (id: string) =>
-  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="${shapes[id] || shapes.events}"/></svg>`
-const compass = `<svg viewBox="0 0 120 120" class="compass" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true">
-<circle cx="60" cy="60" r="46" stroke-opacity=".55"/><circle cx="60" cy="60" r="38" stroke-dasharray="1.5 5" stroke-opacity=".4"/><circle cx="60" cy="60" r="16" stroke-opacity=".7"/>
-<path stroke-opacity=".65" d="M60 8v10M60 102v10M8 60h10M102 60h10"/>
-<path fill="currentColor" fill-opacity=".85" d="M60 22 63 54 60 60 57 54Z"/></svg>`
+  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><path d="${shapes[id] || shapes.events}"/></svg>`
+const emblem = (id: string) =>
+  `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="${shapes[id] || shapes.events}"/></svg>`
+const compass = `<svg viewBox="0 0 120 120" class="compass" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+<circle cx="60" cy="60" r="46" stroke-opacity=".6"/><circle cx="60" cy="60" r="38" stroke-dasharray="1.5 5" stroke-opacity=".45"/><circle cx="60" cy="60" r="16" stroke-opacity=".75"/>
+<path stroke-opacity=".7" d="M60 8v10M60 102v10M8 60h10M102 60h10"/>
+<path fill="currentColor" fill-opacity=".9" d="M60 20 64 54 60 60 56 54Z"/></svg>`
 const silverwork = ''
 const engraving = (id: string) => icon(id)
-const corner = `<i class="filigree tl" aria-hidden="true"></i><i class="filigree tr" aria-hidden="true"></i><i class="filigree bl" aria-hidden="true"></i><i class="filigree br" aria-hidden="true"></i>`
-const seal = `<div class="crest-seal" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="26" stroke="#b8893c" stroke-width="1.2" stroke-dasharray="2 4"/><circle cx="32" cy="32" r="18" fill="rgba(46,102,184,0.08)" stroke="#b8893c" stroke-width="1.1"/><path d="M32 7 L36 28 L57 32 L36 36 L32 57 L28 36 L7 32 L28 28 Z" fill="#c9973e" stroke="#8b6221" stroke-width="1"/></svg></div>`
+const corner = `<i class="star-corner tl" aria-hidden="true"></i><i class="star-corner tr" aria-hidden="true"></i><i class="star-corner bl" aria-hidden="true"></i><i class="star-corner br" aria-hidden="true"></i>`
+const seal = `<div class="crest-seal" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="26" stroke="#d3bc8e" stroke-width="1.1" stroke-dasharray="2 4" stroke-opacity=".75"/><circle cx="32" cy="32" r="17" fill="rgba(86,196,216,0.12)" stroke="#d3bc8e" stroke-width="1"/><path d="M32 7 L36 28 L57 32 L36 36 L32 57 L28 36 L7 32 L28 28 Z" fill="#f2dfb0" stroke="#a68950" stroke-width="1"/></svg></div>`
+const staminaArc = `<svg class="stamina-arc" viewBox="0 0 48 64" aria-hidden="true" hidden><path class="st-track" d="M12 58 A 30 30 0 0 0 12 6" fill="none" stroke="rgba(12,17,28,0.55)" stroke-width="5" stroke-linecap="round"/><path class="st-fill" d="M12 58 A 30 30 0 0 0 12 6" fill="none" stroke="#f2dfb0" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>`
 
 const names: Record<string, string[]> = {
   play: ['Enter Sanctuary', 'Vào thánh địa'],
@@ -238,7 +241,7 @@ function voyager() {
       <i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffdf99" stroke="#1b2526" stroke-width="1.5" d="M12 1 21 22 12 17 3 22Z"/></svg></i>
       <span>${name('map')}</span>
     </button>
-    <button data-action="time" class="clock">${engraving('time')}<span>${name('time')}<b></b></span></button>
+    <button data-action="time" class="clock" aria-label="${name('time')}" title="${name('time')}">${engraving('time')}<span><b></b></span></button>
   </div>
   <nav class="nav">${list(['campaign','heroes','inventory','shop','photo','system'])}</nav>`
 }
@@ -263,35 +266,35 @@ function biography(g: Game) {
   const basic = moveFor(g.active, 0)
   const nextConst = dossier.constellations[stats.constCount]
   const constBtn = nextConst
-    ? `<button class="primary const-btn" data-action="unlockconst" ${save.shards >= nextConst.cost ? '' : 'disabled'}>${tr('Unlock ', 'Mở khóa ')}C${stats.constCount + 1} · ✧ ${nextConst.cost}</button>`
-    : `<span class="const-max">${tr('Max Constellation C6', 'Đã khai mở tối đa C6')}</span>`
+    ? `<button class="primary const-btn" data-action="unlockconst" ${save.shards >= nextConst.cost ? '' : 'disabled'}>${tr('Unlock ', 'Mở ')}C${stats.constCount + 1} · ✧ ${nextConst.cost}</button>`
+    : `<span class="const-max">C6 MAX</span>`
   const details = [
     `<div class="stat-grid">
       <div class="stat-cell"><small>HP</small><strong>${stats.hp.toLocaleString()}</strong></div>
       <div class="stat-cell"><small>${tr('ATK', 'Tấn công')}</small><strong>${stats.atk}</strong></div>
       <div class="stat-cell"><small>${tr('DEF', 'Phòng ngự')}</small><strong>${stats.def}</strong></div>
-      <div class="stat-cell"><small>${tr('CRIT Rate', 'Tỷ lệ BK')}</small><strong>${stats.critRate}%</strong></div>
-      <div class="stat-cell"><small>${tr('CRIT DMG', 'ST BK')}</small><strong>${stats.critDmg}%</strong></div>
-      <div class="stat-cell"><small>${tr('Energy', 'Nạp NL')}</small><strong>${stats.energy}%</strong></div>
+      <div class="stat-cell"><small>${tr('CRIT', 'Tỷ lệ BK')}</small><strong>${stats.critRate}%</strong></div>
+      <div class="stat-cell"><small>${tr('CDMG', 'ST BK')}</small><strong>${stats.critDmg}%</strong></div>
+      <div class="stat-cell"><small>${tr('ER', 'Nạp NL')}</small><strong>${stats.energy}%</strong></div>
     </div>
-    ${row(tr('Level', 'Cấp độ'), `${level()} · ${save.xp} XP`)}
-    ${row(tr('Basic attack', 'Đánh thường'), `${basic.damage} · ${basic.reach.toFixed(1)} m`)}
+    ${row(tr('Level', 'Cấp'), `${level()} · ${save.xp} XP`)}
+    ${row(tr('Basic', 'Đánh thường'), `${basic.damage} · ${basic.reach.toFixed(1)} m`)}
     ${row(tr('Relic', 'Báu vật'), stats.relicLabel)}`,
     row(w, '+' + save.upgrades[g.active]) +
-      row(tr('Basic damage', 'Sát thương thường'), basic.damage) +
-      row(tr('Attack reach', 'Tầm đánh'), basic.reach.toFixed(1) + ' m') +
-      row(tr('Growth / rank', 'Tăng mỗi cấp'), hero.basic.growth * 10) +
+      row(tr('Damage', 'Sát thương'), basic.damage) +
+      row(tr('Reach', 'Tầm đánh'), basic.reach.toFixed(1) + ' m') +
+      row(tr('Growth', 'Mỗi cấp'), hero.basic.growth * 10) +
       `<div class="inline-links">${list(['inventory', 'shop'])}</div>`,
     hero.skills.map((_, i) => {
       const move = moveFor(g.active, i + 1)
-      return row(skillName(g.active,i+1) + ' · ' + 'QXER'[i], move.damage + ' ATK · ' + move.reach.toFixed(1) + ' m · ' + Number(move.cd.toFixed(2)) + ' s')
+      return row(skillName(g.active,i+1) + ' · ' + 'QXER'[i], move.damage + ' · ' + Number(move.cd.toFixed(2)) + 's')
     }).join('') +
       `<div class="passive-box"><strong>${tr(dossier.passive.nameEn, dossier.passive.nameVi)}</strong><small>${tr(dossier.passive.descEn, dossier.passive.descVi)}</small></div>`,
     `<div class="const-panel">
       ${constellationWheelSvg(member.name, stats.constCount)}
       <div class="const-info">
-        <strong>${tr('Constellation', 'Cung mệnh')} C${stats.constCount} / 6</strong>
-        <small>${nextConst ? tr(nextConst.nameEn, nextConst.nameVi) + ' — ' + tr(nextConst.descEn, nextConst.descVi) : tr('All six stars awakened.', 'Đã thắp sáng đủ 6 ngôi sao.')}</small>
+        <strong>C${stats.constCount} / 6</strong>
+        <small>${nextConst ? tr(nextConst.nameEn, nextConst.nameVi) : tr('Awakened', 'Đã khai mở')}</small>
         ${constBtn}
       </div>
     </div>` +
@@ -301,23 +304,37 @@ function biography(g: Game) {
   ]
   const roles = [1,0].map(i=>btn('hero'+i,roleIcon(i)+roleName(i),g.active===i?'current':'')).join('')
   const quickAll = g.wave < 0
-    ? `<div class="roster-grid">${allCharacters().map(({ slot, index, entry, stars }) => {
+    ? `<div class="hero-strip">${allCharacters().map(({ slot, index, entry, stars }) => {
         const selected = g.active === slot && chosen[slot] === index
         const el = dossiers[entry.name]
-        return `<button data-action="pickchar:${slot}:${index}" class="${selected ? 'current' : ''}">
-          <i class="el-dot" style="background:${el.color}"></i><span>${entry.name}</span><b>${stars}★</b></button>`
+        return `<button data-action="pickchar:${slot}:${index}" class="r${stars}${selected ? ' current' : ''}">
+          <i class="el-dot" style="background:${el.color}"></i><span>${entry.name}</span></button>`
       }).join('')}</div>`
     : ''
-  const styleRibbon = equippedBadgeTitle()
-  return `${quickAll}<div class="switch">${roles}</div>
-    <div class="hero-name">
-      <div class="hero-title-row"><h1>${member.name}</h1><span class="el-badge" style="--el:${dossier.color}">${tr(dossier.elementEn, dossier.elementVi)}</span><span class="rarity-stars">${'★'.repeat(dossier.rarity)}</span></div>
-      <small>${w}${styleRibbon ? ' · ' + styleRibbon : ''} · ${tr(dossier.affiliationEn, dossier.affiliationVi)}</small>
+  const stars5 = '★'.repeat(dossier.rarity)
+  return `<div class="hero-stage">
+    <div class="hero-top">
+      <div class="hero-top-title">${engraving('heroes')}<span>${name('heroes')}</span></div>
+      ${quickAll}
+      <div class="hero-top-roles">${roles}</div>
+      <button class="exit hero-exit" data-action="close" aria-label="${tr('Back','Quay lại')}">${icon('close')}</button>
     </div>
-    <div class="tabs">${(vi()?translated:tabs).map((s,i)=>btn('tab'+i,icon(['heroes',g.active?'bow':'sword','events','star','story'][i]!)+s,g.tab===i?'current':'')).join('')}</div>
-    <article>${details[g.tab]}</article>
-    <div class="switch lens">${[tr('Full','Toàn thân'),tr('Upper','Thân trên'),tr('Face','Khuôn mặt')].map((s,i)=>btn('zoom'+i,icon(['full','upper','face'][i]!)+s)).join('')}${btn('pose',roleIcon(g.active)+(g.pose ? tr('Idle','Nghỉ') : tr('Weapon','Vũ khí')))}</div>
-    <div class="roster-actions">${btn('play', icon('play') + tr('Deploy', 'Ra sân ngay'), 'primary')}${btn('shop', icon('shop') + name('shop'))}</div>`
+    <nav class="hero-tabs">${(vi()?translated:tabs).map((s,i)=>btn('tab'+i,`<i class="nav-gem"></i><span>${s}</span>`,g.tab===i?'current':'')).join('')}</nav>
+    <aside class="hero-wing">
+      <div class="hero-name">
+        <div class="hero-stars" aria-label="${dossier.rarity} stars">${stars5}</div>
+        <div class="hero-title-row"><h1>${member.name}</h1><span class="el-badge" style="--el:${dossier.color}">${tr(dossier.elementEn, dossier.elementVi)}</span></div>
+        <small>${w}</small>
+      </div>
+      <div class="hero-divider" aria-hidden="true"></div>
+      <article>${details[g.tab]}</article>
+      <div class="roster-actions">${btn('play', icon('play') + tr('Deploy', 'Ra sân'), 'primary')}${btn('shop', icon('shop') + name('shop'))}</div>
+    </aside>
+    <div class="viewer-dock">
+      <div class="switch lens">${[tr('Full','Toàn'),tr('Upper','Trên'),tr('Face','Mặt')].map((s,i)=>btn('zoom'+i,icon(['full','upper','face'][i]!)+`<span>${s}</span>`)).join('')}${btn('pose',roleIcon(g.active)+`<span>${g.pose ? tr('Idle','Nghỉ') : tr('Pose','Thế')}</span>`)}</div>
+      <span class="viewer-hint">${tr('Drag: 360° · Wheel: Zoom', 'Kéo: Xoay 360° · Cuộn: Phóng')}</span>
+    </div>
+  </div>`
 }
 function skillName(index:number,slot:number) {
   const archer = [tr('Shoot','Bắn'),tr('Pierce','Xuyên'),tr('Volley','Liên xạ'),tr('Rain','Mưa tên'),tr('Flare','Tinh tú')]
@@ -377,8 +394,8 @@ function partyRail(g: Game) {
     const burstReady = g.cd[slot]![4] <= g.actionTime
     const hpPct = g.wave >= 0 ? Math.round((g.endurance / 3) * 100) : 100
     return `<button data-action="hero${slot}" class="party-card ${active ? 'active' : ''}" style="--el:${el.color}" aria-label="${member.name}">
-      <span class="party-gem">${burstReady ? '<i class="burst-dot"></i>' : ''}</span>
-      <span class="party-meta"><strong>${member.name}</strong><small>${tr('Lv.','Cấp')} ${level()} · ${'★'.repeat(el.rarity)}</small><em class="party-hp"><i style="width:${hpPct}%"></i></em></span>
+      <span class="party-meta"><strong>${member.name}</strong><em class="party-hp"><i style="width:${hpPct}%"></i></em></span>
+      <span class="party-gem">${icon(slot ? 'bow' : 'sword')}${burstReady ? '<i class="burst-dot"></i>' : ''}</span>
       <kbd>${idx + 1}</kbd>
     </button>`
   }).join('')
@@ -388,10 +405,10 @@ function controlHint(g: Game) {
   if (g.wave >= 0) return ''
   const free = settings['Camera mode'] === 'Free Look'
   const text = g.pointerLocked
-    ? tr('Free Look · Alt: Cursor · RMB: Dash', 'Xoay tự do · Alt: Hiện chuột · Chuột phải: Lướt')
+    ? tr('Free Look · Alt: Cursor · RMB: Dash', 'Xoay tự do · Alt: Chuột · Phải: Lướt')
     : free
-      ? tr('Click scene: Free Look · RMB: Dash', 'Nhấp cảnh: Xoay cam tự do · Chuột phải: Lướt')
-      : tr('Drag: Orbit · LMB: Attack · RMB: Dash', 'Kéo chuột: Xoay cam · Trái: Đánh · Phải: Lướt')
+      ? tr('Click: Free Look · RMB: Dash', 'Nhấp: Xoay cam · Phải: Lướt')
+      : tr('Drag: Orbit · RMB: Dash', 'Kéo: Xoay cam · Phải: Lướt')
   return `<div class="ctrl-hint hud-fade">${text}</div>`
 }
 function skills(g: Game) {
@@ -405,9 +422,9 @@ function skills(g: Game) {
     return `<button data-action="act${i}" aria-label="${label}" title="${title}" aria-keyshortcuts="${key}">
        <b>${icon(glyph)}<kbd>${key}</kbd><span></span></b>${skillName(g.active,i)}</button>`
   }).join('')
-  const dashBtn = `<button class="dash-orb" data-action="dash" aria-label="${tr('Dash', 'Lướt né')}" title="${tr('Dash · RMB / Shift', 'Lướt né · Chuột phải / Shift')}">${icon('charge')}<kbd>Shift</kbd></button>`
+  const dashBtn = `<button class="dash-orb" data-action="dash" aria-label="${tr('Dash', 'Lướt')}" title="${tr('Dash · RMB / Shift', 'Lướt · Chuột phải / Shift')}">${icon('charge')}<kbd>Shift</kbd></button>`
   return `<div class="skills hud-fade">
-    <button data-action="swap" aria-label="${change}" title="${change}">${roleIcon(g.active)}<span>${roster[g.active]!.displayName}<small>${tr('Lv.','Cấp')} ${level()}</small></span>${icon('swap')}</button>
+    <button class="swap-orb" data-action="swap" aria-label="${change}" title="${change}">${icon('swap')}</button>
     ${dashBtn}
     ${slots}
   </div>`
@@ -592,25 +609,69 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       const strip = allCharacters().map(({ slot, index, entry, stars }) => {
         const current = g.active === slot && chosen[slot] === index
         const el = dossiers[entry.name]
-        return `<button data-action="pickchar:${slot}:${index}" class="${current ? 'current' : ''}">
-          <i class="el-dot" style="background:${el.color}"></i><span>${entry.name}</span>${stars === 5 ? '<b>5★</b>' : ''}</button>`
+        return `<button data-action="pickchar:${slot}:${index}" class="r${stars}${current ? ' current' : ''}">
+          <i class="el-dot" style="background:${el.color}"></i><span>${entry.name}</span></button>`
       }).join('')
-      ui.innerHTML = `<section class="title">${corner}${seal}<small>${tr('COASTAL', 'THÁNH ĐỊA')}</small><h1>${tr('Sanctuary', 'Hải Vân')}</h1>${rule}<div class="title-roster-label">${tr('Choose hero', 'Chọn nhân vật')}</div><div class="title-roster">${strip}</div>${btn('play', engraving('system') + name('play'), 'primary')}${list(['heroes', 'time', 'settings'])}</section>`
+      ui.innerHTML = `<section class="title">
+        <div class="title-mark">${seal}<div class="title-words"><small>${tr('COASTAL', 'THÁNH ĐỊA')}</small><h1>${tr('Sanctuary', 'Hải Vân')}</h1></div></div>
+        <div class="title-rule" aria-hidden="true"></div>
+        <div class="title-roster">${strip}</div>
+        <div class="title-cta">${btn('play', icon('play') + name('play'), 'primary')}</div>
+        <div class="title-sub">${list(['heroes', 'time', 'settings'])}</div>
+      </section>`
       return
     }
     if (m === 'sit') {
-      ui.innerHTML = `<div class="dock">${btn('close', tr('Stand · F', 'Đứng lên · F'))}${btn('hide', icon('close') + tr('Hide UI · P', 'Ẩn giao diện · P'))}${btn('snap', 'PNG')}</div>`
+      ui.innerHTML = `<div class="dock">${btn('close', tr('Stand · F', 'Đứng · F'))}${btn('hide', icon('close') + tr('Hide · P', 'Ẩn · P'))}${btn('snap', 'PNG')}</div>`
       return
     }
     if (m === 'play') {
       ui.style.setProperty('--hud-opacity', String(settings['HUD opacity'] ?? 1))
+      const curLv = level()
+      const hpPct = g.wave >= 0 ? Math.round((g.endurance / 3) * 100) : 100
+      const hpRibbon = g.wave >= 0 ? '' : `<div class="player-hp hud-fade" aria-hidden="true"><span>Lv. ${curLv}</span><div class="hp-track"><i style="width:${hpPct}%"></i></div><b>${hpPct}%</b></div>`
       const hud = g.wave >= 0 ? battle(g) : `
         ${voyager()}
-        <div class="dock">${g.near >= 0 ? btn('use', icon(sites[g.near]!) + '[' + settings.Interact + ']   ' + zone(g.near)) : ''}</div>`
-      ui.innerHTML = hud + partyRail(g) + controlHint(g) + skills(g)
+        <div class="dock">${g.near >= 0 ? btn('use', icon(sites[g.near]!) + '[' + settings.Interact + '] ' + zone(g.near)) : ''}</div>`
+      ui.innerHTML = hud + staminaArc + partyRail(g) + controlHint(g) + hpRibbon + skills(g)
       return
     }
     ui.style.removeProperty('--hud-opacity')
+    if (m === 'heroes') {
+      ui.innerHTML = biography(g)
+      return
+    }
+    if (m === 'system') {
+      const styleRibbon = equippedBadgeTitle()
+      const curLv = level()
+      const prevXp = curLv > 1 ? (rosterData.progression[curLv - 2] ?? 0) : 0
+      const nextXp = rosterData.progression[curLv - 1] ?? (prevXp + 1000)
+      const xpPct = Math.max(0, Math.min(100, Math.round(((save.xp - prevXp) / Math.max(1, nextXp - prevXp)) * 100)))
+      const tiles = ['heroes', 'inventory', 'shop', 'campaign', 'map', 'events']
+        .map(id => `<button class="sys-tile" data-action="${id}" aria-label="${name(id)}">${emblem(id)}<span>${name(id)}</span></button>`)
+        .join('')
+      const rail = ['settings', 'time', 'photo', 'title']
+        .map(id => `<button class="sys-rail-btn" data-action="${id}" aria-label="${name(id)}" title="${name(id)}">${icon(id)}</button>`)
+        .join('')
+      ui.innerHTML = `<div class="sys-shell">
+        <aside class="sys-rail">${rail}</aside>
+        <section class="sys-main">
+          <button class="exit sys-exit" data-action="close" aria-label="${tr('Back','Quay lại')}">${icon('close')}</button>
+          <div class="profile">
+            ${compass}
+            <div class="profile-meta">
+              <div class="profile-row"><h1>Traveler</h1><span class="profile-uid">UID 800102418</span></div>
+              <small>AR ${curLv} · ${save.xp} XP${styleRibbon ? ' · ' + styleRibbon : ''}</small>
+              <div class="xp-bar"><span style="width:${xpPct}%"></span></div>
+            </div>
+          </div>
+          <div class="sys-divider" aria-hidden="true"><span>${tr('Sanctuary Terminal', 'Trung tâm Hải Vân')}</span></div>
+          <div class="sys-grid">${tiles}</div>
+          <div class="purse">${currencyHUD()}</div>
+        </section>
+      </div>`
+      return
+    }
     ui.innerHTML = `<section class="glass ${m}">${corner}${exit}<header>${engraving(m)}${name(m)}</header>${body(g)}</section>`
   }
   const paint = () => {
@@ -632,7 +693,7 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
   g.paint = paint
   paint()
   const act = (id: string) => {
-    sound()
+    sound(id === 'close' ? 'close' : /^(tab|page|shoptab)/.test(id) ? 'tab' : /^(play|launch|unlockconst|shopwish|shopbuy)/.test(id) ? 'confirm' : 'click')
     if (handleEquipment(g,id)) return
     if (handleShop(g,id)) return
     if (handleQuest(g,id)) return
@@ -883,7 +944,9 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
     }
     if (!drag) return
     if (['heroes', 'system'].includes(g.mode)) {
-      g.heroYaw += e.movementX * settings.Sensitivity * 0.006
+      const delta = e.movementX * settings.Sensitivity * 0.0068
+      g.heroYaw += delta
+      g.heroYawVel = delta * 52
     } else if (dragBtn === 0 || dragBtn === 2) {
       g.lookDelta(e.movementX, e.movementY)
     }
@@ -980,6 +1043,16 @@ export function shell(g: Game, canvas: HTMLCanvasElement) {
       const warning = ui.querySelector<HTMLElement>('.dodge')!
       const safe = g.strike - g.actionTime > warningTime
       if (warning.hidden !== safe) warning.hidden = safe
+    }
+    const stArc = ui.querySelector<SVGElement>('.stamina-arc')
+    if (stArc) {
+      const showSt = g.stamina < 99.5
+      stArc.toggleAttribute('hidden', !showSt)
+      if (showSt) {
+        const fill = stArc.querySelector<SVGPathElement>('.st-fill')!
+        fill.style.strokeDashoffset = String(100 - g.stamina)
+        fill.style.stroke = g.stamina < 25 ? '#e87d6d' : '#f2dfb0'
+      }
     }
     const arrow = ui.querySelector<HTMLElement>('.mini i')
     if (arrow) {

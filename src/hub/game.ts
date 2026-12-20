@@ -29,7 +29,7 @@ function tone(hz: number, gain: number, release: number) {
   osc.start()
   osc.stop(t + release)
 }
-export function sound() {
+export function sound(kind: 'click' | 'tab' | 'confirm' | 'close' = 'click') {
   if (!audio) {
     audio = new AudioContext()
     window.setInterval(() => {
@@ -44,7 +44,10 @@ export function sound() {
     }, 720)
   }
   enableSoundscape(audio)
-  tone(763, 0.066 * settings.Effects, 0.24)
+  if (kind === 'tab') tone(920, 0.045 * settings.Effects, 0.14)
+  else if (kind === 'confirm') tone(660, 0.068 * settings.Effects, 0.28)
+  else if (kind === 'close') tone(420, 0.048 * settings.Effects, 0.18)
+  else tone(763, 0.052 * settings.Effects, 0.18)
 }
 const up = new T.Vector3(0, 1, 0)
 const swingDuration = .5
@@ -90,6 +93,7 @@ export class Game {
   hidden = false
   zoom = 3.43
   heroYaw = 0
+  heroYawVel = 0
   heroAngle = 0
   player = new T.Vector3(0, 0, 10.61)
   yaw = 0
@@ -119,6 +123,8 @@ export class Game {
   private bufferedSlot = -1
   sprint = false
   dashCd = 0
+  stamina = 100
+  private staminaIdleAt = -10
   private mouseActiveAt = -10
   pointerLocked = false
   photoFilter = 'none'
@@ -251,7 +257,7 @@ export class Game {
     this.hidden = false
     this.keys.clear()
     if (mode === 'heroes' || mode === 'system') {
-      this.heroYaw = this.heroAngle = 0
+      this.heroYaw = this.heroAngle = this.heroYawVel = 0
       this.zoom = 3.43
     }
     if (mode === 'play') this.camera.clearViewOffset()
@@ -434,6 +440,8 @@ export class Game {
     this.resetStrike()
     this.dashTime = 0.16
     this.dashCd = this.actionTime + 0.62
+    this.stamina = Math.max(0, this.stamina - 18)
+    this.staminaIdleAt = this.actionTime
     this.stagger = Math.max(this.stagger, this.actionTime + 0.24)
     if (step.lengthSq()) this.dash.copy(step)
     else this.dash.set(0, 0, 1).applyQuaternion(this.actors[this.active]!.root.quaternion)
@@ -727,7 +735,14 @@ export class Game {
     this.dashTime -= dashStep
     if (dashStep) step.copy(this.dash)
     const moving = input || dashStep > 0
-    const targetPace = input ? ((settings.Sprint === 'Toggle' ? this.sprint : shift) ? 1 : .51) : 0
+    const sprinting = input && (settings.Sprint === 'Toggle' ? this.sprint : shift)
+    if (sprinting || dashStep > 0) {
+      this.stamina = Math.max(0, this.stamina - 22 * dt)
+      this.staminaIdleAt = this.actionTime
+    } else if (this.actionTime - this.staminaIdleAt > 0.35) {
+      this.stamina = Math.min(100, this.stamina + 28 * dt)
+    }
+    const targetPace = input ? (sprinting ? 1 : .51) : 0
     this.smoothPace = targetPace > this.smoothPace
       ? Math.max(targetPace, this.smoothPace)
       : T.MathUtils.damp(this.smoothPace, 0, 14, dt)
@@ -834,8 +849,13 @@ export class Game {
       if (exhibit) a.position.set(0, 9.298, 27.32)
       else a.position.copy(this.player)
       a.position.y += this.elevation
-      if (exhibit)
+      if (exhibit) {
+        if (Math.abs(this.heroYawVel) > 0.0005) {
+          this.heroYaw += this.heroYawVel * dt
+          this.heroYawVel *= Math.exp(-5.2 * dt)
+        } else this.heroYawVel = 0
         a.rotation.y = -2.73 + (this.heroAngle = T.MathUtils.damp(this.heroAngle, this.heroYaw, 18, dt))
+      }
       else if (sit) a.rotation.y = 1.095
       if (m === 'play' && !document.hidden) {
         if (!manual && !settings['Reduced motion']) {
@@ -874,7 +894,7 @@ export class Game {
       if (exhibit) {
         const halfHeight=dist*Math.tan(fov*pi/360)
         const portrait=cam.aspect<.8
-        const offset=portrait ? 0 : halfHeight*cam.aspect*.362
+        const offset = portrait ? 0 : halfHeight * cam.aspect * (m === 'heroes' ? 0.06 : 0.362)
         if(portrait){
           const lift=dist<1?.62:dist<2?.48:0
           look.y-=lift*halfHeight

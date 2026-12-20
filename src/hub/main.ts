@@ -49,12 +49,19 @@ renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.needsUpdate = true
 const camera = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.055, 550)
 const manual = new URLSearchParams(location.search).has('manual')
+const previewLoad = new URLSearchParams(location.search).has('previewload')
 const loadingEl = document.getElementById('loading')
 const loadBar = document.getElementById('loading-bar') as HTMLElement | null
+const loadPct = document.getElementById('loading-pct') as HTMLElement | null
 const loadNote = document.getElementById('loading-note') as HTMLElement | null
+const loadSigils = Array.from(document.querySelectorAll('#loading-sigils svg'))
 function setLoadStage(pct: number, viText: string, enText: string) {
-  if (loadBar) loadBar.style.width = `${pct}%`
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)))
+  if (loadBar) loadBar.style.width = `${clamped}%`
+  if (loadPct) loadPct.textContent = `${clamped}%`
   if (loadNote) loadNote.textContent = settings.Language === 'Tiếng Việt' ? viText : enText
+  const litCount = Math.max(1, Math.min(loadSigils.length, Math.ceil((clamped / 100) * loadSigils.length)))
+  loadSigils.forEach((svg, idx) => svg.classList.toggle('lit', idx < litCount))
 }
 function startupFailure(title: string, error: unknown): never {
   const overlay = document.querySelector('#loading')
@@ -89,32 +96,7 @@ const advanceWeather=createWeather()
 const footfalls=footsteps()
 let skyHour=-1, previousHour=-1, skyCover=-1, previousFrame=-1
 let weatherState=advanceWeather(camera.position,0,16.5,'After rain',true,false)
-let loadRaf = 0
-if (!manual && loadingEl) {
-  // Show a sunlit 3D Winter Garden glasshouse camera drifting gently behind the loading glass.
-  loadingEl.classList.add('live')
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
-  renderer.setSize(innerWidth, innerHeight)
-  renderer.toneMappingExposure = settings.Exposure
-  const gardenWeather = advanceWeather(camera.position, 0, 16.5, 'Clear', false, settings['Reduced motion'])
-  setSkyHour(16.5, gardenWeather)
-  envCam.update(renderer, horizon)
-  scene.environment = env.texture
-  const startTime = performance.now()
-  const gardenTick = (now: number) => {
-    const t = (now - startTime) * 0.001
-    const sway = settings['Reduced motion'] ? 0 : Math.sin(t * 0.28) * 0.65
-    clock.value = t
-    districts(camera.position, settings.Wind ? t : 0, settings.Petals)
-    camera.fov = 46
-    camera.position.set(-15.8 + sway * 0.45, 2.38 + Math.cos(t * 0.22) * 0.08, 2.35 + sway)
-    camera.lookAt(-20.6, 2.52, 0.55)
-    camera.updateProjectionMatrix()
-    renderer.render(scene, camera)
-    loadRaf = requestAnimationFrame(gardenTick)
-  }
-  loadRaf = requestAnimationFrame(gardenTick)
-}
+// WHY: Full-bleed loading artwork covers the viewport, so skip the legacy background 3D RAF loop to keep startup fast and clean.
 setLoadStage(52, 'Đang kết nối ánh sáng & mặt nước…', 'Calibrating ocean & reflections…')
 function updateIBL(t:number) {
   const dt=previousFrame<0?0:T.MathUtils.clamp(t-previousFrame,0,.25)
@@ -398,22 +380,25 @@ function frame(t: number) {
   composer.render(1 / 60)
   completedFrames++
 }
-if (loadRaf) {
-  cancelAnimationFrame(loadRaf)
-  loadRaf = 0
-}
 setLoadStage(100, 'Sẵn sàng vào thánh địa…', 'Ready to enter…')
 frame(0)
 const loading = loadingEl
 if (loading) {
-  if (manual) loading.remove()
+  if (previewLoad) {
+    setLoadStage(76, 'Khi thủy triều lắng xuống, ánh đèn trên cầu đá phản chiếu con đường dẫn vào đài thiên văn.', 'When the tide recedes, lanterns along the pier guide the way to the observatory.')
+  } else if (manual) loading.remove()
   else {
     loading.style.opacity = '0'
-    window.setTimeout(() => loading.remove(), 550)
+    window.setTimeout(() => loading.remove(), 650)
   }
 }
 Object.assign(window, { game, camera, __PREPARE_DISTRICTS__:()=>stream.prepare(camera.position), __HUB_FRAME__: frameStats, __GAME_AUDIT__: audit, __SET_CAMERA_PROBE__: probe, frame })
 if (!manual) {
-  const start = performance.now()
-  renderer.setAnimationLoop(() => frame((performance.now() - start) / 1000))
+  // WHY: Clamp frame deltas so first-frame shader compilation never jumps past the opening intro.
+  let prev = performance.now(), elapsed = 0
+  renderer.setAnimationLoop((now) => {
+    elapsed += Math.min(0.1, Math.max(0, (now - prev) / 1000))
+    prev = now
+    frame(elapsed)
+  })
 }
