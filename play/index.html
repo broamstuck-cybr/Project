@@ -5,28 +5,40 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>Coastal Sanctuary · Project</title>
-    <style>:root{--load-bg:#0c1018;--load-scrim:#0a0e1657;--load-fg:#f6f0e6;--load-gold:#e5c68a;--load-muted:#b7c3d1;--load-line:#e5c68a47}body{background:var(--load-bg);margin:0}canvas{touch-action:none;cursor:grab;display:block}#loading{text-align:center;color:var(--load-fg);background:radial-gradient(ellipse at 50% 42%, #263652b8, #0a0e16f5 72%), var(--load-bg);z-index:30;pointer-events:none;place-content:center;justify-items:center;gap:14px;font:15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,system-ui,sans-serif;transition:opacity .55s,background-color .6s;display:grid;position:fixed;inset:0;overflow:hidden}#loading.live{background:linear-gradient(#0a0e1647 0%,#0a0e1624 48%,#0a0e16b8 100%)}#loading-vignette{border:1px solid var(--load-line);pointer-events:none;border-radius:16px;position:absolute;inset:20px}#loading-card{z-index:2;border:1px solid var(--load-line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:#0c10189e;border-radius:16px;justify-items:center;gap:10px;padding:26px 40px 24px;display:grid;position:relative;box-shadow:0 24px 64px #00000073}#loading-emblem{width:48px;height:48px;color:var(--load-gold);animation:16s linear infinite astrolabe-spin}#loading strong{letter-spacing:.14em;text-transform:uppercase;color:var(--load-fg);font-family:Georgia,Times New Roman,serif;font-size:clamp(22px,3vw,34px);font-weight:500}#loading span{color:var(--load-muted);letter-spacing:.06em;max-width:34em;font-size:13px}#loading-track{background:#ffffff1f;border-radius:999px;width:min(260px,60vw);height:3px;margin-top:4px;overflow:hidden}#loading-bar{background:linear-gradient(90deg, #b89454, var(--load-gold), #f7e6bf);border-radius:999px;width:14%;height:100%;transition:width .28s ease-out}.load-petal{opacity:0;width:9px;height:5px;animation:petal-drift var(--dur,7s) linear infinite;animation-delay:var(--delay,0s);background:#f6e0c69e;border-radius:8px 2px;position:absolute}@keyframes astrolabe-spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}@keyframes petal-drift{0%{opacity:0;transform:translate(-8vw,-10vh)rotate(0)}15%{opacity:.72}85%{opacity:.55}to{opacity:0;transform:translate(24vw,108vh)rotate(260deg)}}@media (prefers-reduced-motion:reduce){#loading-emblem,.load-petal{animation:none}}canvas:active{cursor:grabbing}</style>
-    <script type="module" crossorigin src="./assets/hub-jrukxWWA.js"></script>
+    <style>:root{--load-bg:#060910;--load-fg:#f3ecde;--load-gold:#dfbe82;--load-gold-hi:#f8e9c4;--load-muted:#c2cad6;--load-cyan:#72d4e8}html,body{background:var(--load-bg);height:100%;margin:0;overflow:hidden}canvas{touch-action:none;cursor:grab;display:block}canvas:active{cursor:grabbing}#loading{z-index:40;color:var(--load-fg);background:var(--load-bg);pointer-events:none;font:13px/1.45 Segoe UI,system-ui,-apple-system,sans-serif;transition:opacity .65s;position:fixed;inset:0;overflow:hidden}#loading-art{object-fit:cover;object-position:center 48%;filter:saturate(1.06)contrast(1.03);width:104%;height:104%;animation:16s ease-out forwards load-drift;position:absolute;inset:-2%;transform:scale(1.03)}#loading-scrim{background:linear-gradient(#06091057 0%,#0609100a 24%,#06091005 56%,#0609109e 82%,#060910f0 100%),linear-gradient(90deg,#0609106b 0%,#0000 28% 72%,#06091047 100%);position:absolute;inset:0}#loading-crest{z-index:2;align-items:center;gap:12px;display:flex;position:absolute;top:28px;left:34px}#loading-emblem{width:34px;height:34px;color:var(--load-gold);filter:drop-shadow(0 2px 10px #000000a6);animation:28s linear infinite astrolabe-spin}#loading-brand{gap:2px;display:grid}#loading-brand strong{letter-spacing:.22em;text-transform:uppercase;color:var(--load-gold-hi);text-shadow:0 2px 12px #000000b8;font-family:Georgia,Times New Roman,serif;font-size:16px;font-weight:500}#loading-brand em{letter-spacing:.26em;text-transform:uppercase;color:#ebe2cec7;text-shadow:0 1px 8px #000000bf;font-size:10px;font-style:normal}#loading-bottom{z-index:2;justify-items:center;gap:10px;padding:0 32px;display:grid;position:absolute;bottom:34px;left:0;right:0}#loading-note{letter-spacing:.08em;color:var(--load-fg);text-shadow:0 1px 10px #000000d9;text-align:center;max-width:52ch;font-size:12.5px}#loading-sigils{align-items:center;gap:18px;margin:2px 0;display:flex}#loading-sigils svg{color:#dfbe823d;width:14px;height:14px;transition:color .35s,filter .35s}#loading-sigils svg.lit{color:var(--load-gold-hi);filter:drop-shadow(0 0 6px #f8e9c4b3)}#loading-progress{align-items:center;gap:12px;width:min(560px,78vw);display:flex}#loading-track{background:#f3ecde38;flex:1;height:2px;position:relative}#loading-track:before,#loading-track:after{content:"";background:var(--load-gold);width:5px;height:5px;position:absolute;top:50%;transform:translateY(-50%)rotate(45deg)}#loading-track:before{left:-3px}#loading-track:after{background:#dfbe8273;right:-3px}#loading-bar{background:linear-gradient(90deg, #dfbe8273, var(--load-gold), var(--load-gold-hi));width:14%;height:100%;transition:width .28s ease-out;position:relative;box-shadow:0 0 10px #f8e9c48c}#loading-bar:after{content:"";background:#fff9ea;width:6px;height:6px;position:absolute;top:50%;right:-3px;transform:translateY(-50%)rotate(45deg);box-shadow:0 0 10px #fff4d2f2}#loading-pct{font-variant-numeric:tabular-nums;letter-spacing:.14em;color:var(--load-gold-hi);text-align:right;text-shadow:0 1px 8px #000000d9;min-width:34px;font-size:11px}@keyframes astrolabe-spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}@keyframes load-drift{0%{transform:scale(1.055)translate(-.6%,.4%)}to{transform:scale(1)translate(0,0)}}@media (prefers-reduced-motion:reduce){#loading-emblem,#loading-art{animation:none;transform:none}}@media (width<=640px){#loading-crest{gap:9px;top:18px;left:18px}#loading-brand strong{letter-spacing:.16em;font-size:13px}#loading-bottom{padding:0 18px;bottom:26px}}</style>
+    <script type="module" crossorigin src="./assets/hub-CckNa5i7.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/three.module-BrusDR2q.js">
-    <link rel="stylesheet" crossorigin href="./assets/hub-DDORhbAe.css">
+    <link rel="stylesheet" crossorigin href="./assets/hub-D09Og13d.css">
   </head>
   <body>
     <div id="loading" role="status">
-      <div id="loading-vignette" aria-hidden="true"></div>
-      <div class="load-petal" style="left:12%;--dur:7.5s;--delay:-1s" aria-hidden="true"></div>
-      <div class="load-petal" style="left:36%;--dur:9s;--delay:-3.5s" aria-hidden="true"></div>
-      <div class="load-petal" style="left:64%;--dur:8s;--delay:-2s" aria-hidden="true"></div>
-      <div class="load-petal" style="left:82%;--dur:10s;--delay:-5s" aria-hidden="true"></div>
-      <div id="loading-card">
-        <svg id="loading-emblem" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-          <circle cx="32" cy="32" r="24" stroke-opacity="0.45"/>
-          <circle cx="32" cy="32" r="16" stroke-dasharray="2 5" stroke-opacity="0.7"/>
-          <path d="M32 4v8M32 52v8M4 32h8M52 32h8" stroke-opacity="0.8"/>
-          <polygon points="32,14 36,28 50,32 36,36 32,50 28,36 14,32 28,28" fill="currentColor" fill-opacity="0.18"/>
+      <img id="loading-art" src="./images/loading-sanctuary.webp" alt="" decoding="async" fetchpriority="high" />
+      <div id="loading-scrim" aria-hidden="true"></div>
+      <div id="loading-crest">
+        <svg id="loading-emblem" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+          <circle cx="32" cy="32" r="24" stroke-opacity="0.5"/>
+          <circle cx="32" cy="32" r="17" stroke-dasharray="2 5" stroke-opacity="0.72"/>
+          <path d="M32 3v9M32 52v9M3 32h9M52 32h9" stroke-opacity="0.88"/>
+          <polygon points="32,12 36.5,27.5 52,32 36.5,36.5 32,52 27.5,36.5 12,32 27.5,27.5" fill="currentColor" fill-opacity="0.22"/>
         </svg>
-        <strong>Coastal Sanctuary</strong>
+        <div id="loading-brand">
+          <strong>Coastal Sanctuary</strong>
+          <em>Hải cảng hoàng hôn</em>
+        </div>
+      </div>
+      <div id="loading-bottom">
         <span id="loading-note">Đang mở cổng Vườn Mùa Đông…</span>
-        <div id="loading-track" aria-hidden="true"><div id="loading-bar"></div></div>
+        <div id="loading-sigils" aria-hidden="true">
+          <svg class="lit" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c4 0 8 4 8 9a8 8 0 0 1-16 0c0-5 4-9 8-9zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c2 5 7 6 6 12a6 6 0 1 1-12 0c0-4 2-6 4-8 0 3 2 2 2-4z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4C9 4 5 10 5 18c6 0 14-3 14-14z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 10-8 10-8-10z"/></svg>
+        </div>
+        <div id="loading-progress" aria-hidden="true">
+          <div id="loading-track"><div id="loading-bar"></div></div>
+          <span id="loading-pct">14%</span>
+        </div>
       </div>
     </div>
     <script>
